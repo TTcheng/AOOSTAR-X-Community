@@ -24,7 +24,7 @@
 
 用法::
 
-    python3 tools/build_fpk.py [--version 1.5.0] [--out dist] [--appname AOOSTAR-X-Community]
+    python3 tools/build_fpk.py [--version 0.1.0] [--out dist] [--appname AOOSTAR-X-Community]
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip() \
-    if (ROOT / "VERSION").exists() else "1.5.0"
+    if (ROOT / "VERSION").exists() else "0.1.0"
 
 #: 产品名（社区版身份：与官方 AOOSTAR-X 区分开）
 PRODUCT = "AOOSTAR-X-Community"

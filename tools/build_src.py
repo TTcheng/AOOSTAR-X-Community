@@ -27,7 +27,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="打包 AOOSTAR-X-Community 工程源码")
     parser.add_argument("--version",
                         default=(ROOT / "VERSION").read_text(encoding="utf-8").strip()
-                        if (ROOT / "VERSION").exists() else "1.5.0")
+                        if (ROOT / "VERSION").exists() else "0.1.0")
     parser.add_argument("--out", default=str(ROOT / "dist"))
     args = parser.parse_args()
 

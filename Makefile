@@ -10,7 +10,7 @@
 #   make clean        清理构建中间物
 
 PYTHON  ?= python3
-VERSION := $(shell cat VERSION 2>/dev/null || echo 1.5.0)
+VERSION := $(shell cat VERSION 2>/dev/null || echo 0.1.0)
 NAME    := AOOSTAR-X-Community
 DIST    := dist
 
