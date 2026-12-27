@@ -68,6 +68,20 @@ def _check_modes(tf: tarfile.TarFile, label: str) -> None:
           f"不可读: {bad_files[:5]}" if bad_files else "")
 
 
+def _check_exec(tf: tarfile.TarFile, label: str, names: list) -> None:
+    """检查指定成员是否带可执行位。"""
+    bad = []
+    for name in names:
+        try:
+            member = tf.getmember(name)
+        except KeyError:
+            bad.append(f"{name}(缺失)")
+            continue
+        if not member.mode & 0o111:
+            bad.append(f"{name}({oct(member.mode)})")
+    check(f"{label}：脚本带可执行位", not bad, ", ".join(bad[:5]))
+
+
 def check_src(tar_path: Path, version: str) -> None:
     print(f"\n=== 源码包: {tar_path.name} ===")
     with tarfile.open(tar_path, "r:gz") as tf:
@@ -83,6 +97,20 @@ def check_src(tar_path: Path, version: str) -> None:
         dupes = sorted({n for n in names if names.count(n) > 1})
         check("无重复条目", not dupes, f"重复: {dupes[:5]}" if dupes else "")
         _check_modes(tf, "源码包")
+        _check_exec(tf, "源码包", [
+            f"{root}/build.sh",
+            f"{root}/packaging/linux/create_service.sh",
+            f"{root}/packaging/linux/remove_service.sh",
+            f"{root}/packaging/fnos/cmd/main",
+            f"{root}/packaging/fnos/cmd/install_init",
+            f"{root}/packaging/fnos/cmd/install_callback",
+            f"{root}/packaging/fnos/cmd/uninstall_init",
+            f"{root}/packaging/fnos/cmd/uninstall_callback",
+            f"{root}/packaging/fnos/cmd/config_init",
+            f"{root}/packaging/fnos/cmd/config_callback",
+            f"{root}/packaging/fnos/cmd/upgrade_init",
+            f"{root}/packaging/fnos/cmd/upgrade_callback",
+        ])
 
 
 def check_linux(tar_path: Path, version: str) -> None:

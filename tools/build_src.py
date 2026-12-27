@@ -57,11 +57,13 @@ def main() -> int:
                 continue
             # gettarinfo + addfile：只收单个文件，不递归
             info = tf.gettarinfo(str(path), arcname=f"{arc_root}/{rel}")
-            if path.suffix == ".sh" or rel.parts[:2] in (("packaging", "cmd"),
-                                                         ("packaging", "linux")):
-                info.mode = 0o755
-            else:
-                info.mode = 0o644
+            # 可执行位：*.sh、fnOS 的 cmd 钩子（无扩展名）、构建入口脚本
+            _is_exec = (
+                path.suffix == ".sh"
+                or rel.parts[:3] == ("packaging", "fnos", "cmd")
+                or rel.name == "build.sh"
+            )
+            info.mode = 0o755 if _is_exec else 0o644
             with open(path, "rb") as fh:
                 tf.addfile(info, fh)
             count += 1
