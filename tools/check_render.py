@@ -12,7 +12,7 @@
 
 用法::
 
-    python3 tools/check_render.py [--version 1.5.0] [--dist dist]
+    python3 tools/check_render.py [--version 0.1.0] [--dist dist]
 """
 
 from __future__ import annotations

@@ -14,7 +14,22 @@
 
 * 上游逆向产物：[/vol4/1000/nvme/Workspace/AOOSTAR-X-restored](../AOOSTAR-X-restored/)
 * 官方安装包（只读参考）：[/vol4/1000/nvme/Workspace/AOOSTAR-X-1.3.6](../AOOSTAR-X-1.3.6/)
-* 本工程版本：**1.5.0**（协议与画面格式与官方 1.3.6 完全兼容；1.4.1 修正了副屏画面的字体与排版；1.5.0 改名并把默认端口后移到 5124）
+* 本工程版本：**0.1.0**（自研版本序列的起点；协议与画面格式与官方 1.3.6 完全兼容。0.0.2 修正了副屏画面的字体与排版，0.1.0 改名 AOOSTAR-X-Community 并把默认端口后移到 5124）
+
+### 版本策略
+
+本项目**不使用官方的 1.x 版本序列**，改用自研序列，从 **0.1.0** 开始编号：
+
+| 版本 | 含义 |
+|---|---|
+| `0.1.x` | 社区版早期发布（0.1.0 为首个正式版） |
+| `0.x.y` | 开发迭代版本（y 为补丁号） |
+| `1.0.0` | 留给出「与官方行为完全对齐、且已在真实设备上长期验证」的稳定版 |
+
+版本号的唯一来源是仓库根的 [`VERSION`](VERSION) 文件。`src/aoostar/__init__.py` 的
+`__version__`、`pyproject.toml` 的 `version`、fpk `manifest` 的 `version`、
+三个产物的文件名与文档都跟随它；`src/verify.py` 有一条断言专门检查
+包内 `__version__` 与 `VERSION` 文件一致，防止两处漂移。
 
 ---
 
@@ -24,7 +39,7 @@
 可以替换官方版使用。但下列身份信息刻意与官方版区分开，
 这样两个插件可以**同时装在同一台 fnOS 上**，互不抢端口、互不覆盖配置：
 
-| 项 | 官方 1.3.6 | 社区版 1.5.0 |
+| 项 | 官方 1.3.6 | 社区版 0.1.0 |
 |---|---|---|
 | fnOS 应用名（appname） | `AOOSTAR-X` | `AOOSTAR-X-Community` |
 | fnOS 桌面显示名 | AOOSTAR X | AOOSTAR X Community |
@@ -36,7 +51,7 @@
 | 用户配置目录 | `~/.config/AOOSTAR-X/` | `~/.config/AOOSTAR-X-Community/` |
 | 运行日志目录 | `<配置目录>/logs/` | `<配置目录>/aoostar-x-community-logs/` |
 | Linux 包启动脚本 | `AOOSTAR-X` | `AOOSTAR-X-Community` |
-| 产物文件名 | `AOOSTAR-X-1.3.6-x86-飞牛专用.fpk` | `AOOSTAR-X-Community-1.5.0-x86-飞牛专用.fpk` |
+| 产物文件名 | `AOOSTAR-X-1.3.6-x86-飞牛专用.fpk` | `AOOSTAR-X-Community-0.1.0-x86-飞牛专用.fpk` |
 
 需要改回 5123 或旧目录时：设 `AOOSTAR_WEB_PORT=5123` 即可切回端口；
 配置目录用 `CONFIG_PATH` 指定。
@@ -60,7 +75,7 @@
 AOOSTAR-X-Community/
 ├── README.md              本文件
 ├── CHANGELOG.md           更新日志
-├── VERSION                版本号（1.5.0）
+├── VERSION                版本号（0.1.0）
 ├── Makefile               构建入口（make verify / linux / fnos / src / dist / check）
 ├── build.sh               一条命令构建三种包（等价于 make dist）
 ├── pyproject.toml         Python 包元数据（pip 安装时用）
@@ -135,7 +150,7 @@ AOOSTAR-X-Community/
 
 > ⚠️ **不要用 Droid Sans Fallback 单独顶替**：它的字形表里**没有拉丁字母和数字**，
 > 所有 ASCII 字符都会渲染成空心方框（豆腐块），副屏上数字/英文会整片消失。
-> 本工程早期版本就踩过这个坑（见 `CHANGELOG.md` 1.4.1）。
+> 本工程早期版本就踩过这个坑（见 `CHANGELOG.md` 0.0.2 段，原编号 1.4.1）。
 
 ### 把依赖打进包里（vendor/）
 
@@ -188,9 +203,9 @@ make check-render
 
 | 包 | 路径 | 大小 |
 |---|---|---|
-| Linux 通用包 | `dist/AOOSTAR-X-Community-linux-1.5.0.tar.gz` | ~25 MiB |
-| 飞牛 fnOS 插件包 | `dist/AOOSTAR-X-Community-1.5.0-x86-飞牛专用.fpk` | ~25 MiB |
-| 工程源码包 | `dist/AOOSTAR-X-Community-project-1.5.0-src.tar.gz` | ~19 MiB |
+| Linux 通用包 | `dist/AOOSTAR-X-Community-linux-0.1.0.tar.gz` | ~25 MiB |
+| 飞牛 fnOS 插件包 | `dist/AOOSTAR-X-Community-0.1.0-x86-飞牛专用.fpk` | ~25 MiB |
+| 工程源码包 | `dist/AOOSTAR-X-Community-project-0.1.0-src.tar.gz` | ~19 MiB |
 
 可选：把离线下载好的第三方依赖一起打进包
 
@@ -203,7 +218,7 @@ VENDOR=/path/to/vendor ./build.sh          # vendor/ 目录会被复制进包
 ## 5. Linux 通用包
 
 ```
-AOOSTAR-X-Community-linux-1.5.0/
+AOOSTAR-X-Community-linux-0.1.0/
 ├── AOOSTAR-X-Community 启动脚本（设置 AOOSTAR_RESOURCES / PYTHONPATH 后 exec python3）
 ├── app/                 main.py + aoostar/ 包
 ├── resources/           模板 / 主题图 / 字体 / 默认配置
@@ -217,8 +232,8 @@ AOOSTAR-X-Community-linux-1.5.0/
 运行：
 
 ```bash
-tar xzf dist/AOOSTAR-X-Community-linux-1.5.0.tar.gz
-cd AOOSTAR-X-Community-linux-1.5.0
+tar xzf dist/AOOSTAR-X-Community-linux-0.1.0.tar.gz
+cd AOOSTAR-X-Community-linux-0.1.0
 chmod +x AOOSTAR-X-Community
 CONFIG_PATH=/etc/aoostar-x-community ./AOOSTAR-X-Community   # 后台: http://<IP>:5124
 ```
@@ -242,7 +257,7 @@ CONFIG_PATH=/etc/aoostar-x-community ./AOOSTAR-X-Community   # 后台: http://<I
 包结构与官方 1.3.6 fpk 逐项对齐（按 `/var/apps/AOOSTAR-X-Community/` 安装后的实际目录核对）：
 
 ```
-AOOSTAR-X-Community-1.5.0-x86-飞牛专用.fpk     (tar.gz)
+AOOSTAR-X-Community-0.1.0-x86-飞牛专用.fpk     (tar.gz)
 ├── app.tgz              应用负载
 │   ├── server/          程序本体（AOOSTAR-X-Community 启动脚本 + app/ + resources/）
 │   ├── ui/              桌面图标（config + images/）
@@ -290,7 +305,7 @@ make verify          # 或 python3 src/verify.py
   **绘制类型按 `mode` 分派（文本元素数量正确）**、**每段文字区域都有实际墨迹**、
   **进度条按 `mode=3` 绘制成图片而不是文字**、**与原程序真实落笔位置逐项一致**、
   **日期文本格式与原程序一致**。
-* **社区版身份与端口护栏**（1.5.0 新增）：默认端口是 5124、Web 后端默认端口一致、
+* **社区版身份与端口护栏**（0.1.0 新增）：默认端口是 5124、Web 后端默认端口一致、
   配置目录名与日志目录名与官方版区分、包内版本号与 `VERSION` 文件一致。
 
 全部断言通过。

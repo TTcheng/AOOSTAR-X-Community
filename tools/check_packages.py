@@ -239,11 +239,11 @@ def check_fpk(fpk_path: Path, version: str, appname: str) -> None:
 
 
 def _default_version() -> str:
-    """从 VERSION 文件读取版本号；文件缺失时回退到 1.5.0。"""
+    """从 VERSION 文件读取版本号；文件缺失时回退到 0.1.0。"""
     version_file = ROOT / "VERSION"
     if version_file.exists():
         return version_file.read_text(encoding="utf-8").strip()
-    return "1.5.0"
+    return "0.1.0"
 
 
 def main() -> int:

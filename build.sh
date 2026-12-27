@@ -17,7 +17,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 cd "$HERE"
 
 PYTHON="${PYTHON:-python3}"
-VERSION="${VERSION:-$(cat VERSION 2>/dev/null || echo 1.5.0)}"
+VERSION="${VERSION:-$(cat VERSION 2>/dev/null || echo 0.1.0)}"
 TARGET="${1:-dist}"
 
 run_build() {

@@ -17,7 +17,7 @@
 
 用法::
 
-    python3 tools/build_linux.py [--version 1.5.0] [--out dist] [--vendor DIR]
+    python3 tools/build_linux.py [--version 0.1.0] [--out dist] [--vendor DIR]
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip() \
-    if (ROOT / "VERSION").exists() else "1.5.0"
+    if (ROOT / "VERSION").exists() else "0.1.0"
 
 #: 产品名（社区版身份：与官方 AOOSTAR-X 区分开）
 PRODUCT = "AOOSTAR-X-Community"
