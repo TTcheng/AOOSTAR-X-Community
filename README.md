@@ -310,7 +310,10 @@ make verify          # 或 python3 src/verify.py
 * **串口回归断言**（真机部署后新增）：用人造 sysfs 树复现「副屏接在 USB Hub 后面」
   的目录层级，断言能穿过 Hub 找到副屏、且不会把 Hub 误认成副屏；用非阻塞 socketpair
   配慢速读对端逼出 `EAGAIN`，断言串口写入会等设备腾出缓冲区并把数据写完
-  （旧实现会抛 `BlockingIOError`，被这条断言拦下）。
+  （旧实现会抛 `BlockingIOError`，被这条断言拦下）；用假串口模拟「设备只在收到
+  写入后才回 `'A'`」的真机行为，断言握手在读不到回包时会补发探测帧并连上；
+  断言 `struct termios2` 把波特率写在 `c_ispeed` 偏移 36（写错位置内核会忽略，
+  实际波特率会退回 B38400）。
 
 全部断言通过。
 
@@ -457,7 +460,7 @@ AOOSTAR-X 1.3.6 被停用，社区版 AOOSTAR-X-Community 0.1.0 被装上并跑�
 | 组件 | 状态 | 位置 |
 |---|---|---|
 | **官方 AOOSTAR-X 1.3.6** | **已停止、不再自启**（程序与数据完整保留，可随时回滚） | 程序 `/usr/local/apps/@appcenter/AOOSTAR-X/`；清单 `/var/apps/AOOSTAR-X/`；配置 `/usr/local/apps/@appconf/AOOSTAR-X/`；数据 `/usr/local/apps/@appdata/AOOSTAR-X/` |
-| **社区版 AOOSTAR-X-Community 0.1.0** | **已安装并运行中** | 清单与脚本 `/var/apps/AOOSTAR-X-Community/`；负载 `/usr/local/apps/@appcenter/AOOSTAR-X-Community/`；配置 `/usr/local/apps/@appconf/AOOSTAR-X-Community/`（= `/etc/aoostar-x-community`）；数据 `/usr/local/apps/@appdata/AOOSTAR-X-Community/`；日志 `/usr/local/apps/@appconf/AOOSTAR-X-Community/aoostar-x-community-logs/app.log` |
+| **社区版 AOOSTAR-X-Community 0.1.0** | **已安装并运行中** | 清单与脚本 `/var/apps/AOOSTAR-X-Community/`；负载 `/usr/local/apps/@appcenter/AOOSTAR-X-Community/`；配置 `/usr/local/apps/@appconf/AOOSTAR-X-Community/`（fpk 安装时 `CONFIG_PATH` 指向这里，**没有** `/etc/aoostar-x-community` 软链，那是 Linux 通用包 systemd 部署才用的路径）；数据 `/usr/local/apps/@appdata/AOOSTAR-X-Community/`；日志 `/usr/local/apps/@appconf/AOOSTAR-X-Community/aoostar-x-community-logs/app.log` |
 | 官方版配置/数据备份 | 只读留存 | `/vol4/1000/nvme/Workspace/AOOSTAR-X-official-backup/`（`appconf/`、`appdata/`、`appshare/`、`install-metadata/`） |
 
 两个应用 appname、端口、配置目录、日志目录都不同，可以并存；社区版默认端口
@@ -556,8 +559,8 @@ curl -b /tmp/c.txt -o /dev/null -w '%{http_code}\n' http://127.0.0.1:5124/config
 sudo ls -l /proc/$(pgrep -f 'AOOSTAR-X-Community/server/app/main.py')/fd | grep ttyACM
 ```
 
-### 12.6 真机上暴露并已修掉的三个坑
+### 12.6 真机上暴露并已修掉的四个坑
 
-见 [`CHANGELOG.md`](CHANGELOG.md) 的 0.1.0「真机部署（fnOS）后修复的三处缺陷」：
-USB Hub 后面的副屏找不到、串口写入 `EAGAIN` 导致整帧失败、CLI 装不上新版包。
-三处都有回归断言兜着。
+见 [`CHANGELOG.md`](CHANGELOG.md) 的 0.1.0「真机部署（fnOS）后修复的四处缺陷」：
+USB Hub 后面的副屏找不到、串口写入 `EAGAIN` 导致整帧失败、CLI 装不上新版包、
+重启后握手失败（一帧都推不出去）。四处都有回归断言兜着。

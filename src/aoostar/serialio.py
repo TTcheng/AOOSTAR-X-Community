@@ -29,6 +29,40 @@ BOTHER = 0o010000
 CBAUD = 0o010017
 
 
+def _cc_int(value) -> int:
+    """把 ``tcgetattr`` 给的 cc 元素（int 或单字节 bytes）统一成 int。"""
+    if isinstance(value, int):
+        return value
+    if isinstance(value, (bytes, bytearray)):
+        return value[0] if value else 0
+    return int(value)
+
+
+def termios2_pack(iflag: int, oflag: int, cflag: int, lflag: int,
+                  cc, speed: int) -> bytes:
+    """按 ``struct termios2`` 的真实布局打包（Linux asm-generic，x86_64 共 44 字节）。
+
+    布局::
+
+        0  c_iflag   4  c_oflag   8  c_cflag   12 c_lflag
+        16 c_line    17 c_cc[19]  36 c_ispeed  40 c_ospeed
+
+    之前把波特率写在偏移 12（那是 c_lflag），内核直接忽略 → 实际波特率
+    停在 B38400，和原程序的 1 500 000 不一致。
+    """
+    buf = bytearray(44)
+    buf[0:4] = struct.pack("i", iflag)
+    buf[4:8] = struct.pack("i", oflag)
+    buf[8:12] = struct.pack("i", (cflag & ~CBAUD) | BOTHER)
+    buf[12:16] = struct.pack("i", lflag)
+    # buf[16] = c_line（legacy termios 里也是这一格，N_TTY 下填 0）
+    for i in range(min(19, len(cc))):
+        buf[17 + i] = _cc_int(cc[i])
+    buf[36:40] = struct.pack("i", speed)
+    buf[40:44] = struct.pack("i", speed)
+    return bytes(buf)
+
+
 class PosixSerial:
     """最小可用的 POSIX 串口对象（接口对齐 pyserial 的常用部分）。"""
 
@@ -65,35 +99,25 @@ class PosixSerial:
         cflag |= termios.CS8 | termios.CLOCAL | termios.CREAD
         cc[termios.VMIN] = 0
         cc[termios.VTIME] = 0
-        try:
-            self._set_speed(fd, cflag)
-            cflag = fcntl.ioctl(fd, termios.TCSETS2,
-                                struct.pack("i", cflag))[0]
-        except Exception:
-            # 老内核没有 termios2：退到标准常量（最高 B38400）
-            cflag &= ~CBAUD
-            cflag |= termios.B38400
+        # raw 模式先落盘：标准 termios 常量最高只到 921600，先用 B38400 占位
+        cflag &= ~CBAUD
+        cflag |= termios.B38400
         termios.tcsetattr(fd, termios.TCSANOW,
                           [iflag, oflag, cflag, lflag, ispeed, ospeed, cc])
+        # 再用 termios2 的 BOTHER 设定真正的目标波特率（1 500 000）
+        self._set_speed(fd, iflag, oflag, cflag, lflag, cc)
+
+    def _set_speed(self, fd: int, iflag: int, oflag: int, cflag: int,
+                   lflag: int, cc) -> None:
+        """用 termios2 的 BOTHER 设置任意波特率（默认 1 500 000）。"""
+        fcntl.ioctl(fd, TCSETS2,
+                    termios2_pack(iflag, oflag, cflag, lflag, cc, self.baudrate))
 
     @staticmethod
-    def _set_speed(fd: int, cflag: int) -> None:
-        """用 termios2 的 BOTHER 设置任意波特率。"""
-        buf = bytearray(struct.pack("i", cflag))
-        c_ispeed = struct.pack("i", 0)
-        c_ospeed = struct.pack("i", 0)
-        buf.extend(c_ispeed)
-        buf.extend(c_ospeed)
-        cflag2 = struct.unpack("i", bytes(buf[:4]))[0]
-        cflag2 &= ~CBAUD
-        cflag2 |= BOTHER
-        packed = bytearray(struct.pack("iii", cflag2, 0, 0))
-        packed = bytearray(packed[:4]) + bytearray(struct.pack("i", 0)) + bytearray(struct.pack("i", 0))
-        # termios2 结构：c_iflag/c_oflag/c_cflag/c_lflag 各 4 字节 + 2 个 speed
-        termios2 = bytearray(16)
-        termios2[0:4] = struct.pack("i", cflag2)
-        termios2[12:16] = struct.pack("i", 1500000)
-        fcntl.ioctl(fd, TCSETS2, bytes(termios2))
+    def get_speed(fd: int) -> int:
+        """读回当前波特率（调试 / 自检用）。"""
+        raw = fcntl.ioctl(fd, TCGETS2, bytes(44))
+        return struct.unpack("i", raw[36:40])[0]
 
     # -- 读写 -------------------------------------------------------
     def write(self, data: bytes) -> int:

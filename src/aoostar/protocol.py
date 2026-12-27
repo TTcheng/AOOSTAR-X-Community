@@ -253,16 +253,48 @@ def send_data(ser, data: bytes, retries: int = 3) -> bool:
     return False
 
 
-def handshake(ser, timeout: float = 1.0) -> bool:
-    """握手：读取设备回包，包含 'A' 视为连接成功（原程序行为）。"""
+def _read_reply(ser) -> str:
+    """把设备当前能读到的回包读出来（等价于原程序 ``ser.read(ser.in_waiting)``）。"""
+    try:
+        data = ser.read(ser.in_waiting)
+    except Exception:
+        data = b""
+    if not data:
+        try:
+            data = ser.read(1)
+        except Exception:
+            data = b""
+    return data.decode(errors="replace")
+
+
+def handshake(ser, timeout: float = 1.0, probe: bytes | None = None) -> bool:
+    """握手：读取设备回包，包含 'A' 视为连接成功（原程序行为）。
+
+    真机实测（2026-12-27，NAS 重启后复现）：副屏 **不会主动问候**，
+    只有在收到主机发过去的数据之后才回一个 ``'A'``；原程序用 pyserial
+    打开串口时 pyserial 自己会写数据，所以「只读就能握手」。
+    自研的 termios 实现不写，机器重启后串口缓冲区是空的，于是永远握手失败
+    —— 表现为进程活着、端口在听，但一帧都推不出去。
+
+    所以这里保留「先读」的原语义，读不到时补发一帧**设备认识的命令**
+    （probe，默认开屏命令）做探测，再读一次；两条路径都能拿到 ``'A'``。
+    """
     import time
 
     time.sleep(timeout)
-    data = ser.read(ser.in_waiting)
-    decoded = data.decode(errors="replace")
+    decoded = _read_reply(ser)
     if "A" in decoded:
         print("成功连接:", decoded)
         return True
+    if probe:
+        try:
+            ser.write(probe)
+        except Exception:
+            pass
+        decoded = _read_reply(ser)
+        if "A" in decoded:
+            print("成功连接:", decoded)
+            return True
     print("连接失败:", decoded)
     try:
         ser.close()
