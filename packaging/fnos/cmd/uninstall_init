@@ -1,14 +1,25 @@
 #!/bin/bash
 
 ### This script is called after the user uninstalls the application.
+#
+# 说明：本包不再附带 wizard/uninstall（fnOS 的 appcenter-cli 遇到带卸载向导的
+#       应用会拒绝 CLI 卸载，只能去 Web UI 点）。没有卸载向导后：
+#         sudo appcenter-cli uninstall AOOSTAR-X-Community
+#       就能直接卸载。卸载默认「保留配置与数据」，
+#       需要连配置一起清掉时用 TRIM_UNINSTALL_DELETE=1 卸载。
 
-# 根据用户选择执行相应逻辑
-if [ "$wizard_data_delete" = "delete" ]; then
-    rm -r ${TRIM_PKGETC}
-    echo "删除配置文件..."
+# 两种触发方式都支持：
+#   1) wizard_data_delete=delete   （Web UI 卸载向导，若将来重新加回向导）
+#   2) TRIM_UNINSTALL_DELETE=1      （CLI 卸载时显式要求删除数据）
+if [ "$wizard_data_delete" = "delete" ] || [ "$TRIM_UNINSTALL_DELETE" = "1" ]; then
+    if [ -n "$TRIM_PKGETC" ] && [ -d "$TRIM_PKGETC" ]; then
+        rm -rf "$TRIM_PKGETC"
+        echo "已删除配置目录: $TRIM_PKGETC"
+    else
+        echo "配置目录不存在，跳过删除: ${TRIM_PKGETC:-<未设置>}"
+    fi
 else
-    echo "保留配置文件..."
+    echo "保留配置目录（如需删除请设置 TRIM_UNINSTALL_DELETE=1 后卸载）: ${TRIM_PKGETC:-<未设置>}"
 fi
-  
-  
+
 exit 0

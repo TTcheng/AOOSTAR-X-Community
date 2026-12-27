@@ -170,7 +170,11 @@ def check_fpk(fpk_path: Path, version: str, appname: str) -> None:
         check("含 config/privilege", "config/privilege" in names)
         check("含 config/resource", "config/resource" in names)
         check("含 wizard/install", "wizard/install" in names)
-        check("含 wizard/uninstall", "wizard/uninstall" in names)
+        # fnOS 的 appcenter-cli 遇到「带卸载向导」的应用会拒绝 CLI 卸载
+        # （只提示去 Web UI 点），所以包里不能带 wizard/uninstall
+        check("不含 wizard/uninstall（保证 appcenter-cli 可卸载）",
+              "wizard/uninstall" not in names,
+              "命中" if "wizard/uninstall" in names else "")
         check("含 ICON.PNG", "ICON.PNG" in names)
         check("含 ICON_256.PNG", "ICON_256.PNG" in names)
 
@@ -200,6 +204,10 @@ def check_fpk(fpk_path: Path, version: str, appname: str) -> None:
         main = tf.extractfile("cmd/main").read().decode("utf-8")
         check(f"cmd/main 拉起 server/{PRODUCT}", f"server/{PRODUCT}" in main, "")
         check("cmd/main 使用 TRIM_PKGETC", "TRIM_PKGETC" in main, "")
+        uninstall_init = tf.extractfile("cmd/uninstall_init").read().decode("utf-8")
+        check("cmd/uninstall_init 默认保留配置", "TRIM_UNINSTALL_DELETE" in uninstall_init, "")
+        check("cmd/uninstall_init 删除配置用 rm -rf 且带目录判空",
+              'rm -rf "$TRIM_PKGETC"' in uninstall_init and '-d "$TRIM_PKGETC"' in uninstall_init, "")
         cmd_main = tf.getmember("cmd/main")
         check("cmd/main 可执行", bool(cmd_main.mode & 0o111), oct(cmd_main.mode))
         for hook in ("install_init", "install_callback", "uninstall_init",
