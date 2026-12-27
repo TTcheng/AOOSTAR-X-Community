@@ -1,0 +1,476 @@
+#!/usr/bin/env python3
+"""AOOSTAR-X-Community 工程化实现验证：协议字节一致性、渲染产出、帧结构、路由表、配置读写。
+
+运行方式（任意 Python 3.9+，无需 Flask）：
+
+    python3 src/verify.py
+
+环境变量：
+
+``AOOSTAR_RESOURCES``
+    资源目录（模板 / 主题图 / 字体 / 默认配置）。缺省取 ``<项目根>/resources``。
+``AOOSTAR_CARCHIVE``
+    兼容逆向还原流程：指向从官方安装包里解出来的 carchive 目录；
+    ``AOOSTAR_RESOURCES`` 未设置时使用它。
+``CONFIG_PATH``
+    配置目录，缺省用临时目录，避免污染用户配置。
+
+断言分三部分：逆向还原得到的 **38 项**（协议 / 渲染 / 帧 / 路由 / i18n / 采集）、
+工程化阶段新增的 **若干项**（资源绝对化、字体回退、Web 后端可切换等），
+以及社区版改名 / 端口后移的回归护栏（默认端口 5124、配置与日志目录名、版本一致）。
+"""
+import os
+import shutil
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(HERE)
+
+# ---------------------------------------------------------------- 资源目录
+#: 资源根目录：AOOSTAR_RESOURCES > AOOSTAR_CARCHIVE > <项目根>/resources
+RESOURCES = (
+    os.environ.get("AOOSTAR_RESOURCES")
+    or os.environ.get("AOOSTAR_CARCHIVE")
+    or os.path.join(PROJECT_ROOT, "resources")
+)
+#: 绝对化后写回环境变量：这是本次修复的核心（原来相对路径会让 Flask 找不到模板）
+RESOURCES = os.path.abspath(RESOURCES)
+os.environ["AOOSTAR_RESOURCES"] = RESOURCES
+sys._MEIPASS = RESOURCES  # 兼容旧流程（resource_path 仍然优先读 AOOSTAR_RESOURCES）
+sys.path.insert(0, HERE)
+
+#: 配置目录：避免动到用户真实配置
+os.environ.setdefault("CONFIG_PATH",
+                       os.path.join(tempfile.gettempdir(), "aoostar-community-verify-config"))
+
+#: 渲染样张输出到项目的 evidence/ 目录
+EVIDENCE_DIR = os.path.join(PROJECT_ROOT, "evidence")
+
+FAILS = []
+
+
+def check(name, cond, detail=""):
+    status = "PASS" if cond else "FAIL"
+    print(f"[{status}] {name}" + (f"  -- {detail}" if detail else ""))
+    if not cond:
+        FAILS.append(name)
+
+
+print("=" * 78)
+print("AOOSTAR-X-Community 工程化实现验证")
+print("=" * 78)
+print("资源目录:", RESOURCES)
+
+# ---------------------------------------------------------- 1. 模块导入
+import aoostar as _ver_module  # noqa: E402
+from aoostar import protocol, config, render, sensors, web, app  # noqa: E402
+from aoostar.sample import SAMPLE_NOW, sample_values  # noqa: E402
+
+#: VERSION 文件内容（与包内 __version__ 应一致）
+try:
+    with open(os.path.join(PROJECT_ROOT, "VERSION"), encoding="utf-8") as _vf:
+        _ver_file = _vf.read().strip()
+except OSError:
+    _ver_file = ""
+
+# 样张用固定时刻：面板里的日期元素是实时生成的，不固定的话
+# 每次渲染的 PNG 哈希都会变，"包内渲染 == 工程样张"的比对就没法做。
+render.set_fixed_now(SAMPLE_NOW)
+
+check("模块全部导入成功", True, "protocol/config/render/sensors/web/app")
+
+# ---------------------------------------------------------- 2. 协议字节
+# 期望值直接来自官方 AOOSTAR-X.py 字节码里的常量字符串（spec/strings.txt）
+ORIGINAL = {
+    "FRAME_START": "AA55AA550500000004000F2F00040B00",
+    "FRAME_END": "AA55AA5506000000",
+    "DISPLAY_ON": "AA55AA550A000000",
+    "DISPLAY_OFF": "AA55AA550B000000",
+    "DATA_BLOCK_HEADER": "AA55AA5508000000",
+}
+GOT = {
+    "FRAME_START": protocol.FRAME_START.hex().upper(),
+    "FRAME_END": protocol.FRAME_END.hex().upper(),
+    "DISPLAY_ON": protocol.DISPLAY_ON.hex().upper(),
+    "DISPLAY_OFF": protocol.DISPLAY_OFF.hex().upper(),
+    "DATA_BLOCK_HEADER": protocol.DATA_BLOCK_HEADER.hex().upper(),
+}
+for key in ORIGINAL:
+    check(f"协议常量一致 {key}", ORIGINAL[key] == GOT[key],
+          f"原={ORIGINAL[key]} 还原={GOT[key]}")
+
+check("帧起始头长度 16 字节", len(protocol.FRAME_START) == 16,
+      str(len(protocol.FRAME_START)))
+check("帧结束头长度 8 字节", len(protocol.FRAME_END) == 8)
+check("负载总长 721920 = 960*376*2",
+      protocol.FRAME_PAYLOAD_BYTES == 960 * 376 * 2,
+      str(protocol.FRAME_PAYLOAD_BYTES))
+check("帧起始头尾部 LE uint32 == 721920",
+      int.from_bytes(protocol.FRAME_START[12:16], "little") == protocol.FRAME_PAYLOAD_BYTES,
+      str(int.from_bytes(protocol.FRAME_START[12:16], "little")))
+check("块数 15360 = 721920/47",
+      protocol.FRAME_BLOCK_COUNT == protocol.FRAME_PAYLOAD_BYTES // protocol.CHUNK_SIZE,
+      str(protocol.FRAME_BLOCK_COUNT))
+check("块序号 == idx*47 (小端)",
+      protocol.block_index(3).hex() == (3 * 47).to_bytes(4, "little").hex(),
+      protocol.block_index(3).hex())
+
+# ---------------------------------------------------------- 3. 配置读取
+cfg = config.load_config()
+check("读到 Monitor3 配置", "setup" in cfg and "diy" in cfg,
+      f"setup keys={len(cfg.get('setup', {}))}, diy panels={len(cfg.get('diy', []))}")
+
+# ---------------------------------------------------------- 4. 渲染
+from PIL import Image  # noqa: E402
+
+panels = render.active_panels(cfg)
+check("按 mianban 选出面板", len(panels) > 0, f"{len(panels)} 个")
+
+values = sample_values()
+
+trace = []
+img = render.render_panel(panels[0], values, trace=trace)
+check("渲染结果尺寸 960x376", img.size == (960, 376), str(img.size))
+
+out_png = os.path.join(EVIDENCE_DIR, "rendered_panel.png")
+os.makedirs(EVIDENCE_DIR, exist_ok=True)
+img.save(out_png)
+check("渲染结果可保存为 PNG", os.path.exists(out_png),
+      f"{os.path.getsize(out_png)} bytes")
+
+# 确认画面确实有内容（不是纯色空图）
+colors = img.convert("RGB").getcolors(maxcolors=1000000)
+check("画面非空白（颜色种类 > 50）", len(colors) > 50, f"{len(colors)} 种颜色")
+
+# ---------------------------------------------------------- 5. RGB565 + 帧结构
+payload = protocol.image_to_rgb565(img.convert("RGB"))
+check("RGB565 负载长度 == 721920", len(payload) == protocol.FRAME_PAYLOAD_BYTES,
+      str(len(payload)))
+
+blocks = list(protocol.iter_blocks(payload))
+check("切块数量 == 15360", len(blocks) == protocol.FRAME_BLOCK_COUNT, str(len(blocks)))
+check("每块 47 字节（末块同样）",
+      all(len(b) == protocol.CHUNK_SIZE for b in blocks),
+      f"唯一长度={sorted({len(b) for b in blocks})}")
+
+pkt = protocol.data_block(0, blocks[0])
+check("数据块 = 头(8) + 序号(4) + 负载(47) = 59 字节", len(pkt) == 59, str(len(pkt)))
+check("数据块头一致", pkt[:8].hex().upper() == "AA55AA5508000000", pkt[:8].hex().upper())
+check("数据块序号 = 0", pkt[8:12].hex() == "00000000", pkt[8:12].hex())
+
+packets = list(protocol.iter_frame_packets(payload))
+check("整帧写入序列 = 首头 + 15360 块 + 尾头",
+      len(packets) == 2 + protocol.FRAME_BLOCK_COUNT, str(len(packets)))
+check("序列首包 == 帧起始头", packets[0] == protocol.FRAME_START, packets[0].hex().upper())
+check("序列尾包 == 帧结束头", packets[-1] == protocol.FRAME_END, packets[-1].hex().upper())
+
+# 增量：所有块都不变时只应剩首尾两个头
+same = list(protocol.iter_frame_packets(payload, previous=blocks, changed_only=True))
+check("增量刷新：无变化块被跳过", len(same) == 2, f"{len(same)} 个包（仅首尾头）")
+
+# 只改一个块时，应只发 1 个数据块
+mutated = list(blocks)
+mutated[7] = bytes(47)
+inc = list(protocol.iter_frame_packets(payload, previous=mutated, changed_only=True))
+check("增量刷新：单块变化只发 1 个数据块", len(inc) == 3, f"{len(inc)} 个包")
+
+# ---------------------------------------------------------- 6. Flask 路由
+flask_app = web.create_app(cfg)
+routes = sorted({r.rule for r in flask_app.url_map.iter_rules()})
+# 与原程序运行时 app.url_map 精确一致（12 条）
+expected = {"/", "/logout", "/config", "/change_password",
+            "/save_custom_panels", "/img/<filename>", "/fonts/<filename>",
+            "/custom_panel", "/export_panel/<panel_id>", "/import_panel", "/icon.ico",
+            "/static/<path:filename>"}
+missing = expected - set(routes)
+check("Flask 路由齐全", not missing, f"缺失={sorted(missing) if missing else '无'}")
+
+client = flask_app.test_client()
+r = client.get("/")
+check("GET / 登录页返回 200", r.status_code == 200, str(r.status_code))
+check("登录页含原文案", "后台管理" in r.get_data(as_text=True), "")
+r = client.get("/config")
+check("未登录访问 /config 被重定向", r.status_code in (301, 302), str(r.status_code))
+r = client.post("/", data={"username": "admin", "password": "123456"})
+check("POST / 正确口令可登录", r.status_code in (301, 302), str(r.status_code))
+r = client.get("/config")
+check("登录后可打开 /config", r.status_code == 200, str(r.status_code))
+
+# ---------------------------------------------------------- 6b. i18n 文案表
+from aoostar.i18n import TRANSLATIONS  # noqa: E402
+check("三语文案表齐全", set(TRANSLATIONS) == {"中文", "English", "日本語"},
+      str(list(TRANSLATIONS)))
+check("每种语言 104 个键",
+      all(len(v) == 104 for v in TRANSLATIONS.values()),
+      str({k: len(v) for k, v in TRANSLATIONS.items()}))
+check("三种语言键集合一致",
+      len({frozenset(v) for v in TRANSLATIONS.values()}) == 1, "")
+
+# ---------------------------------------------------------- 7. 采集器
+col = sensors.SensorCollector(cfg)
+vals = col.collect()
+check("采集器返回指标字典", isinstance(vals, dict) and len(vals) > 5,
+      f"{len(vals)} 个指标")
+
+# ---------------------------------------------------------- 8. 工程化新增项
+# 8.1 资源路径必须绝对（本次修复的根因）
+check("资源根目录为绝对路径", os.path.isabs(RESOURCES), RESOURCES)
+check("resource_path() 返回绝对路径",
+      os.path.isabs(str(config.resource_path("static", "web"))),
+      str(config.resource_path("static", "web")))
+check("模板目录存在且可定位登录页",
+      (config.resource_path("static", "web") / "login.html").exists(),
+      str(config.resource_path("static", "web")))
+# 8.2 Web 后端（Flask 优先，缺依赖时落到内置零依赖运行时）
+check("Web 后端可用", getattr(web, "WEB_BACKEND", "?") in ("flask", "miniweb"),
+      str(getattr(web, "WEB_BACKEND", "?")))
+
+# 8.2b 社区版身份与默认端口（改名 + 端口后移的回归护栏）
+check("默认端口为 5124（与官方版 5123 区分）",
+      config.DEFAULT_WEB_PORT == 5124, str(config.DEFAULT_WEB_PORT))
+check("Web 后端默认端口跟随 DEFAULT_WEB_PORT",
+      web.run_web_server.__defaults__[1] == 5124,
+      str(web.run_web_server.__defaults__))
+check("配置目录名与官方版区分",
+      config.CONFIG_DIR_NAME == "AOOSTAR-X-Community", config.CONFIG_DIR_NAME)
+check("日志目录名与官方版区分",
+      "community" in config.LOG_DIR_NAME, config.LOG_DIR_NAME)
+check("版本号与 VERSION 文件一致",
+      _ver_module.__version__ == _ver_file, f"{_ver_module.__version__} / {_ver_file}")
+
+# 8.3 字体必须覆盖数字/拉丁/符号/中文，且不能是 .notdef（豆腐块）
+#     —— 这一项能直接拦住「字体只有 CJK 字形、数字全变空心方框」这类缺陷
+font_spec = render.get_font_spec("HarmonyOS_Sans_SC_Bold")
+check("字体可解析（含回退）", font_spec is not None and
+      render.get_cached_font("HarmonyOS_Sans_SC_Bold", 24) is not None,
+      str(font_spec))
+
+_probe_font = render.get_cached_font("HarmonyOS_Sans_SC_Bold", 32)
+
+
+def _glyph_sig(ch):
+    if _probe_font is None:
+        return b""
+    mask = _probe_font.getmask(ch)
+    return (mask.size, bytes(bytearray(mask)))
+
+
+_notdef = _glyph_sig("")          # 私用区，几乎必然未映射 → 得到 .notdef 位图
+_tofu_chars = [c for c in "0123456789ABCDEFGH%℃°.-:/中文字" if _glyph_sig(c) == _notdef]
+check("字体覆盖数字/拉丁/符号/中文（无豆腐块）", not _tofu_chars,
+      f"缺字形={''.join(_tofu_chars)}" if _tofu_chars else "")
+check("数字字形彼此不同（不是同一个 .notdef）",
+      _glyph_sig("0") != _glyph_sig("8"))
+check("拉丁字形彼此不同（不是同一个 .notdef）",
+      _glyph_sig("A") != _glyph_sig("B"))
+check("中日韩字形可渲染", _glyph_sig("中") != _glyph_sig("文"))
+
+# 8.4 中文必须真的能画出像素（排除「豆腐块/空白」这种假通过）
+ink = 0
+try:
+    from PIL import Image, ImageDraw
+
+    canvas = Image.new("L", (200, 48), 0)
+    ImageDraw.Draw(canvas).text((2, 2), "监控配置", fill=255,
+                                 font=render.get_cached_font("HarmonyOS_Sans_SC_Bold", 24))
+    ink = sum(1 for p in canvas.getdata() if p > 0)
+except Exception:
+    ink = 0
+check("中文字形可渲染（非豆腐块）", ink > 100, f"ink={ink}")
+
+# ---------------------------------------------------------- 8b. 排版规则
+# 原程序把文字**按配置里的锚点居中**（left→左边对齐、right→右边对齐、
+# 其它→居中），垂直一律居中；旧还原实现因为判空退化成左对齐 + 顶对齐，
+# 画面看着"布局不对"。下面逐项断言。
+
+def _element_by_label(panel, label):
+    for el in panel.get("sensor") or []:
+        if el.get("label") == label:
+            return el
+    return None
+
+
+_align_bad = []
+_trace_by_panel = []
+for _panel in panels:
+    _tr = []
+    render.render_panel(_panel, values, trace=_tr)
+    _trace_by_panel.append((_panel, _tr))
+    for _info in _tr:
+        _el = _element_by_label(_panel, _info["label"])
+        if _el is None:
+            continue
+        _w = float(_el.get("width", 0) or 0)
+        _h = float(_el.get("height", 0) or 0)
+        _align = _el.get("textAlign", "left")
+        if _align == "left":
+            _exp_x = float(_el.get("x", 0) or 0)
+        elif _align == "right":
+            _exp_x = float(_el.get("x", 0) or 0) + _w - _info["width"]
+        else:
+            _exp_x = float(_el.get("x", 0) or 0) + (_w - _info["width"]) / 2
+        _exp_y = float(_el.get("y", 0) or 0) + (_h - _info["height"]) / 2
+        if abs(_info["x"] - _exp_x) > 0.6 or abs(_info["y"] - _exp_y) > 0.6:
+            _align_bad.append(
+                f"{_info['label']}({_align}) 实际=({_info['x']:.2f},{_info['y']:.2f}) "
+                f"期望=({_exp_x:.2f},{_exp_y:.2f})")
+check("文字按配置锚点对齐（水平/垂直均居中）", not _align_bad,
+      "；".join(_align_bad[:4]) if _align_bad else f"{len(panels)} 个面板")
+
+# 文本元素数量 == 配置里 mode==1 的元素数量（防止按错字段分派，
+# 把进度条当文字画）
+_modes_ok = True
+_mode_detail = []
+for _panel, _tr in _trace_by_panel:
+    _expected = len([e for e in (_panel.get("sensor") or []) if int(e.get("mode", 1) or 1) == 1])
+    if len(_tr) != _expected:
+        _modes_ok = False
+        _mode_detail.append(f"{_panel.get('img')}: 文字 {len(_tr)} 段 / 期望 {_expected} 段")
+check("绘制类型按 mode 分派（文本元素数量正确）", _modes_ok,
+      "；".join(_mode_detail) if _mode_detail else "")
+
+# 文字区域必须真的有墨迹（与「只有背景」的画面对比）
+def _ink_regions(panel, trace_info, values_):
+    from PIL import ImageChops
+
+    _full = render.render_panel(panel, values_)
+    _bg = render.render_panel(dict(panel, sensor=[]), values_)
+    _diff = ImageChops.difference(_full.convert("RGB"), _bg.convert("RGB"))
+    _missing = []
+    for _info in trace_info:
+        _x0 = max(0, int(_info["x"]) - 2)
+        _y0 = max(0, int(_info["y"]) - 2)
+        _x1 = min(960, int(_info["x"] + _info["width"]) + 2)
+        _y1 = min(376, int(_info["y"] + _info["height"]) + 2)
+        _crop = _diff.crop((_x0, _y0, _x1, _y1))
+        _n = sum(1 for _p in _crop.getdata() if _p != (0, 0, 0))
+        if _n <= 0:
+            _missing.append(_info["label"])
+    return _missing
+
+
+_ink_missing = []
+for _panel, _tr in _trace_by_panel:
+    _ink_missing += _ink_regions(_panel, _tr, values)
+check("每段文字区域都有实际墨迹（不是空画）", not _ink_missing,
+      f"空白区域={_ink_missing[:5]}" if _ink_missing else "")
+
+# 进度条（mode=3）必须真的画出来，而且不能被当成文字
+_progress_ok = True
+_progress_detail = []
+for _panel in panels:
+    _progress_els = [e for e in (_panel.get("sensor") or []) if int(e.get("mode", 1) or 1) == 3]
+    if not _progress_els:
+        continue
+    from PIL import ImageChops
+
+    _full = render.render_panel(_panel, values)
+    _bg = render.render_panel(dict(_panel, sensor=[]), values)
+    _diff = ImageChops.difference(_full.convert("RGB"), _bg.convert("RGB"))
+    for _el in _progress_els:
+        _x = int(_el.get("x", 0) or 0)
+        _y = int(_el.get("y", 0) or 0)
+        _crop = _diff.crop((_x, _y, min(960, _x + 300), min(376, _y + 60)))
+        _n = sum(1 for _p in _crop.getdata() if _p != (0, 0, 0))
+        if _n <= 0:
+            _progress_ok = False
+            _progress_detail.append(_el.get("label"))
+check("进度条按 mode=3 绘制成图片（不是文字）", _progress_ok,
+      f"未绘制={_progress_detail[:5]}" if _progress_detail else
+      f"{sum(len([e for e in (p.get('sensor') or []) if int(e.get('mode', 1) or 1) == 3]) for p in panels)} 个")
+
+# ---------------------------------------------------------- 8c. 与原程序基准比对
+# spec/reference_render.json 是**官方 1.3.6 程序自己跑出来的真实落笔位置**
+# （用官方包自带的 CPython 3.13 运行时离线实跑、拦截 draw.text 得到）。
+_ref_path = os.path.join(PROJECT_ROOT, "spec", "reference_render.json")
+_ref_ok = False
+_ref_detail = ""
+try:
+    import json
+
+    with open(_ref_path, encoding="utf-8") as _fh:
+        _ref = json.load(_fh)
+    _problems = []
+    _compared = 0
+    for _img_name, _entries in _ref["panels"].items():
+        _panel = next((p for p in panels if p.get("img") == _img_name), None)
+        if _panel is None:
+            _problems.append(f"找不到面板 {_img_name}")
+            continue
+        # 造一份能让格式化结果与原程序完全一致的数值
+        _ref_values = {}
+        for _e in _entries:
+            if _e["label"].startswith("DATE"):
+                continue
+            _el = _element_by_label(_panel, _e["label"])
+            if _el is None:
+                continue
+            _text = _e["text"]
+            _unit = _el.get("unit") or ""
+            _ref_values[_e["label"]] = _text[:-len(_unit)] if _unit and _text.endswith(_unit) else _text
+        _tr = []
+        render.render_panel(_panel, _ref_values, trace=_tr)
+        _by_label = {i["label"]: i for i in _tr}
+        for _e in _entries:
+            if _e["label"].startswith("DATE"):
+                continue
+            _info = _by_label.get(_e["label"])
+            if _info is None:
+                _problems.append(f"{_e['label']}: 没有绘制")
+                continue
+            _compared += 1
+            if _info["text"] != _e["text"]:
+                _problems.append(f"{_e['label']}: 文本 {_info['text']!r} != 原程序 {_e['text']!r}")
+                continue
+            # 中心点必须与原程序一致（字体不同只影响宽度，不影响锚点）
+            _cx = _info["x"] + _info["width"] / 2
+            _cy = _info["y"] + _info["height"] / 2
+            if abs(_cx - _e["center_x"]) > 0.6 or abs(_cy - _e["center_y"]) > 0.6:
+                _problems.append(
+                    f"{_e['label']}: 中心 ({_cx:.2f},{_cy:.2f}) != 原程序 ({_e['center_x']},{_e['center_y']})")
+            # 字号一致时字宽/字高应当接近（字体不同允许 35% 差异）
+            if _e["font_size"] == _info["font_size"]:
+                if abs(_info["width"] - _e["width"]) > 0.35 * max(1.0, _e["width"]):
+                    _problems.append(
+                        f"{_e['label']}: 字宽 {_info['width']:.1f} 与原程序 {_e['width']:.1f} 差太多")
+                if abs(_info["height"] - _e["height"]) > 0.35 * max(1.0, _e["height"]):
+                    _problems.append(
+                        f"{_e['label']}: 字高 {_info['height']:.1f} 与原程序 {_e['height']:.1f} 差太多")
+    _ref_ok = not _problems
+    _ref_detail = f"比对 {_compared} 段文字" if _ref_ok else "；".join(_problems[:4])
+except Exception as _exc:  # 参考文件缺失时跳过，不影响其它断言
+    _ref_detail = f"参考基准不可用: {_exc!r}"
+check("与原程序真实落笔位置逐项一致", _ref_ok, _ref_detail)
+
+# 日期元素格式与原程序一致（12/24  21:45，不补零）
+import re as _re  # noqa: E402
+_date_ok = False
+_date_detail = ""
+try:
+    _date_txt = None
+    for _panel, _tr in _trace_by_panel:
+        for _i in _tr:
+            if _i["label"] == "DATE_m_d_h_m_2":
+                _date_txt = _i["text"]
+                break
+        if _date_txt:
+            break
+    _date_ok = bool(_date_txt) and bool(_re.match(r"^\d{1,2}/\d{1,2}  \d{1,2}:\d{2}$", _date_txt))
+    _date_detail = str(_date_txt)
+except Exception as _exc:
+    _date_detail = repr(_exc)
+check("日期文本格式与原程序一致（MM/DD  HH:MM）", _date_ok, _date_detail)
+
+# ---------------------------------------------------------- 汇总
+print("=" * 78)
+# 清理验证脚本自己建的临时配置目录（不碰用户真实配置）
+_tmp_cfg = os.environ.get("CONFIG_PATH", "")
+if _tmp_cfg and _tmp_cfg.startswith(tempfile.gettempdir()) and os.path.isdir(_tmp_cfg):
+    shutil.rmtree(_tmp_cfg, ignore_errors=True)
+if FAILS:
+    print(f"验证失败 {len(FAILS)} 项: {FAILS}")
+    sys.exit(1)
+print("全部验证通过")
+print("渲染样张:", out_png)
+print("=" * 78)

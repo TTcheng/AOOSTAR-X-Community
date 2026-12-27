@@ -1,0 +1,2182 @@
+    94  'Please select the correct model to avoid device malfunction or damage caused by differing TDP.'
+        used in: ['<module>']
+    92  'Too many failed login attempts. Please try again in {minutes} minutes and {seconds} seconds.'
+        used in: ['<module>']
+    81  'Incorrect username or password. You have {remaining_attempts} attempts remaining.'
+        used in: ['<module>']
+    80  'Are you sure you want to delete the entire parent panel and all its child items?'
+        used in: ['<module>']
+    79  '\nSIGTERM 信号处理函数\n:param signum: 信号编号（SIGTERM 是 15）\n:param frame: 信号触发时的栈帧（一般不用）\n'
+        used in: ['<module>.main.handle_sigterm']
+    75  "\n解析硬件标签路径，返回标准化的键元组\n返回格式示例： ('Cpu', 'AMD Ryzen...', 'Load', 'CPU Core #6')\n"
+        used in: ['<module>.parse_hardware_label']
+    74  "\n将AIDA64 XML格式的传感器数据转换为结构化字典\n返回格式：{id: {'label': str, 'value': str}, ...}\n"
+        used in: ['<module>.parse_aida64_data2']
+    74  'Preview Area - Drag to adjust position - Double click to change background'
+        used in: ['<module>']
+    73  '194\\s+Temperature_Celsius\\s+\\S+\\s+\\S+\\s+\\S+\\s+\\S+\\s+\\S+\\s+\\S+\\s+-\\s+(\\d+)'
+        used in: ['<module>.get_hdd_disk_temperature']
+    57  'Please select valid monitoring parameter! Error details: '
+        used in: ['<module>']
+    56  'ユーザー名またはパスワードが間違っています。残り{remaining_attempts}回の試行回数があります。'
+        used in: ['<module>']
+    54  'Invalid font selected. Please choose an available font'
+        used in: ['<module>']
+    51  'Are you sure you want to delete the selected panel?'
+        used in: ['<module>']
+    51  'Failed to load image. Please check the file format.'
+        used in: ['<module>']
+    51  'Password changed successfully. Please log in again.'
+        used in: ['<module>']
+    48  'Are you sure you want to delete this child item?'
+        used in: ['<module>']
+    48  "df -h --output=source,target,pcent | grep '/dev/"
+        used in: ['<module>.get_disk_usage_percent']
+    47  'ログイン失敗回数が多すぎます。{minutes}分{seconds}秒後に再試行してください。'
+        used in: ['<module>']
+    46  'Please place font files in the fonts directory'
+        used in: ['<module>']
+    45  'Software\\Microsoft\\Windows\\CurrentVersion\\Run'
+        used in: ['<module>.add_to_startup']
+    44  '/sys/class/drm/card*/device/gpu_busy_percent'
+        used in: ['<module>.get_amd_gpu_usage']
+    43  '対応するモデルを選択してください。TDPの違いによる機器の異常または損傷を防ぐためです'
+        used in: ['<module>']
+    42  '解析传感器标签，返回 (data_id, display_label) 或 None'
+        used in: ['<module>.parse_sensor_label']
+    42  '解析存储设备标签，返回 (storage_type, index, subpath)'
+        used in: ['<module>.parse_storage_label']
+    41  '%(asctime)s - %(levelname)s - %(message)s'
+        used in: ['<module>.main']
+    41  '等待 SIGTERM 信号（可执行：kill -TERM {pid} 测试）...'
+        used in: ['<module>.main']
+    40  'SYSTEM\\CurrentControlSet\\Services\\PawnIO'
+        used in: ['<module>.check_pawnio_installed']
+    40  '获取当前普通用户的 UID 和 GID（兼容 sudo 和直接 root 场景）'
+        used in: ['<module>.get_current_user_ids']
+    40  '通过 /sys/block 目录直接获取 NVMe 设备名，避免依赖 lsblk'
+        used in: ['<module>.get_nvme_devices']
+    36  '"; filename*=UTF-8{encoded_filename}'
+        used in: ['<module>.export_panel']
+    36  '用户名或密码错误，剩余尝试次数：{remaining_attempts}'
+        used in: ['<module>']
+    35  '\n优化后的传感器值获取函数\n返回类型改为float以适应监控数值需求\n'
+        used in: ['<module>.get_sensor_value']
+    35  '\n优化后的带缓存查询函数\n返回类型统一为float，兼容监控数值需求\n'
+        used in: ['<module>.get_current_value']
+    35  '12th Gen Intel(R) Core(TM) i5-1235U'
+        used in: ['<module>.cpuinfo']
+    35  'Please select a parent panel first!'
+        used in: ['<module>']
+    35  'プレビューエリア - ドラッグで位置調整 - ダブルクリックで背景変更'
+        used in: ['<module>']
+    35  '無効なフォントが使用されています。利用可能なフォントを選択してください'
+        used in: ['<module>']
+    35  '登录失败次数过多，请等待{minutes}分{seconds}秒后再试'
+        used in: ['<module>']
+    34  '\n新版硬件数据查询入口\n自动处理解析和缓存，返回数值结果（默认0）\n'
+        used in: ['<module>.get_hardware_value']
+    34  '方向参数必须为1（左→右）、2（右→左）、3（上→下）、4（下→上）'
+        used in: ['<module>.main']
+    33  'Image size must be 960×376 pixels'
+        used in: ['<module>']
+    32  'AA55AA550500000004000F2F00040B00'
+        used in: ['<module>']
+    32  'login_failed_invalid_credentials'
+        used in: ['<module>', '<module>.login']
+    32  '获取文件真实路径（兼容开发环境和PyInstaller打包环境）'
+        used in: ['<module>.get_real_path']
+    31  'main.<locals>.PowerEventHandler'
+        used in: ['<module>.main.PowerEventHandler']
+    31  '将字节速率转换为自适应单位（如 KB/s、MB/s、GB/s）'
+        used in: ['<module>.bytes_to_speed', '<module>.bytes_to_storage']
+    31  '画像の読み込みに失敗しました。ファイル形式を確認してください。'
+        used in: ['<module>']
+    30  'LibreHardwareMonitorLib初始化失败  '
+        used in: ['<module>.get_system_info']
+    30  'login_failed_too_many_attempts'
+        used in: ['<module>', '<module>.login']
+    30  'パスワードは正常に変更されました。再度ログインしてください。'
+        used in: ['<module>']
+    29  'Error occurred while saving: '
+        used in: ['<module>']
+    29  "storage_hdd[0]['temperature']"
+        used in: ['<module>.custom_panel']
+    29  "storage_hdd[1]['temperature']"
+        used in: ['<module>.custom_panel']
+    29  "storage_hdd[2]['temperature']"
+        used in: ['<module>.custom_panel']
+    29  "storage_hdd[3]['temperature']"
+        used in: ['<module>.custom_panel']
+    29  "storage_hdd[4]['temperature']"
+        used in: ['<module>.custom_panel']
+    29  "storage_hdd[5]['temperature']"
+        used in: ['<module>.custom_panel']
+    29  "storage_ssd[0]['temperature']"
+        used in: ['<module>.custom_panel']
+    29  "storage_ssd[1]['temperature']"
+        used in: ['<module>.custom_panel']
+    29  "storage_ssd[2]['temperature']"
+        used in: ['<module>.custom_panel']
+    29  "storage_ssd[3]['temperature']"
+        used in: ['<module>.custom_panel']
+    29  "storage_ssd[4]['temperature']"
+        used in: ['<module>.custom_panel']
+    29  'フォントファイルをfontsディレクトリに配置してください'
+        used in: ['<module>']
+    29  '检测所有物理接口的连接状态，并返回已连接接口的 IP 地址'
+        used in: ['<module>.check_network_links']
+    28  'Error calculating usage for '
+        used in: ['<module>.get_disk_usage_percent']
+    28  'New password does not match.'
+        used in: ['<module>']
+    28  '画像のサイズは960×376ピクセルである必要があります'
+        used in: ['<module>']
+    28  '親パネルとすべての子アイテムを削除してもよろしいですか？'
+        used in: ['<module>']
+    27  'Incorrect current password.'
+        used in: ['<module>']
+    27  'LibreHardwareMonitorLib.dll'
+        used in: ['<module>.get_system_info']
+    27  'direction参数必须为1（顺时针）或2（逆时针）'
+        used in: ['<module>.main']
+    27  '有効な監視パラメータを選択してください！ エラー詳細：'
+        used in: ['<module>']
+    27  '通过/sys/block属性判断机械硬盘，排除移动设备'
+        used in: ['<module>.get_hdd_devices']
+    26  '^([^\\[\\]]+?)\\[(\\d+)\\](.*)$'
+        used in: ['<module>']
+    26  'custom_panels.json配置文件错误: '
+        used in: ['<module>.main']
+    26  '将字节数格式化为 GB、TB 或 PB，保留一位小数'
+        used in: ['<module>.format_bytes']
+    26  '递归获取嵌套键值（支持 -1/-2/-3 特殊索引）'
+        used in: ['<module>.main.get_nested_value']
+    25  " | awk 'NR==2 {print $2}'"
+        used in: ['<module>.get_disk_usage_percent']
+    25  " | awk 'NR==2 {print $3}'"
+        used in: ['<module>.get_disk_usage_percent']
+    25  '获取smartctl可执行文件路径（移除路径引号）'
+        used in: ['<module>.get_smartctl_bin']
+    25  '请选择对应的型号，避免TDP不同造成设备异常或损坏'
+        used in: ['<module>']
+    25  '预览区域 - 拖动元素调整位置 - 双击上传背景图'
+        used in: ['<module>']
+    24  '(\\w+|\'[^\']*\'|\\"[^\\"]*\\")'
+        used in: ['<module>']
+    24  '/export_panel/<panel_id>'
+        used in: ['<module>']
+    24  'Select Monitor Parameter'
+        used in: ['<module>']
+    24  'image/vnd.microsoft.icon'
+        used in: ['<module>.favicon']
+    24  'password_changed_success'
+        used in: ['<module>', '<module>.change_password']
+    24  'select_monitor_parameter'
+        used in: ['<module>']
+    24  '检查PawnIO是否安装（通过注册表和驱动文件）'
+        used in: ['<module>.check_pawnio_installed']
+    23  'Please enter panel name'
+        used in: ['<module>']
+    23  "^([\\w-]+)\\['([^']+)'\\]$"
+        used in: ['<module>']
+    23  'custom_font_placeholder'
+        used in: ['<module>']
+    23  'motherboard_temperature'
+        used in: ['<module>.custom_panel', '<module>.main']
+    23  '计算硬盘实际文件系统使用率（基于 df 命令）'
+        used in: ['<module>.get_disk_usage_percent']
+    22  'CSS像素到实际像素转换（处理高DPI设备）'
+        used in: ['<module>.css_to_actual']
+    22  'Element Style Settings'
+        used in: ['<module>']
+    22  'Error loading panels: '
+        used in: ['<module>.load_custom_panels']
+    22  'Invalid data structure'
+        used in: ['<module>']
+    22  'Temperature:\\s+(\\d+)\\s'
+        used in: ['<module>.get_ssd_disk_temperature']
+    22  'attachment; filename="'
+        used in: ['<module>.export_panel']
+    22  'invalid_data_structure'
+        used in: ['<module>']
+    22  'smartctl not found at '
+        used in: ['<module>.get_smartctl_bin']
+    22  "storage_hdd[0]['used']"
+        used in: ['<module>.custom_panel']
+    22  "storage_hdd[1]['used']"
+        used in: ['<module>.custom_panel']
+    22  "storage_hdd[2]['used']"
+        used in: ['<module>.custom_panel']
+    22  "storage_hdd[3]['used']"
+        used in: ['<module>.custom_panel']
+    22  "storage_hdd[4]['used']"
+        used in: ['<module>.custom_panel']
+    22  "storage_hdd[5]['used']"
+        used in: ['<module>.custom_panel']
+    22  "storage_ssd[0]['used']"
+        used in: ['<module>.custom_panel']
+    22  "storage_ssd[1]['used']"
+        used in: ['<module>.custom_panel']
+    22  "storage_ssd[2]['used']"
+        used in: ['<module>.custom_panel']
+    22  "storage_ssd[3]['used']"
+        used in: ['<module>.custom_panel']
+    22  "storage_ssd[4]['used']"
+        used in: ['<module>.custom_panel']
+    22  '读取并解析AIDA64共享内存数据到指定格式'
+        used in: ['<module>.parse_aida64_data']
+    21  'delete_parent_confirm'
+        used in: ['<module>']
+    21  'font_name_placeholder'
+        used in: ['<module>']
+    21  'http://127.0.0.1:5123'
+        used in: ['<module>.main', '<module>.main.open_url']
+    21  'invalid_monitor_param'
+        used in: ['<module>']
+    21  'この子アイテムを削除してもよろしいですか？'
+        used in: ['<module>']
+    21  '带缓存机制的图片加载函数，包含自动缩放功能'
+        used in: ['<module>.get_cached_image2']
+    21  '選択したパネルを削除してもよろしいですか？'
+        used in: ['<module>']
+    20  ' (SIGTERM)，开始优雅退出...'
+        used in: ['<module>.main.handle_sigterm']
+    20  'Configuration saved!'
+        used in: ['<module>']
+    20  'delete_child_confirm'
+        used in: ['<module>']
+    20  'model_change_warning'
+        used in: ['<module>']
+    20  'password_placeholder'
+        used in: ['<module>']
+    20  'sensors_temperatures'
+        used in: ['<module>.get_system_info']
+    20  'style_settings_title'
+        used in: ['<module>']
+    20  'username_placeholder'
+        used in: ['<module>']
+    20  '{:s} 操作未成功，原因是 {:d}\n'
+        used in: ['<module>.get_system_info.adjust', '<module>.get_system_info.enable']
+    20  '方向参数必须为1（顺时针）或2（逆时针）'
+        used in: ['<module>.main']
+    19  '/save_custom_panels'
+        used in: ['<module>']
+    19  'AIDA64_SensorValues'
+        used in: ['<module>.parse_aida64_data', '<module>.parse_aida64_data2']
+    19  'Average Temperature'
+        used in: ['<module>.get_system_info']
+    19  'Content-Disposition'
+        used in: ['<module>.export_panel']
+    19  'Monitor3_linux.json'
+        used in: ['<module>.main']
+    19  'Saved successfully!'
+        used in: ['<module>']
+    19  '^nvme[0-9]+n[0-9]+$'
+        used in: ['<module>.get_nvme_devices']
+    19  'select_parent_first'
+        used in: ['<module>']
+    19  '生成带分类名称和自然空格格式的监控参数'
+        used in: ['<module>.format_system_options']
+    18  ' 未找到！请确认它和主程序在同一目录'
+        used in: ['<module>.get_real_path']
+    18  'Enter subitem name'
+        used in: ['<module>']
+    18  'Monitor Parameters'
+        used in: ['<module>']
+    18  'No option selected'
+        used in: ['<module>']
+    18  'Numba加速的RGB565转换内核'
+        used in: ['<module>.rgb888_to565_numba']
+    18  'Save Configuration'
+        used in: ['<module>']
+    18  'custom_panels.json'
+        used in: ['<module>']
+    18  'df --block-size=1 '
+        used in: ['<module>.get_disk_usage_percent']
+    18  'enter_monitor_name'
+        used in: ['<module>']
+    18  'font_weight_normal'
+        used in: ['<module>']
+    18  'invalid_font_error'
+        used in: ['<module>']
+    18  'invalid_image_size'
+        used in: ['<module>']
+    18  'memory_Temperature'
+        used in: ['<module>.main']
+    18  'net_download_speed'
+        used in: ['<module>.main']
+    18  'no_option_selected'
+        used in: ['<module>']
+    18  'password_incorrect'
+        used in: ['<module>', '<module>.change_password']
+    18  '数值格式化函数（支持整数位溢出保护）'
+        used in: ['<module>.format_value']
+    18  '現在のパスワードが正しくありません。'
+        used in: ['<module>']
+    18  '确定要删除整个父面板及其所有子项吗？'
+        used in: ['<module>']
+    17  '/fonts/<filename>'
+        used in: ['<module>']
+    17  'Counter Clockwise'
+        used in: ['<module>']
+    17  'Import successful'
+        used in: ['<module>']
+    17  'Monitor Disk Temp'
+        used in: ['<module>']
+    17  'Monitor3_win.json'
+        used in: ['<module>.main']
+    17  'OperationMode错误: '
+        used in: ['<module>.get_system_info']
+    17  'PowerEventHandler'
+        used in: ['<module>.main']
+    17  'PowerEventMonitor'
+        used in: ['<module>.main.PowerEventHandler.create_window']
+    17  'counter_clockwise'
+        used in: ['<module>']
+    17  'custom_panel.html'
+        used in: ['<module>.custom_panel']
+    17  'custom_panels错误: '
+        used in: ['<module>.load_config2']
+    17  'monitor_disk_temp'
+        used in: ['<module>']
+    17  'panel_name_prompt'
+        used in: ['<module>']
+    17  'password_mismatch'
+        used in: ['<module>', '<module>.change_password']
+    17  'preview_area_hint'
+        used in: ['<module>']
+    17  '加载WinRing0x64错误: '
+        used in: ['<module>.get_system_info']
+    17  '检查PawnIO安装状态时出错: '
+        used in: ['<module>.check_pawnio_installed']
+    16  '/change_password'
+        used in: ['<module>']
+    16  '/tmp/my_program_'
+        used in: ['<module>.main.prevent_multiple_instances2', '<module>.prevent_multiple_instances']
+    16  'AA55AA5506000000'
+        used in: ['<module>']
+    16  'AA55AA5508000000'
+        used in: ['<module>']
+    16  'AA55AA550A000000'
+        used in: ['<module>.main']
+    16  'AA55AA550B000000'
+        used in: ['<module>.main']
+    16  'Confirm Password'
+        used in: ['<module>']
+    16  'Core (Tctl/Tdie)'
+        used in: ['<module>.get_system_info']
+    16  'Current Password'
+        used in: ['<module>']
+    16  'Hardware数据获取错误: '
+        used in: ['<module>.get_system_info']
+    16  'New Parent Panel'
+        used in: ['<module>']
+    16  'PawnIO_setup.exe'
+        used in: ['<module>.get_system_info']
+    16  'application/json'
+        used in: ['<module>.custom_panel', '<module>.get_system_info']
+    16  'confirm_password'
+        used in: ['<module>', '<module>.change_password']
+    16  'current_password'
+        used in: ['<module>', '<module>.change_password']
+    16  'font_weight_bold'
+        used in: ['<module>']
+    16  'image_load_error'
+        used in: ['<module>']
+    16  'net_upload_speed'
+        used in: ['<module>.main']
+    16  'new_parent_panel'
+        used in: ['<module>']
+    16  'queue/rotational'
+        used in: ['<module>.get_hdd_devices']
+    16  'unit_placeholder'
+        used in: ['<module>']
+    16  '使用Numba加速的终极优化版本'
+        used in: ['<module>.convert_image_to_rgb565']
+    16  '十六进制字符串转字节 (优化版)'
+        used in: ['<module>.zhuanhuan']
+    16  '图片尺寸必须为960×376像素'
+        used in: ['<module>']
+    16  '新しいパスワードが一致しません。'
+        used in: ['<module>']
+    16  '疑似系统即将进入休眠或睡眠...'
+        used in: ['<module>.main.PowerEventHandler.wnd_proc']
+    16  '请选择有效的监控参数！错误详情：'
+        used in: ['<module>']
+    15  '\n接收到信号: signum='
+        used in: ['<module>.main.handle_sigterm']
+    15  '/img/<filename>'
+        used in: ['<module>']
+    15  'Change Password'
+        used in: ['<module>']
+    15  'GET HTTP Error '
+        used in: ['<module>.get_system_info.fetch_sensor_data']
+    15  'Image missing: '
+        used in: ['<module>.export_panel']
+    15  'LD_LIBRARY_PATH'
+        used in: ['<module>.get_system_info']
+    15  'application/zip'
+        used in: ['<module>.export_panel']
+    15  'controlDiskTemp'
+        used in: ['<module>.config']
+    15  'cpu_temperature'
+        used in: ['<module>.custom_panel', '<module>.main']
+    15  'gpu_temperature'
+        used in: ['<module>.custom_panel', '<module>.main']
+    15  'max_performance'
+        used in: ['<module>.get_system_info.kaishi', '<module>.get_system_info.kaishi_linux']
+    15  'modify_password'
+        used in: ['<module>']
+    15  'total_processes'
+        used in: ['<module>.get_psutil_info']
+    15  '使用了无效字体，请选择可用字体'
+        used in: ['<module>']
+    15  '保存中にエラーが発生しました：'
+        used in: ['<module>']
+    15  '先に親パネルを選択してください'
+        used in: ['<module>']
+    15  '将温度数据格式化为指定输出结构'
+        used in: ['<module>.format_temperature_data']
+    15  '收到电源事件: wparam='
+        used in: ['<module>.main.PowerEventHandler.wnd_proc']
+    15  '权限不足：无法访问锁文件 → '
+        used in: ['<module>.main.prevent_multiple_instances2']
+    15  '程序已在运行中，禁止重复启动！'
+        used in: ['<module>.main.prevent_multiple_instances2']
+    15  '解析嵌套键路径（支持负数索引）'
+        used in: ['<module>.main.parse_nested_key']
+    15  '请将字体文件放入fonts目录'
+        used in: ['<module>']
+    15  '读取配置文件时发生未知错误: '
+        used in: ['<module>.get_config']
+    14  ' 不存在！\n可用字体列表: '
+        used in: ['<module>.main']
+    14  ' 次尝试后未能初始化硬件监控'
+        used in: ['<module>.get_system_info']
+    14  '): 期望字典类型，实际为 '
+        used in: ['<module>.get_hardware_value']
+    14  'DATE_m_d_h_m_1'
+        used in: ['<module>.custom_panel', '<module>.main']
+    14  'DATE_m_d_h_m_2'
+        used in: ['<module>.custom_panel', '<module>.main']
+    14  'Decimal Digits'
+        used in: ['<module>']
+    14  'Download Speed'
+        used in: ['<module>.get_net_download_speed']
+    14  'Enter password'
+        used in: ['<module>']
+    14  'Enter username'
+        used in: ['<module>']
+    14  'Export Error: '
+        used in: ['<module>.export_panel']
+    14  'Font missing: '
+        used in: ['<module>.export_panel']
+    14  'Generic Memory'
+        used in: ['<module>.get_memory_temperature2']
+    14  'HA HTTP Error '
+        used in: ['<module>.get_system_info.fetch_sensor_data']
+    14  'Integer Digits'
+        used in: ['<module>']
+    14  'Temperature #1'
+        used in: ['<module>.get_system_info']
+    14  'Text Alignment'
+        used in: ['<module>']
+    14  'XML解析错误，数据格式异常'
+        used in: ['<module>.format_output']
+    14  'back_to_config'
+        used in: ['<module>']
+    14  'decimal_digits'
+        used in: ['<module>']
+    14  'delete_confirm'
+        used in: ['<module>']
+    14  'import_success'
+        used in: ['<module>']
+    14  'integer_digits'
+        used in: ['<module>']
+    14  'libryzenadj.so'
+        used in: ['<module>.get_system_info']
+    14  'monitor_params'
+        used in: ['<module>']
+    14  'net_ip_address'
+        used in: ['<module>.custom_panel', '<module>.main']
+    14  'no_fonts_error'
+        used in: ['<module>']
+    14  'style_settings'
+        used in: ['<module>']
+    14  'thread_process'
+        used in: ['<module>.main']
+    14  'サブ項目名を入力してください'
+        used in: ['<module>']
+    14  'パスワードを入力してください'
+        used in: ['<module>']
+    14  'ユーザー名を入力してください'
+        used in: ['<module>']
+    14  '图片加载失败，请检查文件格式'
+        used in: ['<module>']
+    14  '尝试初始化硬件监控 (尝试 '
+        used in: ['<module>.get_system_info']
+    14  '文件夹已成功复制到当前目录：'
+        used in: ['<module>.main']
+    14  '未安装PawnIO,准备安装'
+        used in: ['<module>.get_system_info']
+    14  '硬件监控初始化失败 (尝试 '
+        used in: ['<module>.get_system_info']
+    14  '程序已在运行，禁止重复启动！'
+        used in: ['<module>.main']
+    14  '系统即将进入休眠或睡眠...'
+        used in: ['<module>.main.PowerEventHandler.wnd_proc']
+    14  '获取打包后资源文件的绝对路径'
+        used in: ['<module>.resource_path2']
+    14  '获取系统信息并转换为目标格式'
+        used in: ['<module>.get_psutil_info']
+    14  '配置错误：传感器缺少必要键 '
+        used in: ['<module>.main']
+    13  '/custom_panel'
+        used in: ['<module>']
+    13  '/import_panel'
+        used in: ['<module>']
+    13  '/proc/cpuinfo'
+        used in: ['<module>.cpuinfo']
+    13  'AIDA64 读取失败: '
+        used in: ['<module>.parse_aida64_data2']
+    13  'AOOSTAR-X.exe'
+        used in: ['<module>.add_to_startup']
+    13  'Bottom to Top'
+        used in: ['<module>']
+    13  'Enable Screen'
+        used in: ['<module>']
+    13  'Flask error::'
+        used in: ['<module>.run_flask_server']
+    13  'Import failed'
+        used in: ['<module>']
+    13  'Left to Right'
+        used in: ['<module>']
+    13  'Monitor3.json'
+        used in: ['<module>']
+    13  'PawnIO安装文件未找到'
+        used in: ['<module>.get_system_info']
+    13  'Right to Left'
+        used in: ['<module>']
+    13  'RyzenAdj无法初始化'
+        used in: ['<module>.get_system_info']
+    13  'Save failed: '
+        used in: ['<module>']
+    13  'Top to Bottom'
+        used in: ['<module>']
+    13  'bottom_to_top'
+        used in: ['<module>']
+    13  'controlParams'
+        used in: ['<module>.config']
+    13  'cycle_indices'
+        used in: ['<module>.main.get_nested_value']
+    13  'decimalDigits'
+        used in: ['<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+    13  'display_label'
+        used in: ['<module>']
+    13  'enable_screen'
+        used in: ['<module>']
+    13  'friendly_name'
+        used in: ['<module>.custom_panel']
+    13  'import_failed'
+        used in: ['<module>']
+    13  'integerDigits'
+        used in: ['<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+    13  'intel_gpu_top'
+        used in: ['<module>.get_system_info']
+    13  'last_activity'
+        used in: ['<module>.check_auto_logout', '<module>.login', '<module>.update_last_activity']
+    13  'left_to_right'
+        used in: ['<module>']
+    13  'operationMode'
+        used in: ['<module>.config', '<module>.main']
+    13  'right_to_left'
+        used in: ['<module>']
+    13  'theme_options'
+        used in: ['<module>', '<module>.config']
+    13  'top_to_bottom'
+        used in: ['<module>']
+    13  'type2标签解析失败: '
+        used in: ['<module>.main']
+    13  'usage percent'
+        used in: ['<module>.get_disk_usage_percent', '<module>.get_hdd_disk_temperature', '<module>.get_ssd_disk_temperature']
+    13  '{:s} 此SMU不支持\n'
+        used in: ['<module>.get_system_info']
+    13  'パネル名を入力してください'
+        used in: ['<module>']
+    13  '停止GPU监控时出现异常：'
+        used in: ['<module>.main']
+    13  '将XML片段转换为指定格式'
+        used in: ['<module>.format_output']
+    13  '开始监听系统电源事件...'
+        used in: ['<module>.main.power_event_listener']
+    13  '文件已成功复制到当前目录：'
+        used in: ['<module>.main']
+    13  '程序已经在运行，PID: '
+        used in: ['<module>.prevent_multiple_instances']
+    13  '验证传感器数据结构是否有效'
+        used in: ['<module>.validate_sensor_structure']
+    13  '，已修改所有权为 UID='
+        used in: ['<module>.main']
+    12  '/api/states/'
+        used in: ['<module>.get_system_info.fetch_sensor_data']
+    12  'Content-Type'
+        used in: ['<module>.get_system_info']
+    12  'Core Average'
+        used in: ['<module>.get_system_info']
+    12  'Custom Panel'
+        used in: ['<module>']
+    12  'DATE_h_m_s_1'
+        used in: ['<module>.custom_panel', '<module>.main']
+    12  'DATE_h_m_s_2'
+        used in: ['<module>.custom_panel', '<module>.main']
+    12  'DATE_h_m_s_3'
+        used in: ['<module>.custom_panel', '<module>.main']
+    12  'DATE_y_m_d_1'
+        used in: ['<module>.custom_panel', '<module>.main']
+    12  'DATE_y_m_d_2'
+        used in: ['<module>.custom_panel', '<module>.main']
+    12  'DATE_y_m_d_3'
+        used in: ['<module>.custom_panel', '<module>.main']
+    12  'DATE_y_m_d_4'
+        used in: ['<module>.custom_panel', '<module>.main']
+    12  'Import error'
+        used in: ['<module>']
+    12  'New Password'
+        used in: ['<module>']
+    12  'Package id 0'
+        used in: ['<module>.get_system_info']
+    12  'Rotate Angle'
+        used in: ['<module>']
+    12  'Total Memory'
+        used in: ['<module>.get_memory_usage']
+    12  'Upload Image'
+        used in: ['<module>']
+    12  'Upload Speed'
+        used in: ['<module>.get_net_upload_speed']
+    12  'align_center'
+        used in: ['<module>']
+    12  'current_freq'
+        used in: ['<module>.get_psutil_info']
+    12  'custom_panel'
+        used in: ['<module>']
+    12  'default_font'
+        used in: ['<module>.load_custom_panels', '<module>.save_custom_panels']
+    12  'glyph_widths'
+        used in: ['<module>.get_font_metrics', '<module>.get_text_dimensions_cached.<genexpr>']
+    12  'import_error'
+        used in: ['<module>']
+    12  'json配置文件错误: '
+        used in: ['<module>.main']
+    12  'memory_usage'
+        used in: ['<module>.main']
+    12  'mode_options'
+        used in: ['<module>', '<module>.config']
+    12  'my_tray_icon'
+        used in: ['<module>.main.setup_tray_icon']
+    12  'new_password'
+        used in: ['<module>', '<module>.change_password']
+    12  'packets_recv'
+        used in: ['<module>.get_psutil_info']
+    12  'packets_sent'
+        used in: ['<module>.get_psutil_info']
+    12  'power_saving'
+        used in: ['<module>.get_system_info.kaishi', '<module>.get_system_info.kaishi_linux']
+    12  'rotate_angle'
+        used in: ['<module>']
+    12  'save_failure'
+        used in: ['<module>']
+    12  'save_success'
+        used in: ['<module>']
+    12  'smartctl.exe'
+        used in: ['<module>.get_smartctl_bin']
+    12  'units_per_em'
+        used in: ['<module>.get_text_dimensions_cached']
+    12  'upload_image'
+        used in: ['<module>']
+    12  '{:s} 此家庭不支持\n'
+        used in: ['<module>.get_system_info']
+    12  '{:s} 被SMU拒绝\n'
+        used in: ['<module>.get_system_info']
+    12  '可靠发送数据（自动重试）'
+        used in: ['<module>.send_data']
+    12  '密码修改成功，请重新登录'
+        used in: ['<module>']
+    12  '当前是windows系统'
+        used in: ['<module>.main']
+    12  '无法创建默认配置文件: '
+        used in: ['<module>.get_config']
+    12  '权限不足，无法复制文件夹'
+        used in: ['<module>.main']
+    12  '根据系统获取配置文件路径'
+        used in: ['<module>.get_config_path']
+    12  '系统已从休眠/睡眠中恢复'
+        used in: ['<module>.main.PowerEventHandler.wnd_proc']
+    12  '获取内存使用率时出错: '
+        used in: ['<module>.get_memory_usage']
+    12  '获取预处理的字体度量数据'
+        used in: ['<module>.get_font_metrics']
+    12  '警告：未检测到内存条温度'
+        used in: ['<module>.get_system_info']
+    11  ' 未找到，使用默认图标'
+        used in: ['<module>.main.create_image']
+    11  ',重新应用配置 10W'
+        used in: ['<module>.get_system_info.kaishi']
+    11  ',重新应用配置 20W'
+        used in: ['<module>.get_system_info.kaishi']
+    11  ',重新应用配置 30W'
+        used in: ['<module>.get_system_info.kaishi']
+    11  '/api/states'
+        used in: ['<module>.custom_panel']
+    11  'Admin Panel'
+        used in: ['<module>']
+    11  'All_percent'
+        used in: ['<module>.get_psutil_info']
+    11  'CONFIG_PATH'
+        used in: ['<module>.get_config_path']
+    11  'CPU Package'
+        used in: ['<module>.get_system_info']
+    11  'DATE_minute'
+        used in: ['<module>.custom_panel', '<module>.main']
+    11  'DATE_second'
+        used in: ['<module>.custom_panel', '<module>.main']
+    11  'Data Source'
+        used in: ['<module>']
+    11  'Font Family'
+        used in: ['<module>']
+    11  'Font Weight'
+        used in: ['<module>']
+    11  'GET Error: '
+        used in: ['<module>.get_system_info.fetch_sensor_data']
+    11  'Interval(s)'
+        used in: ['<module>']
+    11  'Motherboard'
+        used in: ['<module>.get_system_info']
+    11  'New Subitem'
+        used in: ['<module>']
+    11  'Start Angle'
+        used in: ['<module>']
+    11  'Temperature'
+        used in: ['<module>.get_cpu_temperature', '<module>.get_gpu_temperature', '<module>.get_memory_temperature', '<module>.get_memory_temperature2', '<module>.get_motherboard_temperature', '<module>.get_system_info']
+    11  'Total Space'
+        used in: ['<module>.get_system_info']
+    11  '^nvme[0-9]+'
+        used in: ['<module>.get_ssd_disk_temperature']
+    11  'admin_panel'
+        used in: ['<module>']
+    11  'align_right'
+        used in: ['<module>']
+    11  'config.html'
+        used in: ['<module>.config']
+    11  'cpu_percent'
+        used in: ['<module>.custom_panel', '<module>.main']
+    11  'credentials'
+        used in: ['<module>.change_password', '<module>.verify_credentials']
+    11  'customPanel'
+        used in: ['<module>.config', '<module>.main']
+    11  'custom_font'
+        used in: ['<module>']
+    11  'data:(.*?);'
+        used in: ['<module>.save_custom_panels']
+    11  'download-KB'
+        used in: ['<module>.get_psutil_info']
+    11  'font_family'
+        used in: ['<module>']
+    11  'font_weight'
+        used in: ['<module>']
+    11  'label_name2'
+        used in: ['<module>.load_config2', '<module>.load_custom_panels', '<module>.save_custom_panels']
+    11  'new_monitor'
+        used in: ['<module>']
+    11  'save_config'
+        used in: ['<module>']
+    11  'stapm_limit'
+        used in: ['<module>.get_system_info.kaishi', '<module>.get_system_info.kaishi_linux']
+    11  'start_angle'
+        used in: ['<module>']
+    11  'temperature'
+        used in: ['<module>.get_system_info']
+    11  'total_usage'
+        used in: ['<module>.get_psutil_info']
+    11  '严格按大小写获取嵌套值'
+        used in: ['<module>.get_nested_value']
+    11  '打开图片时发生错误: '
+        used in: ['<module>.main']
+    11  '权限不足，无法复制文件'
+        used in: ['<module>.main']
+    11  '确定删除选中的面板吗？'
+        used in: ['<module>']
+    11  '确定要删除这个子项吗？'
+        used in: ['<module>']
+    11  '解析子路径字符串为列表'
+        used in: ['<module>.parse_subpath2']
+    11  '設定が保存されました！'
+        used in: ['<module>']
+    10  ',重新应用配置 45'
+        used in: ['<module>.get_system_info.kaishi']
+    10  ',重新应用配置 54'
+        used in: ['<module>.get_system_info.kaishi']
+    10  ',重新应用配置 65'
+        used in: ['<module>.get_system_info.kaishi']
+    10  ',重新应用配置 70'
+        used in: ['<module>.get_system_info.kaishi']
+    10  '/sys/block'
+        used in: ['<module>.get_hdd_devices', '<module>.get_nvme_devices']
+    10  'Auto Start'
+        used in: ['<module>']
+    10  'DATE_h_m_1'
+        used in: ['<module>.custom_panel', '<module>.main']
+    10  'DATE_h_m_2'
+        used in: ['<module>.custom_panel', '<module>.main']
+    10  'DATE_h_m_3'
+        used in: ['<module>.custom_panel', '<module>.main']
+    10  'DATE_m_d_1'
+        used in: ['<module>.custom_panel', '<module>.main']
+    10  'DATE_m_d_2'
+        used in: ['<module>.custom_panel', '<module>.main']
+    10  'DATE_month'
+        used in: ['<module>.custom_panel', '<module>.main']
+    10  'Free Space'
+        used in: ['<module>.get_system_info']
+    10  'GPU VR SoC'
+        used in: ['<module>.get_system_info']
+    10  'HA Error: '
+        used in: ['<module>.get_system_info.fetch_sensor_data']
+    10  'HTTP 未知错误：'
+        used in: ['<module>.custom_panel']
+    10  'Power Mode'
+        used in: ['<module>']
+    10  'Text color'
+        used in: ['<module>']
+    10  'Used Space'
+        used in: ['<module>.get_system_info']
+    10  '^sd[a-z]+$'
+        used in: ['<module>.get_hdd_devices']
+    10  'align_left'
+        used in: ['<module>']
+    10  'attributes'
+        used in: ['<module>.custom_panel']
+    10  'auto_start'
+        used in: ['<module>']
+    10  'bytes_recv'
+        used in: ['<module>.get_psutil_info']
+    10  'bytes_sent'
+        used in: ['<module>.get_psutil_info']
+    10  'diskUpdate'
+        used in: ['<module>.main']
+    10  'fast_limit'
+        used in: ['<module>.get_system_info.kaishi', '<module>.get_system_info.kaishi_linux']
+    10  'fontFamily'
+        used in: ['<module>.export_panel', '<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+    10  'fontWeight'
+        used in: ['<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+    10  'lm-sensors'
+        used in: ['<module>.format_sensors_data']
+    10  'login.html'
+        used in: ['<module>.login']
+    10  'model name'
+        used in: ['<module>.cpuinfo']
+    10  'offDisplay'
+        used in: ['<module>.config', '<module>.main']
+    10  'panel.json'
+        used in: ['<module>.export_panel', '<module>.handle_import']
+    10  'power_mode'
+        used in: ['<module>']
+    10  'save_error'
+        used in: ['<module>']
+    10  'slow_limit'
+        used in: ['<module>.get_system_info.kaishi', '<module>.get_system_info.kaishi_linux']
+    10  'start_time'
+        used in: ['<module>.get_system_info', '<module>.get_system_info.fetch_sensor_data']
+    10  'static/web'
+        used in: ['<module>']
+    10  'switchTime'
+        used in: ['<module>.config', '<module>.main']
+    10  'text_align'
+        used in: ['<module>']
+    10  'text_color'
+        used in: ['<module>']
+    10  'total size'
+        used in: ['<module>.get_disk_usage_percent', '<module>.get_hdd_disk_temperature', '<module>.get_ssd_disk_temperature', '<module>.get_system_info']
+    10  'total used'
+        used in: ['<module>.get_disk_usage_percent', '<module>.get_hdd_disk_temperature', '<module>.get_ssd_disk_temperature', '<module>.get_system_info']
+    10  'upload.zip'
+        used in: ['<module>.handle_import']
+    10  '保存に失敗しました：'
+        used in: ['<module>']
+    10  '保存に成功しました！'
+        used in: ['<module>']
+    10  '创建黑色背景失败: '
+        used in: ['<module>.main']
+    10  '当前为其它面板，跳过'
+        used in: ['<module>.main']
+    10  '当前是linux系统'
+        used in: ['<module>.main']
+    10  '扇形绘制失败失败: '
+        used in: ['<module>.main']
+    10  '指针绘制失败失败: '
+        used in: ['<module>.main']
+    10  '文字绘制失败失败: '
+        used in: ['<module>.main']
+    10  '旧的配置是 {:d}'
+        used in: ['<module>.get_system_info.kaishi']
+    10  '未找到SSD温度数据'
+        used in: ['<module>.get_ssd_disk_temperature']
+    10  '正在关闭服务器...'
+        used in: ['<module>.main']
+    10  '無効なデータ構造です'
+        used in: ['<module>']
+    10  '电源事件监听异常: '
+        used in: ['<module>.main.power_event_listener']
+    10  '監視パラメータを選択'
+        used in: ['<module>']
+    10  '硬件监控初始化成功!'
+        used in: ['<module>.get_system_info']
+    10  '程序启动，PID: '
+        used in: ['<module>.main']
+    10  '系统信息采集异常: '
+        used in: ['<module>.get_system_info']
+    10  '缓存TTFont实例'
+        used in: ['<module>.get_cached_ttfont']
+    10  '缓存字体路径查找结果'
+        used in: ['<module>.get_font_path']
+    10  '进度绘制失败失败: '
+        used in: ['<module>.main']
+    10  '重新应用配置 10W'
+        used in: ['<module>.get_system_info.kaishi_linux']
+    10  '重新应用配置 20W'
+        used in: ['<module>.get_system_info.kaishi_linux']
+    10  '重新应用配置 30W'
+        used in: ['<module>.get_system_info.kaishi_linux']
+    10  '验证配置文件中的凭证'
+        used in: ['<module>.verify_credentials']
+    10  '，恢复默认配置...'
+        used in: ['<module>.get_config']
+     9  '\n当前字体目录: '
+        used in: ['<module>.main']
+     9  ' -A /dev/'
+        used in: ['<module>.get_hdd_disk_temperature', '<module>.get_ssd_disk_temperature']
+     9  ' 获取失败，错误：'
+        used in: ['<module>.get_hdd_disk_temperature']
+     9  ', lparam='
+        used in: ['<module>.main.PowerEventHandler.wnd_proc']
+     9  './sys_img'
+        used in: ['<module>.main']
+     9  '/icon.ico'
+        used in: ['<module>']
+     9  'AOOSTAR-X'
+        used in: ['<module>.add_to_startup', '<module>.main.setup_tray_icon']
+     9  'All_total'
+        used in: ['<module>.get_psutil_info']
+     9  'Clockwise'
+        used in: ['<module>']
+     9  'Composite'
+        used in: ['<module>.get_system_info']
+     9  'DATE_hour'
+        used in: ['<module>.custom_panel', '<module>.main']
+     9  'DATE_year'
+        used in: ['<module>.custom_panel', '<module>.main']
+     9  'Direction'
+        used in: ['<module>']
+     9  'End Angle'
+        used in: ['<module>']
+     9  'Font Size'
+        used in: ['<module>']
+     9  'Font name'
+        used in: ['<module>']
+     9  'HDD1 temp'
+        used in: ['<module>.custom_panel']
+     9  'HDD1 used'
+        used in: ['<module>.custom_panel']
+     9  'HDD2 temp'
+        used in: ['<module>.custom_panel']
+     9  'HDD2 used'
+        used in: ['<module>.custom_panel']
+     9  'HDD3 temp'
+        used in: ['<module>.custom_panel']
+     9  'HDD3 used'
+        used in: ['<module>.custom_panel']
+     9  'HDD4 temp'
+        used in: ['<module>.custom_panel']
+     9  'HDD4 used'
+        used in: ['<module>.custom_panel']
+     9  'HDD5 temp'
+        used in: ['<module>.custom_panel']
+     9  'HDD5 used'
+        used in: ['<module>.custom_panel']
+     9  'HDD6 temp'
+        used in: ['<module>.custom_panel']
+     9  'HDD6 used'
+        used in: ['<module>.custom_panel']
+     9  'Max Value'
+        used in: ['<module>']
+     9  'Min Value'
+        used in: ['<module>']
+     9  'New Panel'
+        used in: ['<module>']
+     9  'SSD1 temp'
+        used in: ['<module>.custom_panel']
+     9  'SSD1 used'
+        used in: ['<module>.custom_panel']
+     9  'SSD2 temp'
+        used in: ['<module>.custom_panel']
+     9  'SSD2 used'
+        used in: ['<module>.custom_panel']
+     9  'SSD3 temp'
+        used in: ['<module>.custom_panel']
+     9  'SSD3 used'
+        used in: ['<module>.custom_panel']
+     9  'SSD4 temp'
+        used in: ['<module>.custom_panel']
+     9  'SSD4 used'
+        used in: ['<module>.custom_panel']
+     9  'SSD5 temp'
+        used in: ['<module>.custom_panel']
+     9  'SSD5 used'
+        used in: ['<module>.custom_panel']
+     9  'XML解析错误: '
+        used in: ['<module>.parse_aida64_data2']
+     9  'broadcast'
+        used in: ['<module>.get_psutil_info']
+     9  'clockwise'
+        used in: ['<module>']
+     9  'cpu_power'
+        used in: ['<module>.custom_panel', '<module>.main']
+     9  'dabaomulu'
+        used in: ['<module>']
+     9  'descender'
+        used in: ['<module>.get_text_dimensions_cached']
+     9  'direction'
+        used in: ['<module>', '<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     9  'end_angle'
+        used in: ['<module>']
+     9  'entity_id'
+        used in: ['<module>.custom_panel']
+     9  'fontColor'
+        used in: ['<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     9  'font_size'
+        used in: ['<module>']
+     9  'gpu_power'
+        used in: ['<module>.custom_panel', '<module>.main']
+     9  'gpu_usage'
+        used in: ['<module>.get_psutil_info']
+     9  'json_data'
+        used in: ['<module>.get_system_info', '<module>.get_system_info.fetch_sensor_data', '<module>.main']
+     9  'label_str'
+        used in: ['<module>']
+     9  'lock_time'
+        used in: ['<module>.login']
+     9  'logged_in'
+        used in: ['<module>.change_password', '<module>.check_auto_logout', '<module>.config', '<module>.custom_panel', '<module>.login', '<module>.logout']
+     9  'max_value'
+        used in: ['<module>']
+     9  'min_value'
+        used in: ['<module>']
+     9  'm月d日  h:m'
+        used in: ['<module>.custom_panel']
+     9  'new_panel'
+        used in: ['<module>']
+     9  'removable'
+        used in: ['<module>.get_hdd_devices']
+     9  'render_3d'
+        used in: ['<module>.get_system_info']
+     9  'textAlign'
+        used in: ['<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     9  'type2错误: '
+        used in: ['<module>.main']
+     9  'upload-KB'
+        used in: ['<module>.get_psutil_info']
+     9  'ディスク温度を監視'
+        used in: ['<module>']
+     9  '已安装PawnIO'
+        used in: ['<module>.get_system_info']
+     9  '无效的JSON格式'
+        used in: ['<module>.save_custom_panels']
+     9  '画像をアップロード'
+        used in: ['<module>']
+     9  '目标文件夹已存在：'
+        used in: ['<module>.main']
+     9  '程序开始运行...'
+        used in: ['<module>.main']
+     9  '获取系统信息错误：'
+        used in: ['<module>.custom_panel']
+     9  '读取或创建配置文件'
+        used in: ['<module>.get_config']
+     9  '进入休眠/睡眠状态'
+        used in: ['<module>.main']
+     9  '递归处理传感器节点'
+        used in: ['<module>.format_system_options.process_node']
+     9  '選択されていません'
+        used in: ['<module>']
+     9  '重新应用配置 45'
+        used in: ['<module>.get_system_info.kaishi_linux']
+     9  '重新应用配置 54'
+        used in: ['<module>.get_system_info.kaishi_linux']
+     9  '重新应用配置 65'
+        used in: ['<module>.get_system_info.kaishi_linux']
+     9  '重新应用配置 70'
+        used in: ['<module>.get_system_info.kaishi_linux']
+     8  '-install'
+        used in: ['<module>.get_system_info']
+     8  '11111111'
+        used in: ['<module>.main']
+     8  'AF_INET6'
+        used in: ['<module>.get_psutil_info']
+     8  'All_used'
+        used in: ['<module>.get_psutil_info']
+     8  'DATE_day'
+        used in: ['<module>.custom_panel', '<module>.main']
+     8  'GPU Core'
+        used in: ['<module>.get_gpu_core', '<module>.get_gpu_power']
+     8  'GpuIntel'
+        used in: ['<module>.get_system_info']
+     8  'HTTP 错误：'
+        used in: ['<module>.custom_panel']
+     8  'Password'
+        used in: ['<module>']
+     8  'Progress'
+        used in: ['<module>']
+     8  'REAL_GID'
+        used in: ['<module>.get_current_user_ids']
+     8  'REAL_UID'
+        used in: ['<module>.get_current_user_ids']
+     8  'SUDO_GID'
+        used in: ['<module>.get_current_user_ids']
+     8  'SUDO_UID'
+        used in: ['<module>.get_current_user_ids']
+     8  'Username'
+        used in: ['<module>']
+     8  '[\\]\\\'\\"]'
+        used in: ['<module>.main.parse_nested_key']
+     8  '_MEIPASS'
+        used in: ['<module>.resource_path2']
+     8  '__main__'
+        used in: ['<module>']
+     8  '_percent'
+        used in: ['<module>.get_psutil_info']
+     8  '_windows'
+        used in: ['<module>.export_panel']
+     8  'ascender'
+        used in: ['<module>.get_text_dimensions_cached']
+     8  'attempts'
+        used in: ['<module>.login']
+     8  'coretemp'
+        used in: ['<module>.get_system_info']
+     8  'download'
+        used in: ['<module>.get_psutil_info']
+     8  'fontSize'
+        used in: ['<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     8  'gpu_core'
+        used in: ['<module>.custom_panel', '<module>.main']
+     8  'ha_token'
+        used in: ['<module>.get_system_info']
+     8  'icon.ico'
+        used in: ['<module>.favicon']
+     8  'interval'
+        used in: ['<module>.get_system_info', '<module>.get_system_info.fetch_sensor_data', '<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     8  'itemName'
+        used in: ['<module>.load_custom_panels', '<module>.save_custom_panels']
+     8  'language'
+        used in: ['<module>.change_password', '<module>.config', '<module>.custom_panel', '<module>.login']
+     8  'm/d  h:m'
+        used in: ['<module>.custom_panel']
+     8  'maxAngle'
+        used in: ['<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     8  'maxValue'
+        used in: ['<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     8  'midnight'
+        used in: ['<module>.main']
+     8  'minAngle'
+        used in: ['<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     8  'minValue'
+        used in: ['<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     8  'password'
+        used in: ['<module>', '<module>.change_password', '<module>.login', '<module>.verify_credentials']
+     8  'progress'
+        used in: ['<module>']
+     8  'smartctl'
+        used in: ['<module>.get_smartctl_bin']
+     8  'unknown_'
+        used in: ['<module>.get_psutil_info']
+     8  'username'
+        used in: ['<module>', '<module>.login', '<module>.verify_credentials']
+     8  'インポートエラー'
+        used in: ['<module>']
+     8  'パラメータを監視'
+        used in: ['<module>']
+     8  '保存时发生错误：'
+        used in: ['<module>']
+     8  '删除废弃图片: '
+        used in: ['<module>.save_custom_panels']
+     8  '加载图标失败: '
+        used in: ['<module>.main.create_image']
+     8  '发生未捕获的异常'
+        used in: ['<module>.main']
+     8  '发送过程出错: '
+        used in: ['<module>.main']
+     8  '启动项添加成功！'
+        used in: ['<module>.add_to_startup']
+     8  '图片保存失败: '
+        used in: ['<module>.save_custom_panels']
+     8  '图片加载失败: '
+        used in: ['<module>.main']
+     8  '字体加载失败: '
+        used in: ['<module>.main']
+     8  '字体测量错误: '
+        used in: ['<module>.get_text_dimensions_cached']
+     8  '带缓存的计算核心'
+        used in: ['<module>.get_text_dimensions_cached']
+     8  '成功保存图片到 '
+        used in: ['<module>.save_custom_panels']
+     8  '数值类型错误: '
+        used in: ['<module>.save_custom_panels']
+     8  '新しいパスワード'
+        used in: ['<module>']
+     8  '新密码输入不一致'
+        used in: ['<module>']
+     8  '无效键名格式: '
+        used in: ['<module>.parse_hardware_label']
+     8  '无法打开串口: '
+        used in: ['<module>.main']
+     8  '无法读取任何温度'
+        used in: ['<module>.get_system_info']
+     8  '更新最后活动时间'
+        used in: ['<module>.update_last_activity']
+     8  '标签解析错误: '
+        used in: ['<module>.parse_hardware_label']
+     8  '检查会话是否超时'
+        used in: ['<module>.check_auto_logout']
+     8  '現在のパスワード'
+        used in: ['<module>']
+     8  '画面を有効にする'
+        used in: ['<module>']
+     8  '目标文件已存在：'
+        used in: ['<module>.main']
+     8  '缺少必要参数: '
+        used in: ['<module>.main']
+     8  '要素スタイル設定'
+        used in: ['<module>']
+     8  '親パネル新規作成'
+        used in: ['<module>']
+     8  '请先选择父面板！'
+        used in: ['<module>']
+     8  '请输入子项目名称'
+        used in: ['<module>']
+     8  '路径中断在层级 '
+        used in: ['<module>.get_hardware_value']
+     8  '退出获取数据循环'
+        used in: ['<module>.get_system_info']
+     8  '配置文件错误: '
+        used in: ['<module>.get_config', '<module>.verify_credentials']
+     7  ' 错误信息: '
+        used in: ['<module>.main']
+     7  '#ffffff'
+        used in: ['<module>.load_custom_panels', '<module>.save_custom_panels']
+     7  './intel'
+        used in: ['<module>.get_system_info']
+     7  '/config'
+        used in: ['<module>', '<module>.login']
+     7  '/logout'
+        used in: ['<module>']
+     7  '0.0.0.0'
+        used in: ['<module>.run_flask_server']
+     7  '</root>'
+        used in: ['<module>.format_output', '<module>.parse_aida64_data2']
+     7  'AF_INET'
+        used in: ['<module>.get_psutil_info']
+     7  'Bearer '
+        used in: ['<module>.custom_panel', '<module>.get_system_info']
+     7  'GET API'
+        used in: ['<module>.custom_panel']
+     7  'Mianban'
+        used in: ['<module>.config']
+     7  'Network'
+        used in: ['<module>.get_system_info']
+     7  'Package'
+        used in: ['<module>.get_system_info']
+     7  'Pivot X'
+        used in: ['<module>']
+     7  'Pivot Y'
+        used in: ['<module>']
+     7  'Pointer'
+        used in: ['<module>']
+     7  'Storage'
+        used in: ['<module>.get_system_info']
+     7  "[0-9]*'"
+        used in: ['<module>.get_disk_usage_percent']
+     7  '_duplex'
+        used in: ['<module>.get_psutil_info']
+     7  'address'
+        used in: ['<module>.get_psutil_info']
+     7  'app.log'
+        used in: ['<module>.main']
+     7  'checked'
+        used in: ['<module>.get_system_info', '<module>.load_config2', '<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     7  'data_id'
+        used in: ['<module>']
+     7  'get_api'
+        used in: ['<module>.custom_panel']
+     7  'imgData'
+        used in: ['<module>.save_custom_panels']
+     7  'mianban'
+        used in: ['<module>.config', '<module>.main']
+     7  'monitor'
+        used in: ['<module>']
+     7  'netmask'
+        used in: ['<module>.get_psutil_info']
+     7  'network'
+        used in: ['<module>.get_psutil_info']
+     7  'picData'
+        used in: ['<module>.save_custom_panels']
+     7  'pic图片为空'
+        used in: ['<module>.main']
+     7  'pivot_x'
+        used in: ['<module>']
+     7  'pivot_y'
+        used in: ['<module>']
+     7  'pointer'
+        used in: ['<module>']
+     7  'process'
+        used in: ['<module>.get_psutil_info']
+     7  'refresh'
+        used in: ['<module>.get_system_info', '<module>.main']
+     7  'sensor.'
+        used in: ['<module>.custom_panel']
+     7  'sensors'
+        used in: ['<module>.get_psutil_info']
+     7  'shwtemp'
+        used in: ['<module>']
+     7  'spd5118'
+        used in: ['<module>.get_system_info']
+     7  'success'
+        used in: ['<module>', '<module>.change_password', '<module>.config']
+     7  'windows'
+        used in: ['<module>.get_system_info']
+     7  'インポート失敗'
+        used in: ['<module>']
+     7  'インポート成功'
+        used in: ['<module>']
+     7  'カスタムパネル'
+        used in: ['<module>']
+     7  'パスワード変更'
+        used in: ['<module>']
+     7  'パスワード確認'
+        used in: ['<module>']
+     7  'フォントサイズ'
+        used in: ['<module>']
+     7  '开始处理面板 '
+        used in: ['<module>.save_custom_panels']
+     7  '当前密码不正确'
+        used in: ['<module>']
+     7  '当前类型是其他'
+        used in: ['<module>.main']
+     7  '托盘图标已退出'
+        used in: ['<module>.main.on_quit']
+     7  '插入信息错误：'
+        used in: ['<module>.custom_panel']
+     7  '数据变化-1：'
+        used in: ['<module>.main']
+     7  '数据变化-2：'
+        used in: ['<module>.main']
+     7  '无效的数据结构'
+        used in: ['<module>']
+     7  '无法发送结束尾'
+        used in: ['<module>.main']
+     7  '无法发送起始头'
+        used in: ['<module>.main']
+     7  '无法读取设备 '
+        used in: ['<module>.get_hdd_devices']
+     7  '服务器错误: '
+        used in: ['<module>.save_custom_panels']
+     7  '未找到ID: '
+        used in: ['<module>.get_sensor_value']
+     7  '未选择任何选项'
+        used in: ['<module>']
+     7  '标签不匹配: '
+        used in: ['<module>.get_sensor_value']
+     7  '请输入面板名称'
+        used in: ['<module>']
+     7  '路径不存在: '
+        used in: ['<module>.get_hardware_value']
+     7  '，可用字体: '
+        used in: ['<module>.get_font_path']
+     6  ' 的图片数据'
+        used in: ['<module>.save_custom_panels']
+     6  ', GID='
+        used in: ['<module>.main']
+     6  '123456'
+        used in: ['<module>.get_config']
+     6  '<root>'
+        used in: ['<module>.format_output', '<module>.parse_aida64_data2']
+     6  'AIDA64'
+        used in: ['<module>.format_output']
+     6  'Cancel'
+        used in: ['<module>']
+     6  'Center'
+        used in: ['<module>']
+     6  'Core 0'
+        used in: ['<module>.get_system_info']
+     6  'Custom'
+        used in: ['<module>']
+     6  'Export'
+        used in: ['<module>']
+     6  'GpuAmd'
+        used in: ['<module>.get_system_info']
+     6  'Import'
+        used in: ['<module>']
+     6  'Logout'
+        used in: ['<module>']
+     6  'Memory'
+        used in: ['<module>.get_memory_usage', '<module>.get_system_info']
+     6  'Normal'
+        used in: ['<module>']
+     6  'Submit'
+        used in: ['<module>']
+     6  '[\\.\\[]'
+        used in: ['<module>.main.parse_nested_key']
+     6  '_linux'
+        used in: ['<module>.export_panel']
+     6  '_speed'
+        used in: ['<module>.get_psutil_info']
+     6  '_total'
+        used in: ['<module>.get_psutil_info']
+     6  'acpitz'
+        used in: ['<module>.get_system_info']
+     6  'cancel'
+        used in: ['<module>']
+     6  'config'
+        used in: ['<module>.change_password', '<module>.config']
+     6  'dropin'
+        used in: ['<module>.get_psutil_info']
+     6  'e.g. %'
+        used in: ['<module>']
+     6  'export'
+        used in: ['<module>']
+     6  'fonts/'
+        used in: ['<module>.export_panel']
+     6  'frozen'
+        used in: ['<module>.get_real_path']
+     6  'ha_url'
+        used in: ['<module>.get_system_info']
+     6  'height'
+        used in: ['<module>', '<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     6  'h时m分s秒'
+        used in: ['<module>.custom_panel']
+     6  'ignore'
+        used in: ['<module>.parse_aida64_data', '<module>.parse_aida64_data2']
+     6  'images'
+        used in: ['<module>.favicon']
+     6  'import'
+        used in: ['<module>']
+     6  'little'
+        used in: ['<module>.main']
+     6  'logout'
+        used in: ['<module>']
+     6  'minute'
+        used in: ['<module>.custom_panel']
+     6  'normal'
+        used in: ['<module>', '<module>.load_custom_panels', '<module>.save_custom_panels']
+     6  'panels'
+        used in: ['<module>.save_custom_panels']
+     6  'return'
+        used in: ['<module>']
+     6  'second'
+        used in: ['<module>.custom_panel']
+     6  'sensor'
+        used in: ['<module>.export_panel', '<module>.get_system_info', '<module>.handle_import', '<module>.load_config2', '<module>.load_custom_panels', '<module>.main']
+     6  'static'
+        used in: ['<module>.favicon']
+     6  'submit'
+        used in: ['<module>']
+     6  'upload'
+        used in: ['<module>.get_psutil_info']
+     6  'y年m月d日'
+        used in: ['<module>.custom_panel']
+     6  '{:02d}'
+        used in: ['<module>.custom_panel', '<module>.main']
+     6  'エクスポート'
+        used in: ['<module>']
+     6  'データソース'
+        used in: ['<module>']
+     6  'パワーモード'
+        used in: ['<module>']
+     6  '不支持的系统'
+        used in: ['<module>.main']
+     6  '元素样式设置'
+        used in: ['<module>']
+     6  '关闭端口-1'
+        used in: ['<module>.send_data']
+     6  '关闭端口-2'
+        used in: ['<module>.send_data']
+     6  '发送关机失败'
+        used in: ['<module>.main']
+     6  '发送关闭失败'
+        used in: ['<module>.main']
+     6  '发送失败: '
+        used in: ['<module>.send_data']
+     6  '发送开机失败'
+        used in: ['<module>.main']
+     6  '发送打开失败'
+        used in: ['<module>.main']
+     6  '复制失败: '
+        used in: ['<module>.main']
+     6  '字体缺失: '
+        used in: ['<module>.get_font_path']
+     6  '导入失败: '
+        used in: ['<module>.handle_import']
+     6  '平台不受支持'
+        used in: ['<module>.get_system_info']
+     6  '开机自动启动'
+        used in: ['<module>']
+     6  '找到端口: '
+        used in: ['<module>.main']
+     6  '新規サブ項目'
+        used in: ['<module>']
+     6  '无效标签格式'
+        used in: ['<module>.parse_hardware_label']
+     6  '未知错误: '
+        used in: ['<module>.parse_aida64_data2']
+     6  '监控电脑参数'
+        used in: ['<module>']
+     6  '监控硬盘温度'
+        used in: ['<module>']
+     6  '目标目录: '
+        used in: ['<module>.main']
+     6  '自定义面板:'
+        used in: ['<module>.main']
+     6  '请输入用户名'
+        used in: ['<module>']
+     6  '读取失败: '
+        used in: ['<module>.parse_aida64_data']
+     6  '返回为空: '
+        used in: ['<module>.get_system_info.fetch_sensor_data']
+     6  '选择监控参数'
+        used in: ['<module>']
+     6  '配置已保存！'
+        used in: ['<module>']
+     6  '配置文件为空'
+        used in: ['<module>.get_config']
+     6  '错误：经过 '
+        used in: ['<module>.get_system_info']
+     6  '非法文件路径'
+        used in: ['<module>.handle_import']
+     5  '\n错误: '
+        used in: ['<module>.main']
+     5  ' 发送失败'
+        used in: ['<module>.main']
+     5  ' 数据: '
+        used in: ['<module>.send_data']
+     5  ' 的属性：'
+        used in: ['<module>.get_hdd_devices']
+     5  '*.ttf'
+        used in: ['<module>.get_font_path']
+     5  './img'
+        used in: ['<module>.main']
+     5  '.lock'
+        used in: ['<module>.main.prevent_multiple_instances2']
+     5  'False'
+        used in: ['<module>.config']
+     5  'HA - '
+        used in: ['<module>.custom_panel']
+     5  'Login'
+        used in: ['<module>']
+     5  'Power'
+        used in: ['<module>.get_cpu_power', '<module>.get_gpu_power']
+     5  'Right'
+        used in: ['<module>']
+     5  '_free'
+        used in: ['<module>.get_psutil_info']
+     5  '_isup'
+        used in: ['<module>.get_psutil_info']
+     5  '_unix'
+        used in: ['<module>.export_panel']
+     5  '_used'
+        used in: ['<module>.get_psutil_info']
+     5  'admin'
+        used in: ['<module>.get_config']
+     5  'chown'
+        used in: ['<module>.main']
+     5  'errin'
+        used in: ['<module>.get_psutil_info']
+     5  'error'
+        used in: ['<module>.change_password', '<module>.login', '<module>.save_custom_panels']
+     5  'fonts'
+        used in: ['<module>.export_panel', '<module>.get_available_fonts', '<module>.handle_import', '<module>.main', '<module>.serve_font']
+     5  'h : m'
+        used in: ['<module>.custom_panel']
+     5  'h m s'
+        used in: ['<module>.custom_panel']
+     5  'h:m:s'
+        used in: ['<module>.custom_panel']
+     5  'label'
+        used in: ['<module>', '<module>.format_output', '<module>.get_sensor_value', '<module>.get_system_info', '<module>.load_config2', '<module>.load_custom_panels']
+     5  'linux'
+        used in: ['<module>.get_smartctl_bin']
+     5  'login'
+        used in: ['<module>', '<module>.change_password', '<module>.login']
+     5  'month'
+        used in: ['<module>.custom_panel']
+     5  'posix'
+        used in: ['<module>.custom_panel', '<module>.export_panel', '<module>.get_config_path', '<module>.get_smartctl_bin', '<module>.get_system_info', '<module>.main']
+     5  'query'
+        used in: ['<module>']
+     5  'right'
+        used in: ['<module>.main']
+     5  'runas'
+        used in: ['<module>.main']
+     5  'setup'
+        used in: ['<module>.change_password', '<module>.config', '<module>.custom_panel', '<module>.get_system_info', '<module>.login', '<module>.main']
+     5  'state'
+        used in: ['<module>.custom_panel', '<module>.get_system_info.fetch_sensor_data']
+     5  'sudo '
+        used in: ['<module>.get_hdd_disk_temperature', '<module>.get_ssd_disk_temperature']
+     5  'temp1'
+        used in: ['<module>.get_system_info']
+     5  'theme'
+        used in: ['<module>.config']
+     5  'utf-8'
+        used in: ['<module>.cpuinfo', '<module>.export_panel', '<module>.main', '<module>.parse_aida64_data', '<module>.parse_aida64_data2']
+     5  'value'
+        used in: ['<module>.format_output', '<module>.get_sensor_value', '<module>.load_custom_panels', '<module>.parse_aida64_data2', '<module>.save_custom_panels']
+     5  'width'
+        used in: ['<module>', '<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     5  'y m d'
+        used in: ['<module>.custom_panel']
+     5  'y-m-d'
+        used in: ['<module>.custom_panel']
+     5  'y/m/d'
+        used in: ['<module>.custom_panel']
+     5  'インポート'
+        used in: ['<module>']
+     5  'キャンセル'
+        used in: ['<module>']
+     5  'パスワード'
+        used in: ['<module>']
+     5  'フォント名'
+        used in: ['<module>']
+     5  'ポインター'
+        used in: ['<module>']
+     5  'ユーザー名'
+        used in: ['<module>']
+     5  'ログアウト'
+        used in: ['<module>']
+     5  '上から下へ'
+        used in: ['<module>']
+     5  '下から上へ'
+        used in: ['<module>']
+     5  '主线程错误'
+        used in: ['<module>.main']
+     5  '保存失败：'
+        used in: ['<module>']
+     5  '保存成功！'
+        used in: ['<module>']
+     5  '反時計回り'
+        used in: ['<module>']
+     5  '发生错误：'
+        used in: ['<module>.main']
+     5  '右から左へ'
+        used in: ['<module>']
+     5  '图标文件 '
+        used in: ['<module>.main.create_image']
+     5  '字体文件 '
+        used in: ['<module>.main']
+     5  '左から右へ'
+        used in: ['<module>']
+     5  '当前目录：'
+        used in: ['<module>']
+     5  '成功连接:'
+        used in: ['<module>.main']
+     5  '打开后台！'
+        used in: ['<module>.main.open_url']
+     5  '找不到设备'
+        used in: ['<module>.main']
+     5  '新建父面板'
+        used in: ['<module>']
+     5  '新規パネル'
+        used in: ['<module>']
+     5  '未命名子项'
+        used in: ['<module>.load_custom_panels', '<module>.save_custom_panels']
+     5  '未命名面板'
+        used in: ['<module>.load_custom_panels']
+     5  '未知错误：'
+        used in: ['<module>.main', '<module>.main.prevent_multiple_instances2']
+     5  '源文件夹 '
+        used in: ['<module>.main']
+     5  '源目录: '
+        used in: ['<module>.main']
+     5  '确认新密码'
+        used in: ['<module>']
+     5  '管理パネル'
+        used in: ['<module>']
+     5  '自定义面板'
+        used in: ['<module>']
+     5  '設定を保存'
+        used in: ['<module>']
+     5  '请输入密码'
+        used in: ['<module>']
+     5  '连接失败:'
+        used in: ['<module>.main']
+     5  '连接失败：'
+        used in: ['<module>.custom_panel']
+     5  '間隔(秒)'
+        used in: ['<module>']
+     5  '间隔(秒)'
+        used in: ['<module>']
+     4  ' 未找到'
+        used in: ['<module>.main']
+     4  "']['"
+        used in: ['<module>.load_config2']
+     4  '.pid'
+        used in: ['<module>.prevent_multiple_instances']
+     4  '.tmp'
+        used in: ['<module>.handle_import', '<module>.save_custom_panels']
+     4  '.ttf'
+        used in: ['<module>.export_panel', '<module>.get_font_path', '<module>.main']
+     4  '.zip'
+        used in: ['<module>.export_panel', '<module>.handle_import']
+     4  '40.1'
+        used in: ['<module>.custom_panel']
+     4  '40.2'
+        used in: ['<module>.custom_panel']
+     4  '40.3'
+        used in: ['<module>.custom_panel']
+     4  '40.4'
+        used in: ['<module>.custom_panel']
+     4  '40.5'
+        used in: ['<module>.custom_panel']
+     4  '40.6'
+        used in: ['<module>.custom_panel']
+     4  '50.1'
+        used in: ['<module>.custom_panel']
+     4  '50.2'
+        used in: ['<module>.custom_panel']
+     4  '50.3'
+        used in: ['<module>.custom_panel']
+     4  '50.4'
+        used in: ['<module>.custom_panel']
+     4  '50.5'
+        used in: ['<module>.custom_panel']
+     4  '50.6'
+        used in: ['<module>.custom_panel']
+     4  'Back'
+        used in: ['<module>']
+     4  'Bold'
+        used in: ['<module>']
+     4  'DATA'
+        used in: ['<module>']
+     4  'Data'
+        used in: ['<module>.get_system_info']
+     4  'IP地址'
+        used in: ['<module>.get_system_info']
+     4  'Left'
+        used in: ['<module>']
+     4  'Load'
+        used in: ['<module>.get_gpu_core', '<module>.get_memory_usage', '<module>.get_system_info']
+     4  'NULL'
+        used in: ['<module>.custom_panel']
+     4  'POST'
+        used in: ['<module>', '<module>.config', '<module>.login']
+     4  'RGBA'
+        used in: ['<module>.get_cached_image', '<module>.get_cached_image2', '<module>.main']
+     4  'Tctl'
+        used in: ['<module>.get_system_info']
+     4  'Text'
+        used in: ['<module>']
+     4  'True'
+        used in: ['<module>.config']
+     4  'Type'
+        used in: ['<module>', '<module>.get_system_info']
+     4  '_mtu'
+        used in: ['<module>.get_psutil_info']
+     4  'bold'
+        used in: ['<module>', '<module>.main']
+     4  'cmap'
+        used in: ['<module>.get_font_metrics']
+     4  'data'
+        used in: ['<module>.get_system_info', '<module>.get_system_info.<genexpr>', '<module>.get_system_info.fetch_sensor_data', '<module>.load_custom_panels', '<module>.main', '<module>.main.<genexpr>']
+     4  'disk'
+        used in: ['<module>.get_psutil_info']
+     4  'draw'
+        used in: ['<module>.main']
+     4  'edge'
+        used in: ['<module>.get_system_info']
+     4  'file'
+        used in: ['<module>.handle_import']
+     4  'head'
+        used in: ['<module>.get_font_metrics']
+     4  'hhea'
+        used in: ['<module>.get_font_metrics']
+     4  'hour'
+        used in: ['<module>.custom_panel']
+     4  'h时m分'
+        used in: ['<module>.custom_panel']
+     4  'img/'
+        used in: ['<module>.export_panel']
+     4  'ipv4'
+        used in: ['<module>.get_psutil_info']
+     4  'ipv6'
+        used in: ['<module>.get_psutil_info']
+     4  'jpeg'
+        used in: ['<module>.save_custom_panels']
+     4  'left'
+        used in: ['<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     4  'logs'
+        used in: ['<module>.main']
+     4  'mode'
+        used in: ['<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     4  'm月d日'
+        used in: ['<module>.custom_panel']
+     4  'name'
+        used in: ['<module>.export_panel', '<module>.get_psutil_info', '<module>.load_custom_panels', '<module>.save_custom_panels']
+     4  'nvme'
+        used in: ['<module>.get_system_info']
+     4  'pcie'
+        used in: ['<module>.get_system_info']
+     4  'set_'
+        used in: ['<module>.get_system_info.adjust', '<module>.get_system_info.enable']
+     4  'text'
+        used in: ['<module>']
+     4  'type'
+        used in: ['<module>', '<module>.config', '<module>.get_system_info', '<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     4  'unit'
+        used in: ['<module>', '<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     4  'xz_x'
+        used in: ['<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     4  'xz_y'
+        used in: ['<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     4  'year'
+        used in: ['<module>.custom_panel']
+     4  'カスタム'
+        used in: ['<module>']
+     4  'テキスト'
+        used in: ['<module>']
+     4  'フォント'
+        used in: ['<module>']
+     4  'ログイン'
+        used in: ['<module>']
+     4  '上传图片'
+        used in: ['<module>']
+     4  '中央揃え'
+        used in: ['<module>']
+     4  '例: %'
+        used in: ['<module>']
+     4  '保存配置'
+        used in: ['<module>']
+     4  '修改密码'
+        used in: ['<module>']
+     4  '后台管理'
+        used in: ['<module>']
+     4  '回転角度'
+        used in: ['<module>']
+     4  '回転軸X'
+        used in: ['<module>']
+     4  '回転軸Y'
+        used in: ['<module>']
+     4  '字体名称'
+        used in: ['<module>']
+     4  '字体大小'
+        used in: ['<module>']
+     4  '对齐方式'
+        used in: ['<module>']
+     4  '导入失败'
+        used in: ['<module>']
+     4  '导入成功'
+        used in: ['<module>']
+     4  '导入错误'
+        used in: ['<module>']
+     4  '开启屏幕'
+        used in: ['<module>']
+     4  '当前密码'
+        used in: ['<module>']
+     4  '打开后台'
+        used in: ['<module>.main.setup_tray_icon']
+     4  '数据块 '
+        used in: ['<module>.main']
+     4  '文字揃え'
+        used in: ['<module>']
+     4  '文字颜色'
+        used in: ['<module>']
+     4  '旋转角度'
+        used in: ['<module>']
+     4  '旋转轴X'
+        used in: ['<module>']
+     4  '旋转轴Y'
+        used in: ['<module>']
+     4  '時計回り'
+        used in: ['<module>']
+     4  '未知错误'
+        used in: ['<module>.main']
+     4  '检测功率'
+        used in: ['<module>.get_system_info.kaishi', '<module>.get_system_info.kaishi_linux']
+     4  '注销登录'
+        used in: ['<module>.logout']
+     4  '源文件 '
+        used in: ['<module>.main']
+     4  '电源模式'
+        used in: ['<module>']
+     4  '确认修改'
+        used in: ['<module>']
+     4  '空引号键'
+        used in: ['<module>.parse_hardware_label']
+     4  '終了角度'
+        used in: ['<module>']
+     4  '自動起動'
+        used in: ['<module>']
+     4  '错误: '
+        used in: ['<module>.add_to_startup']
+     4  '開始角度'
+        used in: ['<module>']
+     3  ' : '
+        used in: ['<module>.custom_panel', '<module>.main']
+     3  ' GB'
+        used in: ['<module>.format_bytes']
+     3  ' PB'
+        used in: ['<module>.format_bytes']
+     3  ' TB'
+        used in: ['<module>.format_bytes']
+     3  ' → '
+        used in: ['<module>.get_hardware_value']
+     3  ' ≠ '
+        used in: ['<module>.get_sensor_value']
+     3  '): '
+        used in: ['<module>.get_system_info']
+     3  '.0f'
+        used in: ['<module>.bytes_to_speed', '<module>.bytes_to_storage']
+     3  '.1f'
+        used in: ['<module>.bytes_to_speed', '<module>.bytes_to_storage', '<module>.format_bytes']
+     3  '.2f'
+        used in: ['<module>.get_system_info']
+     3  '<u2'
+        used in: ['<module>.convert_image_to_rgb565']
+     3  'Add'
+        used in: ['<module>']
+     3  'All'
+        used in: ['<module>.get_system_info']
+     3  'CPU'
+        used in: ['<module>.format_system_options']
+     3  'Cpu'
+        used in: ['<module>.get_system_info']
+     3  'Fan'
+        used in: ['<module>']
+     3  'GET'
+        used in: ['<module>']
+     3  'GPU'
+        used in: ['<module>.format_system_options']
+     3  'RGB'
+        used in: ['<module>.convert_image_to_rgb565', '<module>.main.create_image']
+     3  'URL'
+        used in: ['<module>']
+     3  'add'
+        used in: ['<module>']
+     3  'bin'
+        used in: ['<module>.get_smartctl_bin']
+     3  'cpu'
+        used in: ['<module>.get_psutil_info']
+     3  'day'
+        used in: ['<module>.custom_panel']
+     3  'diy'
+        used in: ['<module>.main']
+     3  'fan'
+        used in: ['<module>']
+     3  'gpu'
+        used in: ['<module>.get_psutil_info']
+     3  'h:m'
+        used in: ['<module>.custom_panel']
+     3  'hdd'
+        used in: ['<module>.get_system_info']
+     3  'img'
+        used in: ['<module>', '<module>.export_panel', '<module>.handle_import', '<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels']
+     3  'jpg'
+        used in: ['<module>.save_custom_panels']
+     3  'm-d'
+        used in: ['<module>.custom_panel']
+     3  'mac'
+        used in: ['<module>.get_psutil_info', '<module>.get_smartctl_bin']
+     3  'mem'
+        used in: ['<module>.get_psutil_info']
+     3  'pic'
+        used in: ['<module>.export_panel.<genexpr>', '<module>.handle_import', '<module>.load_custom_panels', '<module>.main', '<module>.save_custom_panels', '<module>.save_custom_panels.collect_images']
+     3  'ptp'
+        used in: ['<module>.get_psutil_info']
+     3  'red'
+        used in: ['<module>.main.create_image']
+     3  'ssd'
+        used in: ['<module>.get_system_info']
+     3  'url'
+        used in: ['<module>', '<module>.get_system_info', '<module>.get_system_info.<genexpr>', '<module>.get_system_info.fetch_sensor_data', '<module>.load_custom_panels', '<module>.main']
+     3  'win'
+        used in: ['<module>.get_smartctl_bin']
+     3  'タイプ'
+        used in: ['<module>']
+     3  '上到下'
+        used in: ['<module>']
+     3  '下到上'
+        used in: ['<module>']
+     3  '右到左'
+        used in: ['<module>']
+     3  '右寄せ'
+        used in: ['<module>']
+     3  '小数位'
+        used in: ['<module>']
+     3  '小数桁'
+        used in: ['<module>']
+     3  '左到右'
+        used in: ['<module>']
+     3  '左寄せ'
+        used in: ['<module>']
+     3  '已连接'
+        used in: ['<module>.check_network_links']
+     3  '开始角'
+        used in: ['<module>']
+     3  '数据源'
+        used in: ['<module>']
+     3  '整数位'
+        used in: ['<module>']
+     3  '整数桁'
+        used in: ['<module>']
+     3  '文件 '
+        used in: ['<module>.get_real_path']
+     3  '文字色'
+        used in: ['<module>']
+     3  '新子项'
+        used in: ['<module>']
+     3  '新密码'
+        used in: ['<module>']
+     3  '新面板'
+        used in: ['<module>']
+     3  '日  '
+        used in: ['<module>.custom_panel', '<module>.main']
+     3  '最大値'
+        used in: ['<module>']
+     3  '最大值'
+        used in: ['<module>']
+     3  '最小値'
+        used in: ['<module>']
+     3  '最小值'
+        used in: ['<module>']
+     3  '未命名'
+        used in: ['<module>.load_custom_panels']
+     3  '未登录'
+        used in: ['<module>.save_custom_panels']
+     3  '用户名'
+        used in: ['<module>']
+     3  '登 录'
+        used in: ['<module>']
+     3  '结束角'
+        used in: ['<module>']
+     3  '自定义'
+        used in: ['<module>']
+     3  '设备 '
+        used in: ['<module>.get_hdd_disk_temperature']
+     3  '逆时针'
+        used in: ['<module>']
+     3  '错误：'
+        used in: ['<module>.get_ssd_disk_temperature']
+     3  '顺时针'
+        used in: ['<module>']
+     2  '  '
+        used in: ['<module>.custom_panel', '<module>.get_system_info', '<module>.main']
+     2  ' ('
+        used in: ['<module>.get_hardware_value']
+     2  "']"
+        used in: ['<module>.load_config2']
+     2  ', '
+        used in: ['<module>.get_font_path', '<module>.main']
+     2  '-R'
+        used in: ['<module>.main']
+     2  ': '
+        used in: ['<module>.get_disk_usage_percent']
+     2  'NO'
+        used in: ['<module>.check_network_links', '<module>.get_system_info']
+     2  "['"
+        used in: ['<module>.load_config2']
+     2  '__'
+        used in: ['<module>.format_sensors_data', '<module>.format_system_options.process_node', '<module>.load_config2', '<module>.main']
+     2  'id'
+        used in: ['<module>.export_panel.<genexpr>', '<module>.format_output', '<module>.handle_import', '<module>.load_custom_panels', '<module>.main', '<module>.parse_aida64_data2']
+     2  'nt'
+        used in: ['<module>.custom_panel', '<module>.export_panel', '<module>.get_smartctl_bin', '<module>.get_system_info', '<module>.main']
+     2  'rb'
+        used in: ['<module>.get_cached_image', '<module>.get_cached_image2', '<module>.get_config', '<module>.handle_import', '<module>.load_config', '<module>.load_config2']
+     2  'wb'
+        used in: ['<module>.change_password', '<module>.config', '<module>.get_config', '<module>.handle_import', '<module>.save_custom_panels']
+     2  '主板'
+        used in: ['<module>.format_system_options']
+     2  '内存'
+        used in: ['<module>.format_system_options']
+     2  '加粗'
+        used in: ['<module>']
+     2  '单位'
+        used in: ['<module>']
+     2  '単位'
+        used in: ['<module>']
+     2  '参数'
+        used in: ['<module>']
+     2  '取消'
+        used in: ['<module>']
+     2  '太さ'
+        used in: ['<module>']
+     2  '太字'
+        used in: ['<module>']
+     2  '如%'
+        used in: ['<module>']
+     2  '字体'
+        used in: ['<module>']
+     2  '存储'
+        used in: ['<module>.format_system_options']
+     2  '宽度'
+        used in: ['<module>']
+     2  '密码'
+        used in: ['<module>']
+     2  '导入'
+        used in: ['<module>']
+     2  '导出'
+        used in: ['<module>']
+     2  '居中'
+        used in: ['<module>']
+     2  '戻る'
+        used in: ['<module>']
+     2  '扇形'
+        used in: ['<module>']
+     2  '指针'
+        used in: ['<module>']
+     2  '接口'
+        used in: ['<module>.get_system_info']
+     2  '文本'
+        used in: ['<module>']
+     2  '方向'
+        used in: ['<module>']
+     2  '普通'
+        used in: ['<module>']
+     2  '標準'
+        used in: ['<module>']
+     2  '注销'
+        used in: ['<module>']
+     2  '添加'
+        used in: ['<module>']
+     2  '確認'
+        used in: ['<module>']
+     2  '类型'
+        used in: ['<module>']
+     2  '粗细'
+        used in: ['<module>']
+     2  '网络'
+        used in: ['<module>.format_system_options']
+     2  '返回'
+        used in: ['<module>']
+     2  '进度'
+        used in: ['<module>']
+     2  '追加'
+        used in: ['<module>']
+     2  '退出'
+        used in: ['<module>.main.setup_tray_icon']
+     2  '進捗'
+        used in: ['<module>']
+     2  '靠右'
+        used in: ['<module>']
+     2  '靠左'
+        used in: ['<module>']
+     2  '高さ'
+        used in: ['<module>']
+     2  '高度'
+        used in: ['<module>']

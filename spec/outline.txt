@@ -1,0 +1,451 @@
+====================================================================================================
+MODULE  name='<module>'  file='AOOSTAR-X.py'  firstlineno=1
+  co_argcount=0 co_kwonly=0 co_nlocals=0 co_stacksize=7 flags=0x0
+  co_names    (218): ['base64', 'math', 'tempfile', 'zipfile', 'io', 'BytesIO', 'serial.tools.list_ports', 'serial', 'PIL', 'Image', 'ImageDraw', 'ImageFont', 'ImageChops', 'pathlib', 'Path', 'psutil', 're', 'subprocess', 'flask', 'Flask', 'request', 'render_template', 'redirect', 'session', 'url_for', 'flash', 'jsonify', 'send_from_directory', 'Response', 'os', 'datetime', 'threading', 'time', 'orjson', 'sys', 'shutil', 'random', 'glob', 'logging', 'logging.handlers', 'TimedRotatingFileHandler', 'ctypes', 'copyfile', 'uuid', 'fontTools.ttLib', 'TTFont', 'requests', 'concurrent.futures', 'ThreadPoolExecutor', 'as_completed', 'numpy', 'np', 'numba', 'njit', 'functools', 'lru_cache', 'cProfile', 'pstats', 'IntelGpuMonitor', 'is_running', 'OperationMode', 'OperationType', 'DiskUpdate', 'ha_sensor', 'http_get', 'ha_url', 'ha_token', 'Refresh', 'shuaxin', 'config_cache', 'name', 'system_name', 'LOCK_FILE_SYS', 'get_config_path', 'dangqianmulu', 'print', 'resource_path2', 'dabaomulu', 'find_serial_port_by_vid_pid', 'rgb888_to565_numba', 'convert_image_to_rgb565', 'send_data', 'zhuanhuan', 'bytes_to_speed', 'bytes_to_storage', 'format_bytes', 'get_disk_usage_percent', 'get_hdd_devices', 'get_smartctl_bin', 'get_hdd_disk_temperature', 'get_nvme_devices', 'get_ssd_disk_temperature', 'TRANSLATIONS', '__name__', 'path', 'join', 'app', 'urandom', 'secret_key', 'CONFIG_FILE', 'failed_attempts', 'Lock', 'lock', 'verify_credentials', 'get_config', 'before_request', 'check_auto_logout', 'after_request', 'update_last_activity', 'route', 'login', 'config', 'logout', 'change_password', 'format_system_options', 'get_current_user_ids', 'CUSTOM_PANELS_FILE', 'IMG_DIR', 'load_custom_panels', 'save_custom_panels', 'serve_image', 'get_available_fonts', 'serve_font', 'custom_panel', 'urllib.parse', 'quote', 'export_panel', 'handle_import', 'favicon', 'run_flask_server', 'check_network_links', 'compile', 'storage_pattern2', 'str', 'tuple', 'parse_hardware_label', 'float', 'get_hardware_value', 'parse_query', 'get_current_value', 'SENSOR_LABEL_PATTERN', 'parse_sensor_label', 'bool', 'validate_sensor_structure', 'get_sensor_value', 'get_cached_font', 'get_cached_image', 'get_cached_image2', 'format_temperature_data', 'format_sensors_data', 'collections', 'namedtuple', 'shwtemp', 'get_psutil_info', 'system_info', 'system_info_win', 'system_info_linux', 'hard_start_time', 'hard_start_time2', 'isok_system_info', 'libre_hardware_info', 'aida64_info', 'hass_sensor', 'sensors_data', 'OperationMode_tmp', 'get_system_info', 'parse_aida64_data2', 'get_real_path', 'add_to_startup', 'get_amd_gpu_usage', 'get_nested_value', 'prevent_multiple_instances', 'get_cpu_temperature', 'get_cpu_power', 'get_gpu_power', 'get_motherboard_temperature', 'get_memory_temperature', 'get_memory_temperature2', 'format_value', 'get_gpu_temperature', 'get_gpu_core', 'get_memory_usage', 'get_net_download_speed', 'get_net_upload_speed', 'storage_pattern', 'parse_storage_label', 'ast', 'parse_subpath2', 'last_mtime', 'cached_config', 'load_config', 'last_mtime2', 'cached_config2', 'load_config2', 'defaultdict', 'dict', '_font_metrics_cache', 'get_cached_ttfont', 'get_font_metrics', 'get_text_dimensions_cached', 'get_text_dimensions', 'get_font_path', 'clear_caches', 'css_to_actual', 'mmap', 'xml.etree.ElementTree', 'etree', 'ElementTree', 'ET', 'parse_aida64_data', 'format_output', 'header_start', 'header_end', 'header', 'power', 'main', 'check_pawnio_installed', 'cpuinfo']
+  co_varnames (0): []
+====================================================================================================
+
+---- <module>  (file='AOOSTAR-X.py' line=1) args=[] flags=- varnames=[]
+     const-strings: ['', '当前目录：', 'dabaomulu', 'save_success', '保存成功！', 'save_failure', '保存失败：', 'save_error', '保存时发生错误：', 'username', '用户名', 'password', '密码', 'username_placeholder', '请输入用户名', 'password_placeholder', '请输入密码', 'login', '登 录', 'admin_panel', '后台管理', 'enable_screen', '开启屏幕', 'monitor_params', '监控电脑参数', 'monitor_disk_temp', '监控硬盘温度', 'auto_start', '开机自动启动', 'power_mode', '电源模式', 'modify_password', '修改密码', 'logout', '注销', 'current_password', '当前密码', 'new_password', '新密码', 'confirm_password', '确认新密码', 'cancel', '取消', 'submit', '确认修改', 'success', '配置已保存！', 'password_changed_success', '密码修改成功，请重新登录', 'password_incorrect', '当前密码不正确', 'password_mismatch', '新密码输入不一致', 'login_failed_too_many_attempts', '登录失败次数过多，请等待{minutes}分{seconds}秒后再试', 'login_failed_invalid_credentials', '用户名或密码错误，剩余尝试次数：{remaining_attempts}', 'theme_options', 'mode_options', 'custom_panel', '自定义面板', 'panel_name_prompt', '请输入面板名称', 'delete_confirm', '确定删除选中的面板吗？', 'enter_monitor_name', '请输入子项目名称', 'new_monitor', '新子项', 'back_to_config', '返回', 'new_parent_panel', '新建父面板', 'add', '添加', 'save_config', '保存配置', 'preview_area_hint', '预览区域 - 拖动元素调整位置 - 双击上传背景图', 'style_settings', '元素样式设置', 'text_color', '文字颜色', 'font_size', '字体大小', 'font_family', '字体', 'bold', '加粗', 'normal', '普通', 'new_panel', '新面板', 'delete_parent_confirm', '确定要删除整个父面板及其所有子项吗？', 'style_settings_title', 'font_weight', '粗细', 'integer_digits', '整数位', 'decimal_digits', '小数位', 'unit', '单位', 'text_align', '对齐方式', 'rotate_angle', '旋转角度', 'align_left', '靠左', 'align_center', '居中', 'align_right', '靠右', 'unit_placeholder', '如%', 'custom_font_placeholder', '字体名称', 'delete_child_confirm', '确定要删除这个子项吗？', 'select_parent_first', '请先选择父面板！', 'font_weight_normal', 'font_weight_bold', 'monitor', '数据源', 'select_monitor_parameter', '选择监控参数', 'invalid_monitor_param', '请选择有效的监控参数！错误详情：', 'no_option_selected', '未选择任何选项', 'invalid_data_structure', '无效的数据结构', 'custom_font', '自定义', 'font_name_placeholder', 'invalid_image_size', '图片尺寸必须为960×376像素', 'image_load_error', '图片加载失败，请检查文件格式', 'width', '宽度', 'height', '高度', 'no_fonts_error', '请将字体文件放入fonts目录', 'invalid_font_error', '使用了无效字体，请选择可用字体', 'import', '导入', 'export', '导出', 'import_success', '导入成功', 'import_failed', '导入失败', 'import_error', '导入错误', 'type', '类型', 'text', '文本', 'fan', '扇形', 'progress', '进度', 'pointer', '指针', 'start_angle', '开始角', 'end_angle', '结束角', 'min_value', '最小值', 'max_value', '最大值', 'pivot_x', '旋转轴X', 'pivot_y', '旋转轴Y', 'upload_image', '上传图片', 'direction', '方向', 'clockwise', '顺时针', 'counter_clockwise', '逆时针', 'left_to_right', '左到右', 'right_to_left', '右到左', 'top_to_bottom', '上到下', 'bottom_to_top', '下到上', 'model_change_warning', '请选择对应的型号，避免TDP不同造成设备异常或损坏', 'url', 'URL', '参数', '间隔(秒)', 'Saved successfully!', 'Save failed: ', 'Error occurred while saving: ', 'Admin Panel', 'Username', 'Password', 'Enter username', 'Enter password', 'Login', 'Enable Screen', 'Data Source', 'Monitor Parameters', 'Monitor Disk Temp', 'Auto Start', 'Power Mode', 'Change Password', 'Logout', 'Current Password', 'New Password', 'Confirm Password', 'Cancel', 'Submit', 'Configuration saved!', 'Password changed successfully. Please log in again.', 'Incorrect current password.', 'New password does not match.', 'Too many failed login attempts. Please try again in {minutes} minutes and {seconds} seconds.', 'Incorrect username or password. You have {remaining_attempts} attempts remaining.', 'Custom Panel', 'Please enter panel name', 'Are you sure you want to delete the selected panel?', 'Enter subitem name', 'New Subitem', 'Back', 'New Parent Panel', 'Add', 'Save Configuration', 'Preview Area - Drag to adjust position - Double click to change background', 'Element Style Settings', 'Text color', 'Font Size', 'Font Family', 'Bold', 'Normal', 'New Panel', 'Are you sure you want to delete the entire parent panel and all its child items?', 'Font Weight', 'Integer Digits', 'Decimal Digits', 'Text Alignment', 'Rotate Angle', 'Left', 'Center', 'Right', 'e.g. %', 'Font name', 'Are you sure you want to delete this child item?', 'Please select a parent panel first!', 'Select Monitor Parameter', 'Please select valid monitoring parameter! Error details: ', 'No option selected', 'Invalid data structure', 'Custom', 'Image size must be 960×376 pixels', 'Failed to load image. Please check the file format.', 'Please place font files in the fonts directory', 'Invalid font selected. Please choose an available font', 'Import', 'Export', 'Import successful', 'Import failed', 'Import error', 'Type', 'Text', 'Fan', 'Progress', 'Pointer', 'Start Angle', 'End Angle', 'Min Value', 'Max Value', 'Pivot X', 'Pivot Y', 'Upload Image', 'Direction', 'Clockwise', 'Counter Clockwise', 'Left to Right', 'Right to Left', 'Top to Bottom', 'Bottom to Top', 'Please select the correct model to avoid device malfunction or damage caused by differing TDP.', 'DATA', 'Interval(s)', '保存に成功しました！', '保存に失敗しました：', '保存中にエラーが発生しました：', '管理パネル', 'ユーザー名', 'パスワード', 'ユーザー名を入力してください', 'パスワードを入力してください', 'ログイン', '画面を有効にする', 'データソース', 'パラメータを監視', 'ディスク温度を監視', '自動起動', 'パワーモード', 'パスワード変更', 'ログアウト', '現在のパスワード', '新しいパスワード', 'パスワード確認', 'キャンセル', '確認', '設定が保存されました！', 'パスワードは正常に変更されました。再度ログインしてください。', '現在のパスワードが正しくありません。', '新しいパスワードが一致しません。', 'ログイン失敗回数が多すぎます。{minutes}分{seconds}秒後に再試行してください。', 'ユーザー名またはパスワードが間違っています。残り{remaining_attempts}回の試行回数があります。', 'カスタムパネル', 'パネル名を入力してください', '選択したパネルを削除してもよろしいですか？', 'サブ項目名を入力してください', '新規サブ項目', '戻る', '親パネル新規作成', '追加', '設定を保存', 'プレビューエリア - ドラッグで位置調整 - ダブルクリックで背景変更', '要素スタイル設定', '文字色', 'フォントサイズ', 'フォント', '太字', '標準', '新規パネル', '親パネルとすべての子アイテムを削除してもよろしいですか？', '太さ', '整数桁', '小数桁', '単位', '文字揃え', '回転角度', '左寄せ', '中央揃え', '右寄せ', '例: %', 'フォント名', 'この子アイテムを削除してもよろしいですか？', '先に親パネルを選択してください', '監視パラメータを選択', '有効な監視パラメータを選択してください！ エラー詳細：', '選択されていません', '無効なデータ構造です', 'カスタム', '画像のサイズは960×376ピクセルである必要があります', '画像の読み込みに失敗しました。ファイル形式を確認してください。', '幅', '高さ', 'フォントファイルをfontsディレクトリに配置してください', '無効なフォントが使用されています。利用可能なフォントを選択してください', 'インポート', 'エクスポート', 'インポート成功', 'インポート失敗', 'インポートエラー', 'タイプ', 'テキスト', '進捗', 'ポインター', '開始角度', '終了角度', '最小値', '最大値', '回転軸X', '回転軸Y', '画像をアップロード', '時計回り', '反時計回り', '左から右へ', '右から左へ', '上から下へ', '下から上へ', '対応するモデルを選択してください。TDPの違いによる機器の異常または損傷を防ぐためです', '間隔(秒)', 'static/web', 'Monitor3.json', '/', 'GET', 'POST', '/config', '/logout', '/change_password', 'custom_panels.json', 'img', '/save_custom_panels', '/img/<filename>', '/fonts/<filename>', '/custom_panel', '/export_panel/<panel_id>', '/import_panel', '/icon.ico', '(\\w+|\'[^\']*\'|\\"[^\\"]*\\")', 'label', 'return', 'query', "^([\\w-]+)\\['([^']+)'\\]$", 'label_str', 'data_id', 'display_label', 'shwtemp', '^([^\\[\\]]+?)\\[(\\d+)\\](.*)$', 'AA55AA550500000004000F2F00040B00', 'AA55AA5506000000', 'AA55AA5508000000', '__main__']
+     const-numbers: [0, True, -1, 1, 300, False, 24, 256, 128, 64, 32, 20, 1024]
+     nested-defs: ['get_config_path', 'resource_path2', 'find_serial_port_by_vid_pid', 'rgb888_to565_numba', 'convert_image_to_rgb565', 'send_data', 'zhuanhuan', 'bytes_to_speed', 'bytes_to_storage', 'format_bytes', 'get_disk_usage_percent', 'get_hdd_devices', 'get_smartctl_bin', 'get_hdd_disk_temperature', 'get_nvme_devices', 'get_ssd_disk_temperature', 'verify_credentials', 'get_config', 'check_auto_logout', 'update_last_activity', 'login', 'config', 'logout', 'change_password', 'format_system_options', 'get_current_user_ids', 'load_custom_panels', 'save_custom_panels', 'serve_image', 'get_available_fonts', 'serve_font', 'custom_panel', 'export_panel', 'handle_import', 'favicon', 'run_flask_server', 'check_network_links', 'parse_hardware_label', 'get_hardware_value', 'parse_query', 'get_current_value', 'parse_sensor_label', 'validate_sensor_structure', 'get_sensor_value', 'get_cached_font', 'get_cached_image', 'get_cached_image2', 'format_temperature_data', 'format_sensors_data', 'get_psutil_info', 'get_system_info', 'parse_aida64_data2', 'get_real_path', 'add_to_startup', 'get_amd_gpu_usage', 'get_nested_value', 'prevent_multiple_instances', 'get_cpu_temperature', 'get_cpu_power', 'get_gpu_power', 'get_motherboard_temperature', 'get_memory_temperature', 'get_memory_temperature2', 'format_value', 'get_gpu_temperature', 'get_gpu_core', 'get_memory_usage', 'get_net_download_speed', 'get_net_upload_speed', 'parse_storage_label', 'parse_subpath2', 'load_config', 'load_config2', 'get_cached_ttfont', 'get_font_metrics', 'get_text_dimensions_cached', 'get_text_dimensions', 'get_font_path', 'clear_caches', 'css_to_actual', 'parse_aida64_data', 'format_output', 'main', 'check_pawnio_installed', 'cpuinfo']
+
+---- <module>.get_config_path  (file='AOOSTAR-X.py' line=56) args=[] flags=- varnames=['custom_path', 'config_path']
+     const-strings: ['根据系统获取配置文件路径', 'CONFIG_PATH', 'posix']
+     const-numbers: [True]
+
+---- <module>.resource_path2  (file='AOOSTAR-X.py' line=87) args=[] flags=- varnames=['base_path']
+     const-strings: ['获取打包后资源文件的绝对路径', '_MEIPASS', '.']
+
+---- <module>.find_serial_port_by_vid_pid  (file='AOOSTAR-X.py' line=102) args=['vid', 'pid'] flags=- varnames=['vid', 'pid', 'ports', 'port']
+
+---- <module>.rgb888_to565_numba  (file='AOOSTAR-X.py' line=114) args=['arr'] flags=- varnames=['arr', 'h', 'w', '_', 'result', 'i', 'j', 'pixel']
+     const-strings: ['Numba加速的RGB565转换内核']
+     const-numbers: [0, 248, 8, 1, 252, 3, 2]
+
+---- <module>.convert_image_to_rgb565  (file='AOOSTAR-X.py' line=130) args=['image'] flags=ASYNC varnames=['image', 'arr', 'rgb565', 'buffer', 'chunk_size', 'total_len', 'i', 'end']
+     const-strings: ['使用Numba加速的终极优化版本', 'RGB', '<u2']
+     const-numbers: [False, 47, 0]
+
+---- <module>.send_data  (file='AOOSTAR-X.py' line=152) args=['ser', 'data', 'retries'] flags=- varnames=['ser', 'data', 'retries', '_', 'written', 'e']
+     const-strings: ['可靠发送数据（自动重试）', '发送失败: ', ' 数据: ', '关闭端口-1', '关闭端口-2']
+     const-numbers: [True, 0.05, 5, 1, False]
+
+---- <module>.zhuanhuan  (file='AOOSTAR-X.py' line=197) args=['hex_str'] flags=- varnames=['hex_str']
+     const-strings: ['十六进制字符串转字节 (优化版)']
+
+---- <module>.bytes_to_speed  (file='AOOSTAR-X.py' line=201) args=['bytes_value', 'interval'] flags=- varnames=['bytes_value', 'interval', 'units', 'unit_index', 'speed']
+     const-strings: ['将字节速率转换为自适应单位（如 KB/s、MB/s、GB/s）', '.0f', ' ', '.1f']
+     const-numbers: [0, 1000, 1, 100]
+
+---- <module>.bytes_to_storage  (file='AOOSTAR-X.py' line=217) args=['bytes_value', 'interval'] flags=- varnames=['bytes_value', 'interval', 'units', 'unit_index', 'speed']
+     const-strings: ['将字节速率转换为自适应单位（如 KB/s、MB/s、GB/s）', '.0f', ' ', '.1f']
+     const-numbers: [0, 1024, 1]
+
+---- <module>.format_bytes  (file='AOOSTAR-X.py' line=232) args=['bytes_num'] flags=- varnames=['bytes_num', 'gb', 'tb', 'pb']
+     const-strings: ['将字节数格式化为 GB、TB 或 PB，保留一位小数', '.1f', ' PB', ' TB', ' GB']
+     const-numbers: [0, 1073741824, 1024]
+
+---- <module>.get_disk_usage_percent  (file='AOOSTAR-X.py' line=251) args=['dev'] flags=- varnames=['dev', 'tmp', 'cmd', 'output', 'total_used', 'total_size', 'line', 'parts', 'source', 'mountpoint', 'pcent', 'cmd_size', 'size', 'cmd_used', 'used', 'e']
+     const-strings: ['计算硬盘实际文件系统使用率（基于 df 命令）', "df -h --output=source,target,pcent | grep '/dev/", "[0-9]*'", '\n', 'df --block-size=1 ', " | awk 'NR==2 {print $2}'", " | awk 'NR==2 {print $3}'", 'usage percent', 'total used', 'total size', 'Error calculating usage for ', ': ']
+     const-numbers: [0.0, True, 0, 3, 1, 2, 100]
+
+---- <module>.get_hdd_devices  (file='AOOSTAR-X.py' line=302) args=[] flags=- varnames=['devices', 'dev', 'rotational_path', 'removable_path', 'f', 'rotational', 'removable', 'e']
+     const-strings: ['通过/sys/block属性判断机械硬盘，排除移动设备', '/sys/block', '^sd[a-z]+$', 'queue/rotational', 'removable', 'r', '1', '0', '无法读取设备 ', ' 的属性：']
+
+---- <module>.get_smartctl_bin  (file='AOOSTAR-X.py' line=333) args=[] flags=- varnames=['base_dir', 'path']
+     const-strings: ['获取smartctl可执行文件路径（移除路径引号）', 'bin', 'posix', 'linux', 'smartctl', 'nt', 'win', 'smartctl.exe', 'mac', 'smartctl not found at ']
+
+---- <module>.get_hdd_disk_temperature  (file='AOOSTAR-X.py' line=351) args=[] flags=- varnames=['disks', 'dev', 'smartctl', 'cmd', 'output', 'pattern', 'match', 'temp', 'temp_disk', 'disk', 'e']
+     const-strings: ['sudo ', ' -A /dev/', '194\\s+Temperature_Celsius\\s+\\S+\\s+\\S+\\s+\\S+\\s+\\S+\\s+\\S+\\s+\\S+\\s+-\\s+(\\d+)', 'usage percent', 'total used', 'total size', '设备 ', ' 获取失败，错误：']
+     const-numbers: [True, 1]
+
+---- <module>.get_nvme_devices  (file='AOOSTAR-X.py' line=375) args=[] flags=- varnames=['devices', 'dev']
+     const-strings: ['通过 /sys/block 目录直接获取 NVMe 设备名，避免依赖 lsblk', '/sys/block', '^nvme[0-9]+n[0-9]+$']
+
+---- <module>.get_ssd_disk_temperature  (file='AOOSTAR-X.py' line=384) args=[] flags=- varnames=['disks', 'dev', 'smartctl', 'cmd', 'output', 'patterns', 'pattern', 'temp_line', 'temp', 'match', 'device_name', 'temp_disk', 'disk', 'e']
+     const-strings: ['sudo ', ' -A /dev/', 'Temperature:\\s+(\\d+)\\s', '^nvme[0-9]+', 'usage percent', 'total used', 'total size', '错误：', '未找到SSD温度数据']
+     const-numbers: [True, 1, 0]
+
+---- <module>.verify_credentials  (file='AOOSTAR-X.py' line=765) args=['username', 'password'] flags=- varnames=['username', 'password', 'config', 'e']
+     const-strings: ['验证配置文件中的凭证', 'credentials', 'username', 'password', '配置文件错误: ']
+     const-numbers: [False]
+
+---- <module>.get_config  (file='AOOSTAR-X.py' line=776) args=[] flags=- varnames=['default_config', 'f', 'e', 'content']
+     const-strings: ['读取或创建配置文件', 'admin', '123456', '5', '', 'wb', '无法创建默认配置文件: ', 'rb', '配置文件为空', '配置文件错误: ', '，恢复默认配置...', '读取配置文件时发生未知错误: ']
+     const-numbers: [1, True, 0, False, 300]
+
+---- <module>.check_auto_logout  (file='AOOSTAR-X.py' line=850) args=[] flags=- varnames=['last_activity', 'current_time']
+     const-strings: ['检查会话是否超时', 'logged_in', 'last_activity']
+     const-numbers: [1800]
+
+---- <module>.update_last_activity  (file='AOOSTAR-X.py' line=860) args=['response'] flags=- varnames=['response']
+     const-strings: ['更新最后活动时间', 'logged_in', 'last_activity']
+     const-numbers: [True]
+
+---- <module>.login  (file='AOOSTAR-X.py' line=869) args=[] flags=- varnames=['config_data', 'language_index', 'language', 'translations', 'remote_ip', 'current_data', 'remaining', 'minutes', 'seconds', 'username', 'password', 'current_attempts', 'lock_time']
+     const-strings: ['setup', 'language', 'POST', 'lock_time', 'login_failed_too_many_attempts', 'error', 'login', 'username', 'password', 'logged_in', 'last_activity', '/config', 'attempts', 'login_failed_invalid_credentials', 'login.html']
+     const-numbers: [0, 60, True, 1, 5, 600]
+
+---- <module>.config  (file='AOOSTAR-X.py' line=931) args=[] flags=- varnames=['config_data', 'current_lang', 'language_options', 'theme_options', 'mode_options', 'settings', 'f', 'language', 'translations']
+     const-strings: ['logged_in', '/', 'setup', 'language', 'theme_options', 'mode_options', 'POST', 'type', 'offDisplay', 'False', 'True', 'controlParams', 'controlDiskTemp', 'customPanel', 'switchTime', '5', 'operationMode', 'theme', 'mianban', 'Mianban', 'wb', 'success', 'config', 'config.html']
+     const-numbers: [1, 0, True, 2, 3, 4, 5, 6, 7, 8]
+
+---- <module>.logout  (file='AOOSTAR-X.py' line=1034) args=[] flags=- varnames=[]
+     const-strings: ['注销登录', 'logged_in', '/']
+
+---- <module>.change_password  (file='AOOSTAR-X.py' line=1041) args=[] flags=- varnames=['config', 'current_password', 'new_password', 'confirm_password', 'language', 'translations', 'f']
+     const-strings: ['logged_in', '/', 'current_password', 'new_password', 'confirm_password', 'setup', 'language', 'credentials', 'password', 'password_incorrect', 'error', 'config', 'password_mismatch', 'wb', 'password_changed_success', 'success', 'login']
+
+---- <module>.format_system_options  (file='AOOSTAR-X.py' line=1077) args=['hardware_data'] flags=- varnames=['hardware_data', 'main_categories', 'hw_type', 'display_name', 'device', 'sensors']
+     const-strings: ['生成带分类名称和自然空格格式的监控参数', 'CPU', 'GPU', '内存', '存储', '主板', '网络']
+     nested-defs: ['process_node']
+
+---- <module>.format_system_options.process_node  (file='AOOSTAR-X.py' line=1081) args=['node', 'sensor_path', 'category_name', 'device_name', 'hw_type'] flags=- varnames=['node', 'sensor_path', 'category_name', 'device_name', 'hw_type', 'key', 'value', 'current_path', 'label_parts', 'label']
+     const-strings: ['递归处理传感器节点', '__']
+     const-numbers: [3]
+
+---- <module>.get_current_user_ids  (file='AOOSTAR-X.py' line=1129) args=[] flags=- varnames=['uid', 'gid', 'sudo_uid', 'sudo_gid']
+     const-strings: ['获取当前普通用户的 UID 和 GID（兼容 sudo 和直接 root 场景）', 'REAL_UID', 'REAL_GID', 'SUDO_UID', 'SUDO_GID']
+
+---- <module>.load_custom_panels  (file='AOOSTAR-X.py' line=1153) args=[] flags=- varnames=['f', 'panels', 'migrated_panels', 'panel', 'migrated_children', 'child', 'migrated_child', 'e']
+     const-strings: ['rb', 'sensor', 'id', 'itemName', '未命名子项', 'mode', 'direction', 'label', '未命名', 'value', '0', 'x', 'y', 'width', 'height', 'fontColor', '#ffffff', 'fontSize', 'fontFamily', 'default_font', 'fontWeight', 'normal', 'unit', '', 'integerDigits', 'decimalDigits', 'textAlign', 'left', 'label_name2', 'type', 'minAngle', 'maxAngle', 'minValue', 'maxValue', 'xz_x', 'xz_y', 'pic', 'url', 'data', 'interval', 'name', '未命名面板', 'checked', 'img', 'Error loading panels: ']
+     const-numbers: [1, 0, 100, 40, 14, -1, 360, 60, False, 6]
+
+---- <module>.save_custom_panels  (file='AOOSTAR-X.py' line=1223) args=[] flags=- varnames=['old_panels', 'p', 'old_img_map', 'data', 'valid_panels', 'new_ids', 'valid_parent', 'header_part', 'mime_type', 'img_format', 'img_bytes', 'filename', 'img_path', 'f', 'e', 'traceback', 'font_family', 'pic_filename', 'img_data', 'header', 'data_part', 'valid_child', 'collect_images', 'old_images', 'new_images', 'img', 'tmp_path']
+     const-strings: ['logged_in', 'error', '未登录', 'id', 'img', 'panels', 'name', 'checked', '', 'imgData', '开始处理面板 ', ' 的图片数据', ',', 'data:(.*?);', '/', 'jpeg', 'jpg', '.', 'wb', '成功保存图片到 ', '图片保存失败: ', 'sensor', 'fontFamily', 'picData', ':', ';', '_', 'pic', 'itemName', '未命名子项', 'mode', 'direction', 'type', 'label_name2', 'label', 'value', 'x', 'y', 'width', 'height', 'fontColor', '#ffffff', 'fontSize', 'default_font', 'fontWeight', 'normal', 'unit', 'integerDigits', 'decimalDigits', 'textAlign', 'left', 'minAngle', 'maxAngle', 'minValue', 'maxValue', 'xz_x', 'xz_y', 'url', 'data', 'interval', '删除废弃图片: ', '.tmp', '无效的JSON格式', '数值类型错误: ', '服务器错误: ']
+     const-numbers: [403, 6, True, 0, 1, 14, -1, 360, 100, 60, 400, 500]
+     nested-defs: ['<genexpr>', '<genexpr>', 'collect_images', '<genexpr>']
+
+---- <module>.save_custom_panels.<genexpr>  (file='AOOSTAR-X.py' line=1242) args=['.0'] flags=ASYNC varnames=['.0', 'key']
+
+---- <module>.save_custom_panels.<genexpr>  (file='AOOSTAR-X.py' line=1286) args=['.0'] flags=ASYNC varnames=['.0', 'key']
+
+---- <module>.save_custom_panels.collect_images  (file='AOOSTAR-X.py' line=1361) args=['panels'] flags=- varnames=['panels', 'images', 'p', 'c']
+     const-strings: ['img', 'sensor', 'pic']
+
+---- <module>.save_custom_panels.<genexpr>  (file='AOOSTAR-X.py' line=1392) args=['.0'] flags=ASYNC varnames=['.0', 'p']
+     const-strings: ['sensor']
+
+---- <module>.serve_image  (file='AOOSTAR-X.py' line=1403) args=['filename'] flags=- varnames=['filename']
+
+---- <module>.get_available_fonts  (file='AOOSTAR-X.py' line=1411) args=[] flags=- varnames=['font_dir', 'fonts', 'filename', 'font_name']
+     const-strings: ['fonts']
+     const-numbers: [0]
+
+---- <module>.serve_font  (file='AOOSTAR-X.py' line=1424) args=['filename'] flags=- varnames=['filename', 'fonts_dir']
+     const-strings: ['fonts']
+
+---- <module>.custom_panel  (file='AOOSTAR-X.py' line=1429) args=[] flags=- varnames=['config_data', 'language_index', 'language_options', 'current_lang', 'panels', 'translations', 'system_options', 'now', 'year', 'month', 'day', 'hour', 'minute', 'second', 'e', 'headers', 'response', 'entities', 'entity', 'available_fonts']
+     const-strings: ['logged_in', '/', 'setup', 'language', '{:02d}', 'year', 'DATE_year', '', 'month', 'DATE_month', 'day', 'DATE_day', 'hour', 'DATE_hour', 'minute', 'DATE_minute', 'second', 'DATE_second', 'm月d日  h:m', 'DATE_m_d_h_m_1', '月', '日  ', ':', 'm/d  h:m', 'DATE_m_d_h_m_2', '  ', 'm月d日', 'DATE_m_d_1', '日', 'm-d', 'DATE_m_d_2', '-', 'y年m月d日', 'DATE_y_m_d_1', '年', 'y-m-d', 'DATE_y_m_d_2', 'y/m/d', 'DATE_y_m_d_3', 'y m d', 'DATE_y_m_d_4', ' ', 'h:m:s', 'DATE_h_m_s_1', 'h时m分s秒', 'DATE_h_m_s_2', '时', '分', '秒', 'h m s', 'DATE_h_m_s_3', 'h时m分', 'DATE_h_m_1', 'h : m', 'DATE_h_m_2', ' : ', 'h:m', 'DATE_h_m_3', 'SSD1 temp', "storage_ssd[0]['temperature']", '40.1', 'SSD2 temp', "storage_ssd[1]['temperature']", '40.2', 'SSD3 temp', "storage_ssd[2]['temperature']", '40.3', 'SSD4 temp', "storage_ssd[3]['temperature']", '40.4', 'SSD5 temp', "storage_ssd[4]['temperature']", '40.5', 'SSD1 used', "storage_ssd[0]['used']", '50.1', 'SSD2 used', "storage_ssd[1]['used']", '50.2', 'SSD3 used', "storage_ssd[2]['used']", '50.3', 'SSD4 used', "storage_ssd[3]['used']", '50.4', 'SSD5 used', "storage_ssd[4]['used']", '50.5', 'HDD1 temp', "storage_hdd[0]['temperature']", 'HDD2 temp', "storage_hdd[1]['temperature']", 'HDD3 temp', "storage_hdd[2]['temperature']", 'HDD4 temp', "storage_hdd[3]['temperature']", 'HDD5 temp', "storage_hdd[4]['temperature']", 'HDD6 temp', "storage_hdd[5]['temperature']", '40.6', 'HDD1 used', "storage_hdd[0]['used']", 'HDD2 used', "storage_hdd[1]['used']", 'HDD3 used', "storage_hdd[2]['used']", 'HDD4 used', "storage_hdd[3]['used']", 'HDD5 used', "storage_hdd[4]['used']", 'HDD6 used', "storage_hdd[5]['used']", '50.6', 'GET API', 'get_api', 'NULL', 'nt', 'cpu_percent', 'cpu_temperature', 'cpu_power', 'gpu_core', 'gpu_temperature', 'gpu_power', 'motherboard_temperature', 'net_ip_address', 'posix', '插入信息错误：', '获取系统信息错误：', 'Bearer ', 'application/json', '/api/states', 'entity_id', 'sensor.', 'HA - ', 'attributes', 'friendly_name', 'state', '0', '连接失败：', 'HTTP 错误：', 'HTTP 未知错误：', 'custom_panel.html']
+     const-numbers: [1, 2, 6, 5]
+
+---- <module>.export_panel  (file='AOOSTAR-X.py' line=1594) args=['panel_id'] flags=- varnames=['panel_id', 'IMG_DIR', 'FONTS_DIR', 'panels', 'panel', 'zip_buffer', 'zipf', 'all_images', 'img_file', 'img_path', 'child', 'used_fonts', 'font', 'font_path', 'os_suffix', 'filename', 'encoded_filename', 'e']
+     const-strings: ['img', 'fonts', 'w', 'panel.json', 'sensor', 'img/', 'Image missing: ', 'fontFamily', '.ttf', 'fonts/', 'Font missing: ', 'nt', '_windows', 'posix', '_linux', '_unix', 'name', '.zip', 'utf-8', 'application/zip', 'Content-Disposition', 'attachment; filename="', '"; filename*=UTF-8{encoded_filename}', 'Export Error: ']
+     const-numbers: [0]
+     nested-defs: ['<genexpr>', '<genexpr>']
+
+---- <module>.export_panel.<genexpr>  (file='AOOSTAR-X.py' line=1602) args=['.0'] flags=ASYNC varnames=['.0', 'p']
+     const-strings: ['id']
+
+---- <module>.export_panel.<genexpr>  (file='AOOSTAR-X.py' line=1616) args=['.0'] flags=ASYNC varnames=['.0', 'child']
+     const-strings: ['pic']
+
+---- <module>.handle_import  (file='AOOSTAR-X.py' line=1661) args=[] flags=- varnames=['file', 'tmp_dir', 'zip_path', 'zipf', 'file_info', 'file_path', 'panel_json_path', 'f', 'imported_panel', 'old_id_map', 'img_mapping', 'img_source_dir', 'img_file', 'src_path', 'dest_path', 'base', 'ext', 'new_name', 'child', 'old_child_id', 'new_child_id', 'fonts_source_dir', 'target_font_dir', 'font_file', 'src', 'dest', 'existing_panels', 'tmp_path', 'e']
+     const-strings: ['file', '.zip', 'upload.zip', 'r', '非法文件路径', 'panel.json', 'rb', 'id', 'img', '_', 'sensor', 'pic', 'fonts', '.tmp', 'wb', '导入失败: ']
+     const-numbers: [500]
+
+---- <module>.favicon  (file='AOOSTAR-X.py' line=1766) args=[] flags=- varnames=[]
+     const-strings: ['static', 'images', 'icon.ico', 'image/vnd.microsoft.icon']
+
+---- <module>.run_flask_server  (file='AOOSTAR-X.py' line=1771) args=[] flags=- varnames=['e']
+     const-strings: ['0.0.0.0', 'Flask error::']
+     const-numbers: [False, 5123]
+
+---- <module>.check_network_links  (file='AOOSTAR-X.py' line=1780) args=['stats', 'addrs'] flags=- varnames=['stats', 'addrs', 'iface', 'snic', 'status', 'ip_address', 'addr']
+     const-strings: ['检测所有物理接口的连接状态，并返回已连接接口的 IP 地址', 'NO', '已连接']
+     const-numbers: [False, 2]
+
+---- <module>.parse_hardware_label  (file='AOOSTAR-X.py' line=1808) args=['label'] flags=- varnames=['label', 'key_segments', 'keys', 'seg', 'clean_key', 'e']
+     const-strings: ["\n解析硬件标签路径，返回标准化的键元组\n返回格式示例： ('Cpu', 'AMD Ryzen...', 'Load', 'CPU Core #6')\n", '无效标签格式', '空引号键', '无效键名格式: ', '标签解析错误: ']
+     const-numbers: [1, -1]
+
+---- <module>.get_hardware_value  (file='AOOSTAR-X.py' line=1842) args=['data_dict', 'label'] flags=- varnames=['data_dict', 'label', 'keys', 'current', 'idx', 'key', 'k', 'path_str']
+     const-strings: ['\n新版硬件数据查询入口\n自动处理解析和缓存，返回数值结果（默认0）\n', '路径中断在层级 ', ' (', '): 期望字典类型，实际为 ', ' → ', ' ', "'", '路径不存在: ']
+     const-numbers: [0.0, 1]
+
+---- <module>.parse_query  (file='AOOSTAR-X.py' line=1869) args=['query'] flags=- varnames=['query', 'section', 'rest', 'label']
+     const-strings: ['[', ']', "'", '"']
+     const-numbers: [1]
+
+---- <module>.get_current_value  (file='AOOSTAR-X.py' line=1883) args=['data_dict', 'query'] flags=- varnames=['data_dict', 'query', 'parsed', 'section', 'label', 'item']
+     const-strings: ['\n优化后的带缓存查询函数\n返回类型统一为float，兼容监控数值需求\n']
+     const-numbers: [0.0]
+
+---- <module>.parse_sensor_label  (file='AOOSTAR-X.py' line=1906) args=['label_str'] flags=- varnames=['label_str', 'match']
+     const-strings: ['解析传感器标签，返回 (data_id, display_label) 或 None']
+     const-numbers: [1, 2]
+
+---- <module>.validate_sensor_structure  (file='AOOSTAR-X.py' line=1914) args=['data_id', 'display_label'] flags=- varnames=['data_id', 'display_label', 'sensor_data']
+     const-strings: ['验证传感器数据结构是否有效', 'label']
+
+---- <module>.get_sensor_value  (file='AOOSTAR-X.py' line=1921) args=['label_str', 'data_dict'] flags=- varnames=['label_str', 'data_dict', 'parsed', 'data_id', 'display_label', 'sensor_data']
+     const-strings: ['\n优化后的传感器值获取函数\n返回类型改为float以适应监控数值需求\n', '未找到ID: ', 'label', '标签不匹配: ', ' ≠ ', 'value']
+     const-numbers: [0.0, 0]
+
+---- <module>.get_cached_font  (file='AOOSTAR-X.py' line=1947) args=['font_path', 'font_size'] flags=- varnames=['font_path', 'font_size']
+
+---- <module>.get_cached_image  (file='AOOSTAR-X.py' line=1951) args=['path'] flags=- varnames=['path', 'f', 'img']
+     const-strings: ['rb', 'RGBA', 'A']
+
+---- <module>.get_cached_image2  (file='AOOSTAR-X.py' line=1960) args=['path'] flags=- varnames=['path', 'f', 'img']
+     const-strings: ['带缓存机制的图片加载函数，包含自动缩放功能', 'rb', 'RGBA']
+
+---- <module>.format_temperature_data  (file='AOOSTAR-X.py' line=1973) args=['temp_data'] flags=- varnames=['temp_data', 'options', 'device_key', 'sensors', 'idx', 'sensor', 'label']
+     const-strings: ['将温度数据格式化为指定输出结构']
+     const-numbers: [7]
+
+---- <module>.format_sensors_data  (file='AOOSTAR-X.py' line=2001) args=['temp_data'] flags=- varnames=['temp_data', 'converted_data', 'device_name', 'sensors', 'sensor_name', 'value']
+     const-strings: ['lm-sensors', '__', '']
+     const-numbers: [8]
+
+---- <module>.get_psutil_info  (file='AOOSTAR-X.py' line=2020) args=['cpu_percent', 'io_before', 'io_after', 'mem', 'sensors_temperatures', 'stats', 'addrs', 'all_total', 'all_used'] flags=- varnames=['cpu_percent', 'io_before', 'io_after', 'mem', 'sensors_temperatures', 'stats', 'addrs', 'all_total', 'all_used', 'system_info', 'field', 'cpu_freq', 'part', 'usage', 'sensor_name', 'entries', 'entry', 'iface_name', 'e', 'addr', 'family_name', 'family_str', 'fields', 'suffix', 'value']
+     const-strings: ['获取系统信息并转换为目标格式', 'mem', 'total_usage', 'current_freq', 'cpu', 'gpu_usage', 'gpu', 'disk', '_total', '_used', '_percent', '_free', '', 'All_total', 'All_used', 'All_percent', 'sensors', '_', 'bytes_sent', 'bytes_recv', 'errin', 'packets_recv', 'packets_sent', 'dropin', 'upload', 'download', 'upload-KB', 'download-KB', 'network', '_isup', '_duplex', '_speed', '_mtu', 'name', 'AF_INET', 'ipv4', 'AF_INET6', 'ipv6', 'mac', 'unknown_', 'address', 'netmask', 'broadcast', 'ptp', 'total_processes', 'process']
+     const-numbers: [100]
+
+---- <module>.get_system_info  (file='AOOSTAR-X.py' line=2178) args=[] flags=- varnames=['is_storage', 'storage_ssd', 'storage_hdd', 'storage', 'all_total_capacity', 'all_used_capacity', 'all_free_capacity', 'lib_path', 'data_json', 'tmp_refresh', 'current_config', 'config2_time', 'tmp_hass', 'tmp_get', 'ibb', 'idd', 'existing', 'new_config', 'ha_sensor', 'kaishi', 'kaishi_linux', 'isok_win_ring0x64', 'e', 'sensors', 'lm_sensors_ok', 'gpu_monitor', 'intel_monitor', 'io_before', 'cpu_percent', 'io_after', 'stats', 'addrs', 'network_links', 'random_int', 'current_time', 'temp', 'com_temperature', 'cpu_temperature', 'mem_temperature', 'gpu_temperature', 'com_temperature1', 'result', 'chip', 'chip_name', 'features', 'feature', 'label', 'value', 'sensors_temperatures', 'name', 'entries', 'entry', 'mem', 'gpu_data', 'current_time2', 'sensor_ids', 'fetch_sensor_data', 'executor', 'session', 'sid', 'futures', 'future', 'sensor_id', 'tmp_http_get', 'config', 'new_json_data', 'new_time', 'exe_path', 'clr', 'Computer', 'SensorType', 'ControlMode', 'HardwareType', 'IVisitor', 'MAX_RETRIES', 'RETRY_DELAY', 'initialized', 'attempt', 'simple_update_visitor', 'memory_detected', 'libre_hardware', 'hardware', 'hw_type', 'category', 'gpu_hardware_tmp', 'gpu_temperature_tmp1', 'gpu_temperature_tmp2', 'cpu_hardware_tmp', 'cpu_power_tmp', 'hw_name', 'subhardware', 'sensor', 'sensor_type', 'sensor_name', 'sensor_value', 'identifier', 'temperature', 'hw_entry', 'key', 'temp_data', 'key2', 'temp_data2', 'used_space', 'tmp_network', 'net_download_speed', 'net_upload_speed']
+     const-strings: ['{:s} 此家庭不支持\n', '{:s} 此SMU不支持\n', '{:s} 被SMU拒绝\n', 'setup', 'ha_url', '', 'ha_token', 'refresh', 'checked', 'sensor', 'type', 'label', 'url', 'data', 'interval', 'posix', ':', 'LD_LIBRARY_PATH', 'libryzenadj.so', 'RyzenAdj无法初始化', '加载WinRing0x64错误: ', './intel', 'intel_gpu_top', 'IP地址', 'NO', 'total size', 'total used', 'temp1', 'sensors_temperatures', '平台不受支持', '无法读取任何温度', 'Composite', 'acpitz', 'Tctl', 'coretemp', 'Package id 0', 'spd5118', 'edge', 'Core 0', 'render_3d', '.2f', 'OperationMode错误: ', 'Bearer ', 'application/json', 'Content-Type', 'json_data', 'start_time', '系统信息采集异常: ', 'nt', 'windows', 'PawnIO_setup.exe', '已安装PawnIO', '未安装PawnIO,准备安装', '-install', 'PawnIO安装文件未找到', 'LibreHardwareMonitorLib.dll', 'LibreHardwareMonitorLib初始化失败  ', '  ', '尝试初始化硬件监控 (尝试 ', '/', ')', '警告：未检测到内存条温度', '硬件监控初始化成功!', '硬件监控初始化失败 (尝试 ', '): ', '错误：经过 ', ' 次尝试后未能初始化硬件监控', 'GpuIntel', 'Cpu', 'Core Average', 'CPU Package', 'GpuAmd', 'GPU VR SoC', 'Core (Tctl/Tdie)', 'Package', 'Data', 'Total Space', 'Free Space', 'nvme', 'pcie', 'ssd', 'Type', 'Temperature', 'temperature', 'Load', 'Used Space', 'hdd', 'Storage', 'All', 'Hardware数据获取错误: ', 'Network', '接口', 'Motherboard', 'Temperature #1', 'Memory', 'Average Temperature', '退出获取数据循环']
+     const-numbers: [True, 0, 1, False, 5, 6, 8, 0.5, 3, 100]
+     nested-defs: ['<genexpr>', 'adjust', 'enable', 'kaishi', 'kaishi_linux', 'fetch_sensor_data', 'fetch_sensor_data', 'simple_update_visitor', 'fetch_sensor_data', 'fetch_sensor_data']
+
+---- <module>.get_system_info.<genexpr>  (file='AOOSTAR-X.py' line=2242) args=['.0'] flags=ASYNC varnames=['.0', 'c']
+     const-strings: ['url', 'data']
+
+---- <module>.get_system_info.adjust  (file='AOOSTAR-X.py' line=2261) args=['field', 'value'] flags=- varnames=['field', 'value', 'function_name', 'adjust_func', 'res', 'error']
+     const-strings: ['set_', '{:s} 操作未成功，原因是 {:d}\n']
+
+---- <module>.get_system_info.enable  (file='AOOSTAR-X.py' line=2270) args=['field'] flags=- varnames=['field', 'function_name', 'adjust_func', 'res', 'error']
+     const-strings: ['set_', '{:s} 操作未成功，原因是 {:d}\n']
+
+---- <module>.get_system_info.kaishi  (file='AOOSTAR-X.py' line=2279) args=['OperationMode', 'Type'] flags=- varnames=['OperationMode', 'Type', 'limit']
+     const-strings: ['检测功率', '旧的配置是 {:d}', ',重新应用配置 54', 'stapm_limit', 'fast_limit', 'slow_limit', 'max_performance', ',重新应用配置 65', ',重新应用配置 70', ',重新应用配置 45', 'power_saving', ',重新应用配置 30W', ',重新应用配置 20W', ',重新应用配置 10W']
+     const-numbers: [0, 1, 54, 45000, 54000, 2, 65, 65000, 70, 70000, 45, 3, 30, 30000, 4, 20, 20000, 5, 10, 10000]
+
+---- <module>.get_system_info.kaishi_linux  (file='AOOSTAR-X.py' line=2391) args=['OperationMode', 'Type'] flags=- varnames=['OperationMode', 'Type']
+     const-strings: ['检测功率', '重新应用配置 54', 'stapm_limit', 'fast_limit', 'slow_limit', 'max_performance', '重新应用配置 65', '重新应用配置 70', '重新应用配置 45', 'power_saving', '重新应用配置 30W', '重新应用配置 20W', '重新应用配置 10W']
+     const-numbers: [0, 1, 45000, 54000, 2, 65000, 70000, 3, 30000, 4, 20000, 5, 10000]
+
+---- <module>.get_system_info.fetch_sensor_data  (file='AOOSTAR-X.py' line=2717) args=['sensor_id'] flags=- varnames=['sensor_id', 'url', 'response', 'e']
+     const-strings: ['/', '/api/states/', 'state', 'HA HTTP Error ', 'HA Error: ']
+
+---- <module>.get_system_info.fetch_sensor_data  (file='AOOSTAR-X.py' line=2753) args=['config'] flags=- varnames=['config', 'url', 'data_key', 'current_time', 'response', 'json_data', 'e']
+     const-strings: ['url', 'data', 'start_time', 'interval', '返回为空: ', 'json_data', 'GET HTTP Error ', 'GET Error: ']
+
+---- <module>.get_system_info.simple_update_visitor  (file='AOOSTAR-X.py' line=2892) args=[] flags=- varnames=['hardware', 'sub_hardware']
+
+---- <module>.get_system_info.fetch_sensor_data  (file='AOOSTAR-X.py' line=3266) args=['sensor_id'] flags=- varnames=['sensor_id', 'url', 'response', 'e']
+     const-strings: ['/', '/api/states/', 'state', 'HA HTTP Error ', 'HA Error: ']
+
+---- <module>.get_system_info.fetch_sensor_data  (file='AOOSTAR-X.py' line=3302) args=['config'] flags=- varnames=['config', 'url', 'data_key', 'current_time', 'response', 'json_data', 'e']
+     const-strings: ['url', 'data', 'start_time', 'interval', '返回为空: ', 'json_data', 'GET HTTP Error ', 'GET Error: ']
+
+---- <module>.parse_aida64_data2  (file='AOOSTAR-X.py' line=3349) args=[] flags=- varnames=['m', 'raw_data', 'e', 'wrapped_xml', 'result', 'root', 'elem', 'sensor_id', 'label', 'value']
+     const-strings: ["\n将AIDA64 XML格式的传感器数据转换为结构化字典\n返回格式：{id: {'label': str, 'value': str}, ...}\n", 'AIDA64_SensorValues', 'utf-8', 'ignore', '\x00', 'AIDA64 读取失败: ', '<root>', '</root>', 'id', '', 'label', 'value', 'XML解析错误: ', '未知错误: ']
+     const-numbers: [-1, 10240]
+
+---- <module>.get_real_path  (file='AOOSTAR-X.py' line=3398) args=['filename'] flags=- varnames=['filename', 'base_dir', 'target_path']
+     const-strings: ['获取文件真实路径（兼容开发环境和PyInstaller打包环境）', 'frozen', '文件 ', ' 未找到！请确认它和主程序在同一目录']
+     const-numbers: [False]
+
+---- <module>.add_to_startup  (file='AOOSTAR-X.py' line=3413) args=[] flags=- varnames=['exe_path', 'reg', 'key_path', 'reg_key', 'e']
+     const-strings: ['AOOSTAR-X.exe', 'Software\\Microsoft\\Windows\\CurrentVersion\\Run', 'AOOSTAR-X', '"', '启动项添加成功！', '错误: ']
+     const-numbers: [0]
+
+---- <module>.get_amd_gpu_usage  (file='AOOSTAR-X.py' line=3429) args=[] flags=- varnames=['gpu_paths', 'f', 'usage', 'e']
+     const-strings: ['/sys/class/drm/card*/device/gpu_busy_percent', 'r']
+     const-numbers: [0]
+
+---- <module>.get_nested_value  (file='AOOSTAR-X.py' line=3447) args=['data', 'path_keys'] flags=- varnames=['data', 'path_keys', 'current', 'key']
+     const-strings: ['严格按大小写获取嵌套值']
+
+---- <module>.prevent_multiple_instances  (file='AOOSTAR-X.py' line=3459) args=['USER'] flags=- varnames=['USER', 'LOCK_FILE', 'f', 'pid']
+     const-strings: ['/tmp/my_program_', '.pid', 'r', '程序已经在运行，PID: ', 'w']
+     const-numbers: [0, 1]
+
+---- <module>.get_cpu_temperature  (file='AOOSTAR-X.py' line=3482) args=['cpu_data', 'data2'] flags=- varnames=['cpu_data', 'data2', 'cpu_name', 'cpu_info', 'temperature_data']
+     const-strings: ['Temperature']
+     const-numbers: [0]
+
+---- <module>.get_cpu_power  (file='AOOSTAR-X.py' line=3494) args=['cpu_data', 'data2'] flags=- varnames=['cpu_data', 'data2', 'cpu_name', 'cpu_info', 'temperature_data']
+     const-strings: ['Power']
+     const-numbers: [0]
+
+---- <module>.get_gpu_power  (file='AOOSTAR-X.py' line=3506) args=['gpu_data'] flags=- varnames=['gpu_data', 'gpu_name', 'gpu_info', 'temperature_data']
+     const-strings: ['Power', 'GPU Core']
+     const-numbers: [0]
+
+---- <module>.get_motherboard_temperature  (file='AOOSTAR-X.py' line=3518) args=['m_data', 'data2'] flags=- varnames=['m_data', 'data2', 'name', 'info', 'temperature_data']
+     const-strings: ['Temperature']
+     const-numbers: [0]
+
+---- <module>.get_memory_temperature  (file='AOOSTAR-X.py' line=3530) args=['m_data', 'keyword'] flags=- varnames=['m_data', 'keyword', '_', 'info', 'temperature_data', 'match_key']
+     const-strings: ['Temperature']
+     const-numbers: [0]
+     nested-defs: ['<genexpr>']
+
+---- <module>.get_memory_temperature.<genexpr>  (file='AOOSTAR-X.py' line=3543) args=['.0'] flags=ASYNC varnames=['.0', 'k']
+
+---- <module>.get_memory_temperature2  (file='AOOSTAR-X.py' line=3552) args=['m_data', 'keyword'] flags=- varnames=['m_data', 'keyword', 'e']
+     const-strings: ['Generic Memory', 'Temperature']
+     const-numbers: [0]
+
+---- <module>.format_value  (file='AOOSTAR-X.py' line=3559) args=['value', 'integer_digits', 'decimal_digits', 'unit'] flags=- varnames=['value', 'integer_digits', 'decimal_digits', 'unit', 'num', 'integer_part', 'decimal_part', 'integer_filled', 'decimal_filled', 'formatted']
+     const-strings: ['数值格式化函数（支持整数位溢出保护）', '', '9', '0', '.']
+     const-numbers: [-1, 0, 1, 2]
+
+---- <module>.get_gpu_temperature  (file='AOOSTAR-X.py' line=3590) args=['gpu_data', 'data2'] flags=- varnames=['gpu_data', 'data2', 'gpu_name', 'gpu_info', 'temperature_data']
+     const-strings: ['Temperature']
+     const-numbers: [0]
+
+---- <module>.get_gpu_core  (file='AOOSTAR-X.py' line=3602) args=['gpu_data'] flags=- varnames=['gpu_data', 'gpu_name', 'gpu_info', 'temperature_data']
+     const-strings: ['Load', 'GPU Core']
+     const-numbers: [0]
+
+---- <module>.get_memory_usage  (file='AOOSTAR-X.py' line=3628) args=['memory_data'] flags=- varnames=['memory_data', 'total_memory', 'load_data', 'memory_usage', 'e']
+     const-strings: ['Total Memory', 'Load', 'Memory', '获取内存使用率时出错: ']
+     const-numbers: [0.0]
+
+---- <module>.get_net_download_speed  (file='AOOSTAR-X.py' line=3640) args=['net_data'] flags=- varnames=['net_data', 'net_name', 'net_info']
+     const-strings: ['Download Speed']
+     const-numbers: [0]
+
+---- <module>.get_net_upload_speed  (file='AOOSTAR-X.py' line=3649) args=['net_data'] flags=- varnames=['net_data', 'net_name', 'net_info']
+     const-strings: ['Upload Speed']
+     const-numbers: [0]
+
+---- <module>.parse_storage_label  (file='AOOSTAR-X.py' line=3664) args=['label'] flags=- varnames=['label', 'match', 'storage_type', 'index', 'subpath_str', 'subpath']
+     const-strings: ['解析存储设备标签，返回 (storage_type, index, subpath)']
+     const-numbers: [1, 2, 3]
+
+---- <module>.parse_subpath2  (file='AOOSTAR-X.py' line=3679) args=['subpath_str'] flags=- varnames=['subpath_str']
+     const-strings: ['解析子路径字符串为列表']
+
+---- <module>.load_config  (file='AOOSTAR-X.py' line=3688) args=[] flags=- varnames=['mtime', 'f']
+     const-strings: ['rb']
+
+---- <module>.load_config2  (file='AOOSTAR-X.py' line=3702) args=[] flags=- varnames=['mtime', 'f', 'cached_config_tmp', 'panel', 'sensors', 'child', 'name', 'label', 'label_parts', 'label_str', 'e']
+     const-strings: ['rb', 'checked', 'sensor', 'label_name2', '', 'label', '__', "['", "']['", "']", 'custom_panels错误: ']
+     const-numbers: [False, 0]
+
+---- <module>.get_cached_ttfont  (file='AOOSTAR-X.py' line=3740) args=['font_path'] flags=- varnames=['font_path']
+     const-strings: ['缓存TTFont实例']
+
+---- <module>.get_font_metrics  (file='AOOSTAR-X.py' line=3745) args=['font_path'] flags=- varnames=['font_path', 'font', 'metrics', 'glyph_set', 'char_code', 'glyph_name']
+     const-strings: ['获取预处理的字体度量数据', 'head', 'hhea', 'cmap', 'glyph_widths']
+
+---- <module>.get_text_dimensions_cached  (file='AOOSTAR-X.py' line=3763) args=['font_path', 'text', 'font_size'] flags=- varnames=['font_path', 'text', 'font_size', 'scale', 'total_width', 'text_height', 'e']
+     const-strings: ['带缓存的计算核心', 'units_per_em', 'ascender', 'descender', '字体测量错误: ']
+     nested-defs: ['<genexpr>']
+
+---- <module>.get_text_dimensions_cached.<genexpr>  (file='AOOSTAR-X.py' line=3769) args=['.0'] flags=ASYNC varnames=['.0', 'char']
+     const-strings: ['glyph_widths']
+     const-numbers: [0]
+
+---- <module>.get_text_dimensions  (file='AOOSTAR-X.py' line=3776) args=['font_path', 'text', 'font_size'] flags=- varnames=['font_path', 'text', 'font_size']
+
+---- <module>.get_font_path  (file='AOOSTAR-X.py' line=3780) args=['font_dir', 'font_family'] flags=- varnames=['font_dir', 'font_family', 'font_path', 'f', 'available']
+     const-strings: ['缓存字体路径查找结果', '.ttf', '*.ttf', '字体缺失: ', '，可用字体: ', ', ']
+
+---- <module>.clear_caches  (file='AOOSTAR-X.py' line=3792) args=[] flags=- varnames=[]
+
+---- <module>.css_to_actual  (file='AOOSTAR-X.py' line=3800) args=['value', 'dpi'] flags=- varnames=['value', 'dpi']
+     const-strings: ['CSS像素到实际像素转换（处理高DPI设备）']
+     const-numbers: [72]
+
+---- <module>.parse_aida64_data  (file='AOOSTAR-X.py' line=3811) args=[] flags=- varnames=['m', 'raw_data', 'e']
+     const-strings: ['读取并解析AIDA64共享内存数据到指定格式', 'AIDA64_SensorValues', 'utf-8', 'ignore', '\x00', '读取失败: ']
+     const-numbers: [-1, 10240]
+
+---- <module>.format_output  (file='AOOSTAR-X.py' line=3822) args=['xml_fragment'] flags=- varnames=['xml_fragment', 'formatted_data', 'wrapped_xml', 'root', 'elem', 'sensor_id', 'label', 'value', 'entry']
+     const-strings: ['将XML片段转换为指定格式', '<root>', '</root>', 'id', '', 'label', 'value', 'AIDA64', 'XML解析错误，数据格式异常']
+     const-numbers: [4]
+
+---- <module>.main  (file='AOOSTAR-X.py' line=3863) args=[] flags=- varnames=['getpass', 'Optional', 'Dict', 'Any', 'gpu_monitor', 'prevent_multiple_instances2', 'source_file', 'source_dir', 'target_dir', 'uid', 'gid', 'e', 'signal', 'handle_sigterm', 'pid', 'setup_tray_icon', 'check_single_instance', 'webbrowser', 'url', 'log_dir', 'handler', 'formatter', 'tray_thread', 'power_event_listener', 'power_thread', 'thread_process', 'system_info_thread', 'vid', 'ser', 'off_display', 'image_kong', 'i', 'index_bytes_list', 'config2_time_tmp', 'port', 'data_json', 'OffDisplay', 'data', 'decoded_data', 'CustomPanel', 'SwitchTime', 'tmp_refresh', 'newMianban', 'index_tmp', 'current_config', 'config2_time', 'tmp_hass', 'tmp_get', 'ibb', 'idd', 'config_url', 'config_data', 'key', 'existing', 'new_config', 'iaa', 'start_time', 'aa', 'image_path', 'image_tmp', 'draw', 'shuaxin', 'start_time3', 'time_diff', 'image', 'year', 'month', 'day', 'hour', 'minute', 'second', 'composite_layers', 'element_layer', 'biaoji', 'value', 'label', 'storage_type', 'index', 'subpath', 'device_list', 'device', 'get_nested_value', 'related_config', 'current_data', 'font_size', 'item_width', 'item_height', 'pos_x', 'pos_y', 'formatted_value', 'font_dir', 'font_path', 'f', 'available_fonts', 'text_width', 'text_height', 'text_x', 'text_y', 'font', 'min_angle', 'max_angle', 'min_value', 'max_value', 'current_value', 'direction', 'target_image', 'processed_alpha', 'progress', 'start', 'end', 'img_w', 'img_h', 'sector_layer', 'mask', 'mask_draw', 'temp_layer', 'min_val', 'max_val', 'progress_layer', 'processed_img', 'current', 'crop_w', 'bbox', 'crop_h', 'combined_alpha', 'pos', 'pointer_layer', 'x_center', 'y_center', 'xz_x', 'xz_y', 'pic', 'angle', 'angle_rad', 'offset_x', 'offset_y', 'rotation_angle', 'rotated_pic', 'final_x', 'final_y', 'dirty_rects', 'layer', 'cropped', 'main_key', 'sub_key', 'offset', 'current_blocks', 'use_cache', 'idx', 'data_block', 'index_bytes', 'packet', 'atexit', 'cleanup', 'time_diff3', 'tmp_time']
+     const-strings: ['posix', '当前是linux系统', '程序开始运行...', 'Monitor3_linux.json', 'fonts', '源目录: ', '目标目录: ', 'chown', '-R', ':', '文件夹已成功复制到当前目录：', '，已修改所有权为 UID=', ', GID=', '权限不足，无法复制文件夹', '源文件夹 ', ' 未找到', '复制失败: ', '目标文件夹已存在：', '程序启动，PID: ', '等待 SIGTERM 信号（可执行：kill -TERM {pid} 测试）...', 'nt', '当前是windows系统', '程序已在运行，禁止重复启动！', 'http://127.0.0.1:5123', 'runas', ' ', 'logs', 'app.log', 'midnight', 'utf-8', '%(asctime)s - %(levelname)s - %(message)s', 'Monitor3_win.json', 'PowerEventHandler', '文件已成功复制到当前目录：', '权限不足，无法复制文件', '源文件 ', '目标文件已存在：', 'thread_process', 'RGBA', 'little', '找到端口: ', 'setup', 'offDisplay', 'AA55AA550B000000', '发送开机失败', 'AA55AA550A000000', '发送关机失败', 'A', '成功连接:', '连接失败:', '无法打开串口: ', '找不到设备', 'type', 'operationMode', 'customPanel', 'switchTime', 'diskUpdate', 'refresh', '自定义面板:', 'mianban', 'diy', 'custom_panels.json配置文件错误: ', 'checked', 'sensor', 'label', 'url', 'data', 'interval', 'json配置文件错误: ', 'img', './sys_img', './img', '打开图片时发生错误: ', '创建黑色背景失败: ', 'draw', '发送关闭失败', '数据变化-1：', '发送打开失败', '数据变化-2：', '{:02d}', '', 'DATE_year', 'DATE_month', 'DATE_day', 'DATE_hour', 'DATE_minute', 'DATE_second', 'DATE_m_d_h_m_1', '月', '日  ', 'DATE_m_d_h_m_2', '/', '  ', 'DATE_m_d_1', '日', 'DATE_m_d_2', '-', 'DATE_y_m_d_1', '年', 'DATE_y_m_d_2', 'DATE_y_m_d_3', 'DATE_y_m_d_4', 'DATE_h_m_s_1', 'DATE_h_m_s_2', '时', '分', '秒', 'DATE_h_m_s_3', 'DATE_h_m_1', 'DATE_h_m_2', ' : ', 'DATE_h_m_3', 'cpu_percent', 'cpu_temperature', 'cpu_power', 'motherboard_temperature', 'gpu_temperature', 'net_ip_address', 'gpu_core', 'gpu_power', 'memory_usage', 'memory_Temperature', 'net_download_speed', 'net_upload_speed', 'type2标签解析失败: ', 'type2错误: ', 'json_data', 'mode', 'fontSize', 'width', 'height', 'x', 'y', 'integerDigits', 'decimalDigits', 'unit', 'fontFamily', '.ttf', '字体文件 ', ' 不存在！\n可用字体列表: ', ', ', '\n当前字体目录: ', 'textAlign', 'left', 'right', '字体加载失败: ', 'fontWeight', 'bold', 'fontColor', '文字绘制失败失败: ', 'minAngle', 'maxAngle', 'minValue', 'maxValue', 'direction', '方向参数必须为1（顺时针）或2（逆时针）', 'pic', '图片加载失败: ', ' 错误信息: ', 'pic图片为空', 'L', '扇形绘制失败失败: ', 'id', '方向参数必须为1（左→右）、2（右→左）、3（上→下）、4（下→上）', '进度绘制失败失败: ', 'xz_x', 'xz_y', '缺少必要参数: ', 'direction参数必须为1（顺时针）或2（逆时针）', '\n错误: ', '指针绘制失败失败: ', '当前类型是其他', '配置错误：传感器缺少必要键 ', '__', '不支持的系统', '未知错误：', '未知错误', '无法发送起始头', '进入休眠/睡眠状态', '数据块 ', ' 发送失败', '无法发送结束尾', '发送过程出错: ', '11111111', '正在关闭服务器...', '停止GPU监控时出现异常：', '当前为其它面板，跳过', '发生错误：', '发生未捕获的异常', '主线程错误']
+     const-numbers: [0, True, 1, 7, 1046, 37025, False, 15360, 47, 4, 1500000, 8, 2, 5, 6, 3, -1, -4, 1.0, 90, 360, 255, 0.0, 100]
+     nested-defs: ['prevent_multiple_instances2', 'handle_sigterm', 'create_image', 'on_quit', 'open_url', 'setup_tray_icon', 'check_single_instance', 'PowerEventHandler', 'power_event_listener', 'parse_nested_key', 'get_nested_value', '<genexpr>', 'parse_nested_key', 'get_nested_value', '<genexpr>', 'cleanup']
+
+---- <module>.main.prevent_multiple_instances2  (file='AOOSTAR-X.py' line=3881) args=['user'] flags=- varnames=['user', 'LOCK_FILE', 'fd', 'e']
+     const-strings: ['/tmp/my_program_', '.lock', '程序已在运行中，禁止重复启动！', '权限不足：无法访问锁文件 → ', '未知错误：']
+     const-numbers: [384, 1, 0]
+
+---- <module>.main.handle_sigterm  (file='AOOSTAR-X.py' line=3941) args=['signum', 'frame'] flags=- varnames=['signum', 'frame']
+     const-strings: ['\nSIGTERM 信号处理函数\n:param signum: 信号编号（SIGTERM 是 15）\n:param frame: 信号触发时的栈帧（一般不用）\n', '\n接收到信号: signum=', ' (SIGTERM)，开始优雅退出...']
+     const-numbers: [False]
+
+---- <module>.main.create_image  (file='AOOSTAR-X.py' line=3996) args=['icon_path', 'size'] flags=- varnames=['icon_path', 'size', 'image', 'e']
+     const-strings: ['图标文件 ', ' 未找到，使用默认图标', 'RGB', 'red', '加载图标失败: ']
+
+---- <module>.main.on_quit  (file='AOOSTAR-X.py' line=4008) args=['icon'] flags=- varnames=['icon']
+     const-strings: ['托盘图标已退出']
+     const-numbers: [False]
+
+---- <module>.main.open_url  (file='AOOSTAR-X.py' line=4014) args=['icon'] flags=- varnames=['icon', 'webbrowser', 'url']
+     const-strings: ['打开后台！', 'http://127.0.0.1:5123']
+     const-numbers: [0]
+
+---- <module>.main.setup_tray_icon  (file='AOOSTAR-X.py' line=4021) args=[] flags=- varnames=['menu', 'icon']
+     const-strings: ['打开后台', '退出', 'my_tray_icon', 'AOOSTAR-X']
+
+---- <module>.main.check_single_instance  (file='AOOSTAR-X.py' line=4041) args=['mutex_name'] flags=- varnames=['mutex_name', 'mutex', 'last_error']
+     const-numbers: [False, 183, True]
+
+---- <module>.main.PowerEventHandler  (file='AOOSTAR-X.py' line=4104) args=[] flags=- varnames=[]
+     const-strings: ['main.<locals>.PowerEventHandler']
+     const-numbers: [4104]
+     nested-defs: ['__init__', 'create_window', 'wnd_proc', 'start']
+
+---- <module>.main.PowerEventHandler.__init__  (file='AOOSTAR-X.py' line=4105) args=['self'] flags=- varnames=['self']
+
+---- <module>.main.PowerEventHandler.create_window  (file='AOOSTAR-X.py' line=4109) args=['self'] flags=- varnames=['self', 'wc', 'class_atom']
+     const-strings: ['PowerEventMonitor']
+     const-numbers: [0]
+
+---- <module>.main.PowerEventHandler.wnd_proc  (file='AOOSTAR-X.py' line=4130) args=['self', 'hwnd', 'msg', 'wparam', 'lparam'] flags=- varnames=['self', 'hwnd', 'msg', 'wparam', 'lparam']
+     const-strings: ['收到电源事件: wparam=', ', lparam=', '系统即将进入休眠或睡眠...', '疑似系统即将进入休眠或睡眠...', '系统已从休眠/睡眠中恢复']
+     const-numbers: [True, 3, False, 0]
+
+---- <module>.main.PowerEventHandler.start  (file='AOOSTAR-X.py' line=4157) args=['self'] flags=- varnames=['self']
+
+---- <module>.main.power_event_listener  (file='AOOSTAR-X.py' line=4162) args=[] flags=- varnames=['handler', 'e']
+     const-strings: ['开始监听系统电源事件...', '电源事件监听异常: ']
+
+---- <module>.main.parse_nested_key  (file='AOOSTAR-X.py' line=4605) args=['key_path'] flags=- varnames=['key_path', 'parts', 'part']
+     const-strings: ['解析嵌套键路径（支持负数索引）', '[\\]\\\'\\"]', '', '[\\.\\[]']
+
+---- <module>.main.get_nested_value  (file='AOOSTAR-X.py' line=4611) args=['data', 'key_path', 'config', 'shuaxin'] flags=- varnames=['data', 'key_path', 'config', 'shuaxin', 'keys', 'current', 'key', 'key_int', 'current_index']
+     const-strings: ['递归获取嵌套键值（支持 -1/-2/-3 特殊索引）', 'cycle_indices']
+     const-numbers: [-1, 0, -2, 1, -3]
+
+---- <module>.main.<genexpr>  (file='AOOSTAR-X.py' line=4665) args=['.0'] flags=ASYNC varnames=['.0', 'cfg']
+     const-strings: ['url', 'data']
+
+---- <module>.main.parse_nested_key  (file='AOOSTAR-X.py' line=5137) args=['key_path'] flags=- varnames=['key_path', 'parts', 'part']
+     const-strings: ['解析嵌套键路径（支持负数索引）', '[\\]\\\'\\"]', '', '[\\.\\[]']
+
+---- <module>.main.get_nested_value  (file='AOOSTAR-X.py' line=5143) args=['data', 'key_path', 'config', 'shuaxin'] flags=- varnames=['data', 'key_path', 'config', 'shuaxin', 'keys', 'current', 'key', 'key_int', 'current_index']
+     const-strings: ['递归获取嵌套键值（支持 -1/-2/-3 特殊索引）', 'cycle_indices']
+     const-numbers: [-1, 0, -2, 1, -3]
+
+---- <module>.main.<genexpr>  (file='AOOSTAR-X.py' line=5204) args=['.0'] flags=ASYNC varnames=['.0', 'cfg']
+     const-strings: ['url', 'data']
+
+---- <module>.main.cleanup  (file='AOOSTAR-X.py' line=5721) args=[] flags=- varnames=[]
+
+---- <module>.check_pawnio_installed  (file='AOOSTAR-X.py' line=5737) args=[] flags=- varnames=['winreg', 'key', 'e']
+     const-strings: ['检查PawnIO是否安装（通过注册表和驱动文件）', 'SYSTEM\\CurrentControlSet\\Services\\PawnIO', '检查PawnIO安装状态时出错: ']
+     const-numbers: [0, True, False]
+
+---- <module>.cpuinfo  (file='AOOSTAR-X.py' line=5754) args=[] flags=- varnames=['f', 'line', 'cpu_model']
+     const-strings: ['/proc/cpuinfo', 'r', 'utf-8', 'model name', ':', '12th Gen Intel(R) Core(TM) i5-1235U']
+     const-numbers: [1, True, False]

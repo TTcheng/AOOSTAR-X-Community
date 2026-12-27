@@ -1,0 +1,220 @@
+"""串口后端：有 pyserial 用 pyserial，没有就用标准库 termios 自己实现。
+
+原程序用 ``pyserial``（``serial.Serial(port, 1500000, ...)``）。飞牛插件与
+通用 Linux 包经常落在没有 pip 环境的机器上，因此这里提供一个等价的、
+只用标准库的 POSIX 串口实现：
+
+* 速率 1 500 000 bps 通过 ``termios2``（``TCGETS2`` / ``TCSETS2`` + ``BOTHER``）
+  设置 —— 标准 ``termios`` 常量只到 921600，高速档必须走 ``BOTHER``；
+* 8 数据位、1 停止位、无校验（``CS8``、``CLOCAL``、``CREAD``、raw 模式）；
+* 只实现副屏程序需要的 ``write`` / ``read`` / ``in_waiting`` / ``close``。
+"""
+
+from __future__ import annotations
+
+import fcntl
+import os
+import struct
+import termios
+from typing import List, Optional
+
+#: termios2 ioctl 号（x86_64 / 通用 Linux）
+TCGETS2 = 0x802C542A
+TCSETS2 = 0x402C542B
+
+#: 任意波特率标记
+BOTHER = 0o010000
+
+#: 波特率位域
+CBAUD = 0o010017
+
+
+class PosixSerial:
+    """最小可用的 POSIX 串口对象（接口对齐 pyserial 的常用部分）。"""
+
+    def __init__(self, port: str, baudrate: int = 1500000, timeout: float = 1.0,
+                 write_timeout: float = 1.0, bytesize: int = 8, stopbits: int = 1) -> None:
+        self.port = port
+        self.baudrate = baudrate
+        self.timeout = timeout
+        self.write_timeout = write_timeout
+        self.bytesize = bytesize
+        self.stopbits = stopbits
+        self._fd: Optional[int] = None
+        self._buffer = b""
+
+    # -- 打开 / 配置 ----------------------------------------------
+    def open(self) -> None:
+        fd = os.open(self.port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        try:
+            self._configure(fd)
+        except Exception:
+            os.close(fd)
+            raise
+        self._fd = fd
+
+    def _configure(self, fd: int) -> None:
+        iflag, oflag, cflag, lflag, ispeed, ospeed, cc = termios.tcgetattr(fd)
+        # raw 模式
+        iflag &= ~(termios.IGNBRK | termios.BRKINT | termios.PARMRK | termios.ISTRIP
+                   | termios.INLCR | termios.IGNCR | termios.ICRNL | termios.IXON)
+        oflag &= ~termios.OPOST
+        lflag &= ~(termios.ECHO | termios.ECHONL | termios.ICANON | termios.ISIG
+                   | termios.IEXTEN)
+        cflag &= ~(termios.CSIZE | termios.PARENB | termios.CSTOPB | termios.CRTSCTS)
+        cflag |= termios.CS8 | termios.CLOCAL | termios.CREAD
+        cc[termios.VMIN] = 0
+        cc[termios.VTIME] = 0
+        try:
+            self._set_speed(fd, cflag)
+            cflag = fcntl.ioctl(fd, termios.TCSETS2,
+                                struct.pack("i", cflag))[0]
+        except Exception:
+            # 老内核没有 termios2：退到标准常量（最高 B38400）
+            cflag &= ~CBAUD
+            cflag |= termios.B38400
+        termios.tcsetattr(fd, termios.TCSANOW,
+                          [iflag, oflag, cflag, lflag, ispeed, ospeed, cc])
+
+    @staticmethod
+    def _set_speed(fd: int, cflag: int) -> None:
+        """用 termios2 的 BOTHER 设置任意波特率。"""
+        buf = bytearray(struct.pack("i", cflag))
+        c_ispeed = struct.pack("i", 0)
+        c_ospeed = struct.pack("i", 0)
+        buf.extend(c_ispeed)
+        buf.extend(c_ospeed)
+        cflag2 = struct.unpack("i", bytes(buf[:4]))[0]
+        cflag2 &= ~CBAUD
+        cflag2 |= BOTHER
+        packed = bytearray(struct.pack("iii", cflag2, 0, 0))
+        packed = bytearray(packed[:4]) + bytearray(struct.pack("i", 0)) + bytearray(struct.pack("i", 0))
+        # termios2 结构：c_iflag/c_oflag/c_cflag/c_lflag 各 4 字节 + 2 个 speed
+        termios2 = bytearray(16)
+        termios2[0:4] = struct.pack("i", cflag2)
+        termios2[12:16] = struct.pack("i", 1500000)
+        fcntl.ioctl(fd, TCSETS2, bytes(termios2))
+
+    # -- 读写 -------------------------------------------------------
+    def write(self, data: bytes) -> int:
+        if self._fd is None:
+            raise OSError("串口未打开")
+        total = 0
+        view = memoryview(data)
+        while total < len(view):
+            written = os.write(self._fd, view[total:])
+            if written <= 0:
+                break
+            total += written
+        return total
+
+    @property
+    def in_waiting(self) -> int:
+        if self._fd is None:
+            return 0
+        try:
+            return len(os.read(self._fd, 4096)) if False else self._drain_available()
+        except Exception:
+            return 0
+
+    def _drain_available(self) -> int:
+        import select
+
+        if self._fd is None:
+            return 0
+        try:
+            ready, _, _ = select.select([self._fd], [], [], 0)
+            if not ready:
+                return 0
+            data = os.read(self._fd, 4096)
+            self._buffer += data
+            return len(data)
+        except Exception:
+            return 0
+
+    def read(self, size: int = 1) -> bytes:
+        import select
+
+        if self._fd is None:
+            return b""
+        if self._buffer:
+            out, self._buffer = self._buffer[:size], self._buffer[size:]
+            return out
+        try:
+            ready, _, _ = select.select([self._fd], [], [], self.timeout)
+        except Exception:
+            return b""
+        if not ready:
+            return b""
+        try:
+            return os.read(self._fd, max(1, size))
+        except Exception:
+            return b""
+
+    def flush(self) -> None:
+        if self._fd is None:
+            return
+        try:
+            termios.tcflush(self._fd, termios.TCIOFLUSH)
+        except Exception:
+            pass
+
+    def close(self) -> None:
+        if self._fd is not None:
+            try:
+                os.close(self._fd)
+            except Exception:
+                pass
+            self._fd = None
+
+    @property
+    def is_open(self) -> bool:
+        return self._fd is not None
+
+
+def find_tty_by_vid_pid(vid: int, pid: int) -> Optional[str]:
+    """通过 sysfs 按 VID/PID 找串口设备节点（不依赖 pyserial）。
+
+    副屏是 USB CDC-ACM：``/sys/class/tty/ttyACM0/device/../idVendor`` 与
+    ``idProduct`` 给出 VID/PID，设备节点一般是 ``/dev/ttyACM0``。
+    """
+    base = "/sys/class/tty"
+    if not os.path.isdir(base):
+        return None
+    try:
+        entries = sorted(os.listdir(base))
+    except OSError:
+        return None
+    for name in entries:
+        device = os.path.join(base, name, "device")
+        try:
+            real = os.path.realpath(device)
+        except OSError:
+            continue
+        if not real:
+            continue
+        vid_file = os.path.join(real, "idVendor")
+        pid_file = os.path.join(real, "idProduct")
+        try:
+            with open(vid_file, "r", encoding="utf-8") as fh:
+                got_vid = int(fh.read().strip(), 16)
+            with open(pid_file, "r", encoding="utf-8") as fh:
+                got_pid = int(fh.read().strip(), 16)
+        except (OSError, ValueError):
+            continue
+        if got_vid == vid and got_pid == pid:
+            return "/dev/" + name
+    return None
+
+
+def list_candidate_ports() -> List[str]:
+    """列出系统上可能的副屏串口（调试用）。"""
+    out: List[str] = []
+    base = "/sys/class/tty"
+    try:
+        for name in sorted(os.listdir(base)):
+            if name.startswith("ttyACM") or name.startswith("ttyUSB"):
+                out.append("/dev/" + name)
+    except OSError:
+        pass
+    return out

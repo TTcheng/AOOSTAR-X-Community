@@ -1,0 +1,18 @@
+{
+  ".url": {
+    "AOOSTAR-X-Community.Application": {
+      "noDisplay": false,
+      "allUsers": false,
+      "fileTypes": [],
+      "control": {
+        "accessPerm": "readonly"
+      },
+      "title": "AOOSTAR X Community",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "http",
+      "port": "5124",
+      "url": ""
+    }
+  }
+}

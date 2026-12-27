@@ -1,0 +1,3369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ translations.custom_panel }}</title>
+    <link rel="shortcut icon" href="{{ url_for('static', filename='images/icon.ico') }}">
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+    <style>
+        .config-card {
+            background: #2d2d2d;
+            border: 2px solid #33ff00;
+            border-radius: 8px;
+            width: 1600px !important; /* 调整容器宽度 */
+            max-width: 95vw;
+        }
+
+        /* 新增card-body相对定位 */
+        .card-body {
+            position: relative;
+        }
+
+        /* 修改容器结构 */
+        .list-panel {
+            width: 200px !important;
+            height: 376px; /* 高度与预览面板一致 */
+            display: flex;
+            flex-direction: column;
+        }
+        /* 操作按钮定位 */
+        .list-panel > .btn,
+        #childPanelControls {
+            flex-shrink: 0; /* 禁止按钮被压缩 */
+            margin-top: auto; /* 始终保持在容器底部 */
+        }
+        /* 列表主体 */
+        .list-group {
+            flex: 1;
+            overflow-y: auto; /* 自动显示滚动条 */
+            min-height: 0; /* 重要：允许内容收缩 */
+        }
+        .preview-panel {
+            width: 960px;
+            height: 376px;
+            overflow: hidden;
+            background: #1a1a1a;
+            border: 0px solid #33ff00;
+            border-radius: 8px;
+        }
+
+        /* 新增提示文字样式（可选）*/
+        .text-muted.position-absolute {
+            user-select: none;
+            pointer-events: none;
+            color: white !important; /* 修改颜色为白色 */
+        }
+        /* 新增固定列表项高度 */
+        .list-group-item {
+            box-sizing: border-box !important; /* 强制使用边框盒模型 */
+            background: #333;
+            border: 1px solid #444;
+            color: white !important; /* 强制保持白色文字 */
+            height: 40px; /* 固定高度 */
+            line-height: 38px; /* 垂直居中 */
+            flex-shrink: 0; /* 禁止项被压缩 */
+            padding: 0 12px;
+            position: relative; /* 为绝对定位删除按钮准备 */
+            border-top: 1px solid transparent; /* 预占顶部边框空间 */
+            overflow: hidden; /* 隐藏溢出文本 */
+            margin-bottom: -1px; /* 统一设置边框重叠补偿 */
+            transition:
+                background-color 0.2s,
+                border-color 0.2s !important; /* 仅保留必要过渡属性 */
+        }
+        /* 文本截断样式 */
+        .list-group-item span {
+            display: block;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            overflow: hidden;
+            max-width: calc(100% - 60px); /* 给删除按钮留出空间 */
+        }
+        /* 父项和子项共用选中样式 */
+        .parent-item.selected,
+        .child-item.selected {
+            outline: 1px solid #33ff00 !important;
+            outline-offset: -1px;
+            border-color: transparent !important;
+            background: #444 !important;
+            z-index: 2;
+        }
+        /* 修复项间距问题 */
+        .list-group-item:not(:first-child) {
+            margin-top: -1px; /* 恢复顶部负边距补偿 */
+        }
+
+        /* 将通用选择器拆分为针对父项和子项的选择器 */
+        .parent-item:first-child,
+        .child-item:first-child {
+            border-top: 1px solid #444;
+            margin-top: 0;
+        }
+
+        /* 新增对子项首项的选中处理 */
+        .parent-item:first-child.selected,
+        .child-item:first-child.selected {
+            border-top-color: #33ff00 !important;
+        }
+        /* 固定删除按钮位置 */
+        .delete-btn {
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            font-size: 12px;
+            line-height: 24px;
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            flex-shrink: 0;
+        }
+        /* 新增样式 */
+        .parent-item {
+            cursor: pointer;
+        }
+        /* 调整父面板和子列表的字体大小 */
+        .parent-item,
+        .child-item {
+            font-size: 12px;  /* 调小字体大小 */
+        }
+
+        /* 调整子项文字缩进 */
+        .parent-item span,
+        .child-item span {
+            margin-left: 8px;  /* 原为ms-2(对应0.5rem) 改为8px */
+            max-width: calc(100% - 50px); /* 根据新字体调整文本区域 */
+        }
+
+        /* 新增子项光标样式 */
+        .child-item {
+            cursor: pointer;
+        }
+
+        /* 下拉菜单样式 */
+        #systemOptions {
+            background: #333;
+            color: white;
+            border: 1px solid #33ff00;
+            border-radius: 4px;
+            padding: 6px 12px;
+        }
+
+        #systemOptions:focus {
+            box-shadow: 0 0 0 0.25rem rgba(51, 255, 0, 0.25);
+        }
+
+        .input-group {
+            gap: 8px; /* 添加元素间距 */
+        }
+        .preview-item:focus {
+            box-shadow: none !important; /* 禁用可能存在的阴影 */
+        }
+        /* 修改选中状态样式 */
+        .preview-item.selected {
+            outline: 1px solid #ff3300 !important;
+            outline-offset: -1px;
+            box-shadow: none !important;
+        }
+        .preview-item.selected::after {
+            background: rgba(255, 51, 0, 0.1);
+        }
+        .preview-item {
+            display: inline-block;       /* 改为行内块元素 */
+            padding: 1px 1px;            /* 添加内边距 */
+            border: 1px solid transparent; /* 初始透明边框保持布局稳定 */
+            border-radius: 3px;          /* 添加圆角 */
+            position: absolute;          /* 确保绝对定位 */
+            white-space: nowrap;         /* 防止文字换行 */
+            cursor: default; /* 强制默认光标 */
+            user-select: none; /* 可选：防止文字被选中 */
+            white-space: nowrap;
+            /* 原有样式基础上添加 */
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-sizing: border-box;
+            text-shadow: 0 0 2px rgba(0,0,0,0.5);
+            outline: none !important; /* 禁用默认焦点轮廓 */
+            background-repeat: no-repeat !important;
+            background-position: center !important;
+        }
+
+        .preview-item:hover {
+            cursor: move; /* 悬停时显示移动光标 */
+        }
+
+        /* 拖动时保持抓取光标 */
+        .preview-item:active {
+            cursor: grabbing;
+        }
+        .preview-panel {
+            position: relative; /* 新增这行 */
+            background-size: cover;
+            background-position: center;
+            transition: background-image 0.3s ease;
+            height: 376px;
+        }
+
+        /* 调整所有操作按钮字体大小 */
+        .list-panel > .btn,
+        #childPanelControls .btn,
+        #saveBtn,
+        #systemOptions {
+            font-size: 12px;
+        }
+
+        /* 调整下拉选项字体大小 */
+        #systemOptions option {
+            font-size: 12px;
+        }
+
+
+        /* 拖动排序视觉反馈 */
+        .parent-item.dragging,
+        .child-item.dragging {
+            background: #555 !important;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            transform: scale(1.02);
+            transition: transform 0.2s;
+        }
+
+        /* 新增长按提示样式 */
+        .list-group-item.draggable {
+            cursor: grab;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+        .list-group-item.draggable:active {
+            cursor: grabbing;
+        }
+        .list-group-item.long-press {
+            transform: scale(0.98);
+            opacity: 0.8;
+        }
+
+        /* 恢复默认边框设置 */
+        .list-group-item {
+            border: 1px solid #444 !important;
+            transition:
+                background-color 0.2s,
+                opacity 0.2s !important;  /* 移除影响布局的过渡属性 */
+        }
+
+        /* 确保鼠标状态恢复 */
+        .list-group-item:not(.long-press) {
+            cursor: default !important;
+        }
+
+        /* 修改.form-check容器定位方式 */
+        .form-check {
+            display: flex;
+            align-items: center;
+            min-height: 40px; /* 匹配列表项高度 */
+            margin-bottom: 0; /* 清除默认间距 */
+        }
+
+        /* 替换原有的复选框样式 */
+        .form-check-input {
+            /* 视觉隐藏但保留布局空间 */
+            position: absolute !important;
+            opacity: 0 !important;
+            width: 1px !important;
+            height: 1px !important;
+            margin: -1px !important;
+            overflow: hidden !important;
+            clip: rect(0, 0, 0, 0) !important;
+            pointer-events: none !important;
+        }
+
+        .form-check-label {
+            color: #b3b3b3;
+            position: relative;
+            cursor: pointer;
+            user-select: none;
+            line-height: 1.2; /* 恢复默认行高 */
+            padding-left: 28px; /* 优化缩进距离 */
+            transform: translateY(1px); /* 微调像素级对齐 */
+        }
+
+        /* 自定义复选框外观 */
+        .form-check-label::before {
+            content: "";
+            position: absolute;
+            border: 2px solid white;
+            background-color: transparent;
+            transition: all 0.3s ease;
+            margin-top: -1px; /* 微调位置 */
+            top: 50%;
+            left: 2px; /* 向右微调 */
+            transform: translateY(calc(-50% + 0.5px)); /* 添加0.5px补偿 */
+            width: 18px; /* 略微缩小尺寸 */
+            height: 18px;
+        }
+
+        /* 选中状态样式 */
+        .form-check-input:checked + .form-check-label::before {
+            background-color: transparent;
+            border-color: white;
+        }
+
+        /* 选中时的绿色小方块 */
+        .form-check-input:checked + .form-check-label::after {
+            content: "";
+            position: absolute;
+            background-color: #33ff00;
+            transition: all 0.3s ease;
+            margin-top: -1px; /* 保持对齐 */
+            left: 6px; /* 向右微调 */
+            top: 50%;
+            transform: translateY(calc(-50% + 0.5px)); /* 保持相同补偿值 */
+            width: 10px;
+            height: 10px;
+        }
+
+        /* 禁用状态 */
+        .form-check-input:disabled + .form-check-label::before {
+            border-color: white !important;
+            background-color: transparent !important;
+            opacity: 1 !important;
+        }
+
+        .form-check-input:disabled:checked + .form-check-label::after {
+            background-color: #33ff00 !important;
+            left: 4px !important;
+        }
+
+        .form-check-input:disabled ~ .form-check-label {
+            opacity: 1 !important;
+        }
+
+        /* 添加Tooltip样式 */
+        .list-group-item span {
+            position: relative;
+        }
+
+        .list-group-item span:hover::after {
+            content: attr(title);
+            position: absolute;
+            left: 0;
+            bottom: 100%;
+            background: rgba(0,0,0,0.8);
+            color: #fff;
+            padding: 4px 8px;
+            border-radius: 4px;
+            white-space: nowrap;
+            font-size: 12px;
+            pointer-events: none;
+        }
+
+        /* 修改后的设置面板样式 */
+        #childSettingsPanel {
+            color: white;
+            position: fixed;          /* 改为固定定位 */
+            top: 20px;                /* 距离顶部20px */
+            left: 50%;                /* 水平居中 */
+            transform: translateX(-50%); /* 保持居中 */
+            display: none;
+            background: #333;
+            border: 1px solid #33ff00;
+            min-height: 80px;
+            min-width: unset;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+<!--            max-height: 120px;-->
+            overflow-y: auto;
+            width: max-content; /* 根据内容自动调整宽度 */
+            max-width: 90vw; /* 保留最大宽度防止溢出 */
+            padding: 8px 12px !important;
+        }
+        /* 调整监控选择框的宽度 */
+        #monitorSelect {
+            width: 100px !important;  /* 增加监控项选择框宽度 */
+            min-width: 90px !important;
+        }
+        /* 下拉菜单弹出时的宽度 */
+        #monitorSelect option {
+            max-width: 300px !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 调整类型选择框和监控选择框的排列 */
+        #styleSettingsForm > .d-flex {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 6px;
+        }
+
+        /* 调整第二行元素间距 */
+        #styleSettingsForm > .d-flex:last-child {
+            margin-top: 4px;
+        }
+
+        /* 统一输入框宽度 */
+        #url {
+            width: 200px !important;       /* 加宽输入框 */
+            min-width: 200px !important;   /* 防止被压缩 */
+        }
+        #data {
+            width: 100px !important;       /* 加宽输入框 */
+            min-width: 100px !important;   /* 防止被压缩 */
+        }
+
+        /* 如果存在通用输入框样式，需要覆盖 */
+        .form-group.url-group #url {
+            width: 200px !important;
+            min-width: 200px !important;
+        }
+
+        .form-group.data-group #data {
+            width: 100px !important;
+            min-width: 100px !important;
+        }
+
+        /* 确保在通用样式之后定义 */
+        #styleSettingsForm input[type="text"] {
+            width: auto !important; /* 覆盖之前45px的设置 */
+        }
+
+        #interval {
+            width: 100px !important;
+        }
+
+        /* 调整表单布局为横向紧凑排列 */
+        #styleSettingsForm {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* 调整每个设置项组的样式 */
+        .form-group {
+            display: none !important;
+            align-items: center;
+            gap: 4px;
+            flex: 1 1 auto; /* 允许伸缩 */
+            min-width: 0; /* 允许内容收缩 */
+            margin: 0 2px !important; /* 缩小边距 */
+        }
+        /* 调整原有表单组间距 */
+        #styleSettingsForm .form-group {
+            margin-bottom: 6px !important;
+        }
+
+        /* 缩小标签尺寸 */
+        #styleSettingsForm label {
+            font-size: 11px !important;  /* 缩小标签文字 */
+            min-width: 38px;            /* 固定标签宽度 */
+            text-align: right;          /* 文字右对齐 */
+        }
+
+        /* 调整输入控件大小 */
+        #styleSettingsForm input[type="color"] {
+            width: 26px !important;
+            height: 26px !important;
+            padding: 1px !important;
+            /* 新增重置样式 */
+            border: none !important;
+            outline: none !important;
+            background: transparent !important;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+
+        #styleSettingsForm input[type="number"],
+        #styleSettingsForm input[type="text"], /* 新增text类型 */
+        #styleSettingsForm select {
+            height: 26px !important;
+            width: 45px !important;       /* 统一宽度 */
+            padding: 0 4px !important;
+            font-size: 11px !important;
+            border-radius: 3px;           /* 添加圆角保持统一 */
+        }
+
+
+
+        /* 修改为 */
+        #fontFamily {
+            width: 80px !important;  /* 增加宽度到120px */
+            min-width: 80px !important; /* 防止被压缩 */
+        }
+        /* 特定元素宽度调整 */
+        #fontSize { width: 50px !important; }
+        #posX, #posY { width: 50px !important; }
+        #unit { width: 40px !important; }
+
+
+        /* 调整下拉菜单箭头位置 */
+        .form-select {
+            background-position: right 2px center;
+            padding-right: 18px !important;
+        }
+
+        /* 标题样式调整 */
+        #childSettingsPanel h6 {
+            margin-bottom: 12px !important;
+            font-size: 12px !important;
+        }
+
+        .form-control, .form-select {
+            padding: 0 3px !important; /* 减少内边距 */
+            min-width: 40px; /* 设置最小宽度 */
+        }
+
+        /* 调整类型选择框 */
+        #typeSelect {
+            width: 90px !important;  /* 从80px增加到120px */
+            min-width: 80px !important;
+        }
+
+        /* 调整方向选择框 */
+        #directionSelect {
+            width: 90px !important;  /* 新增方向选择框宽度 */
+            min-width: 80px !important;
+        }
+
+
+        /* 通用按钮样式 */
+        .btn-success,
+        .btn-primary,
+        .btn-danger,
+        #saveBtn {
+            background-color: transparent !important;
+            border: 3px solid #33ff00 !important;
+            border-radius: 0 !important;
+            color: #33ff00 !important;
+            padding: 8px 16px;
+            min-width: 120px;
+            height: 30px;
+            line-height: 10px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        /* 新增导入导出按钮样式 */
+        #importBtn,
+        #exportBtn {
+            min-width: 135px !important;  /* 比返回按钮小20px */
+            padding: 8px 12px !important; /* 减少横向填充 */
+            font-size: 14px !important;   /* 保持相同字号 */
+        }
+
+        /* 修改后的保存按钮样式 */
+        #saveBtn {
+            background-color: transparent !important;
+            border: 3px solid #33ff00 !important;
+            border-radius: 0 !important;
+            color: #33ff00 !important;
+            padding: 8px 16px;
+            min-width: 135px;
+            height: 30px;
+            line-height: 10px;
+            font-weight: bold;        /* 字体加粗 */
+            font-size: 14px !important; /* 新增字体大小 */
+            transition: all 0.3s ease;
+            text-transform: none !important; /* 防止字母转大写 */
+        }
+
+        #saveBtn:hover {
+            background-color: rgba(51, 255, 0, 0.2) !important;
+            color: #33ff00 !important;
+        }
+
+        /* 悬停效果 */
+        .btn-success:hover,
+        .btn-primary:hover,
+        #saveBtn:hover,
+        a.btn[href="/config"]:hover,
+        #importBtn:hover,
+        #exportBtn:hover {
+            background-color: rgba(51, 255, 0, 0.2) !important;
+            color: #33ff00 !important;
+        }
+
+        /* 危险按钮样式 */
+        .btn-danger {
+            border-color: #ff3333 !important;
+            color: #ff3333 !important;
+        }
+
+        .btn-danger:hover {
+            background-color: rgba(255, 51, 51, 0.2) !important;
+        }
+
+        /* 删除按钮特殊样式 */
+        .delete-btn {
+            width: 24px !important;
+            height: 24px !important;
+            min-width: auto !important;
+            border: 2px solid #ff3333 !important;
+            /* 修改以下属性 */
+            line-height: 1 !important;    /* 重置行高 */
+            padding: 0 !important;       /* 清除内边距 */
+            display: flex !important;     /* 使用flex布局 */
+            align-items: center;          /* 垂直居中 */
+            justify-content: center;      /* 水平居中 */
+            font-size: 18px !important;   /* 调大叉号尺寸 */
+            border-radius: 2px !important; /* 添加轻微圆角 */
+        }
+
+        /* 提示消息样式 */
+        #alertContainer {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+        }
+
+        .alert-message {
+            padding: 12px 24px;
+            margin-bottom: 10px;
+            border: 3px solid;
+            border-radius: 0;
+            color: white;
+            font-weight: bold;
+            animation: slideIn 0.3s ease-out;
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+
+        .alert-success {
+            border-color: #33ff00 !important;
+        }
+
+        .alert-error {
+            border-color: #ff3333 !important;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+
+        /* 在原有样式中添加以下规则 */
+        .form-control[type="number"]::-webkit-inner-spin-button,
+        .form-control[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .form-control[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* 添加在原有样式之后 */
+        {% for font in fonts %}
+        @font-face {
+            font-family: '{{ font }}';
+            src: url("{{ url_for('serve_font', filename=font + '.ttf') }}");
+        }
+        {% endfor %}
+
+        /* 分组隐藏控制 */
+        .angle-group,
+        .value-group,
+        .axis-group {
+            display: none !important;
+        }
+
+        /* 确保表单组在显示时保持正确布局 */
+        .form-group {
+            display: none !important;
+        }
+        .form-group[style*="display: flex"] {
+            display: flex !important;
+        }
+        #monitorSelect.closest(.form-group) {
+            display: flex !important;
+        }
+        /* 在原有样式中添加 */
+        .preview-item.missing-image::before {
+            content: "!";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ff3300;
+            font-size: 24px;
+            font-weight: bold;
+            z-index: 1;
+        }
+
+        /* 确保预览元素最小尺寸 */
+        .preview-item.fan-type {
+            width: 100%;
+            height: 100%;
+            background-size: auto;
+        }
+
+
+
+        /* 修改预览容器定位方式 */
+        #previewContent {
+<!--            position: relative;-->
+            width: 100%;
+            height: 100%;
+        }
+
+        .preview-item {
+<!--            position: absolute;-->
+<!--            transform-origin: center; /* 确保旋转基于中心点 */-->
+        }
+
+        /* 修正绿点定位 */
+        .center-dot {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: #00ff00;
+            border: 1px solid #000;
+            border-radius: 50%;
+            transform: translate(-50%, -50%); /* 新增：中心对齐 */
+            box-shadow: 0 0 2px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+
+        /* 在原有的样式部分添加 */
+        .btn-custom {
+            background: #333 !important;
+            border: 1px solid #33ff00 !important;
+            border-radius: 4px;
+            color: #33ff00 !important;
+            padding: 4px 12px;
+            font-size: 12px;
+            height: 26px;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .btn-custom:hover {
+            background: rgba(51, 255, 0, 0.1) !important;
+            box-shadow: 0 0 4px rgba(51, 255, 0, 0.3);
+        }
+
+        .btn-custom:active {
+            transform: scale(0.98);
+        }
+
+        /* 移除原有上传按钮的特殊样式 */
+        #uploadImageGroup .btn {
+            padding: 2px 8px; /* 保持原有间距 */
+            margin-left: 8px;  /* 保持原有间距 */
+        }
+
+    </style>
+</head>
+<body class="bg-dark text-light">
+    <!-- 修改容器结构 -->
+    <div id="alertContainer"></div>
+    <div class="container-fluid min-vh-100 d-flex flex-column">
+        <div class="row justify-content-center flex-grow-1">
+            <div class="col-auto d-flex align-items-center">
+                <div class="card config-card">
+                    <!-- 新增的设置面板容器 -->
+                    <div id="childSettingsPanel" class="card p-2">
+                        <h6 class="text-center mb-3" style="font-size: 14px; font-weight: bold; position: relative;">
+                            <span style="background: #333; padding: 0 10px; position: relative; z-index: 1;">{{ translations.style_settings }}</span>
+                            <div style="position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #33ff00; z-index: 0;"></div>
+                        </h6>
+                        <!-- 修改后的表单结构 -->
+                        <form id="styleSettingsForm">
+                            <div class="d-flex flex-nowrap gap-2 mb-2">
+                                <div class="form-group">
+                                    <label>{{ translations.type }}</label>
+                                    <select class="form-select" id="typeSelect">
+                                        <option value="1">{{ translations.text }}</option>
+                                        <option value="2">{{ translations.fan }}</option>
+                                        <option value="3">{{ translations.progress }}</option>
+                                        <option value="4">{{ translations.pointer }}</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>{{ translations.monitor }}</label>
+                                    <select class="form-select" id="monitorSelect">
+                                        <option value="">{{ translations.select_monitor_parameter }}</option>
+                                        {% for option in system_options %}
+                                        <option value="{{ {'label': option.label, 'value': option.value, 'label_name2': option.label_name2, 'type': option.type} | tojson | forceescape }}">
+                                            {{ option.label_name }} - {{ option.label }} : {{ option.value }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+
+                                <div class="form-group">
+                                    <label>{{ translations.direction }}</label>
+                                    <select class="form-select" id="directionSelect">
+                                        <!-- 选项将通过JS动态生成 -->
+                                    </select>
+                                </div>
+
+                                <div class="form-group" id="uploadImageGroup">
+                                    <button type="button" class="btn btn-custom"
+                                            style="margin-left:8px;"
+                                            onclick="document.getElementById('elementImageInput').click()">
+                                        {{ translations.upload_image }}
+                                    </button>
+                                </div>
+                                <!-- 在HTML的styleSettingsForm中添加隐藏的图片数据字段 -->
+                                <input type="file" id="elementImageInput" accept="image/*" style="display: none;" onchange="handleElementImageUpload(event)">
+
+                                <div class="form-group" id="previewImageContainer" style="display: none;">
+                                    <img id="previewImage" style="max-width: 60px; max-height: 40px; margin-left: 8px;">
+                                </div>
+
+                                <!-- 颜色设置组 -->
+                                <div class="form-group">
+                                    <label>{{ translations.text_color }}</label>
+                                    <input type="color" class="form-control form-control-color" id="textColor">
+                                </div>
+
+                                <!-- 字体设置组 -->
+                                <div class="form-group">
+                                    <label>{{ translations.font_size }}</label>
+                                    <input type="number" class="form-control" id="fontSize" step="1" min="8">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>{{ translations.font_family }}</label>
+                                    <select class="form-select" id="fontFamily">
+                                        {% for font in fonts %}
+                                        <option value="{{ font }}">{{ font }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <!-- 位置设置组 -->
+                                <div class="form-group">
+                                    <label>X</label>
+                                    <input type="number" class="form-control" id="posX" step="0.01">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Y</label>
+                                    <input type="number" class="form-control" id="posY" step="0.01">
+                                </div>
+
+                                <!-- 在原有表单组之后添加 -->
+                                <div class="form-group">
+                                    <label>{{ translations.width }}</label>
+                                    <input type="number" class="form-control" id="width" min="0" value="100">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>{{ translations.height }}</label>
+                                    <input type="number" class="form-control" id="height" min="0" value="40">
+                                </div>
+
+
+                                <div class="form-group angle-group">
+                                    <label>{{ translations.start_angle }}</label>
+                                    <input type="number" class="form-control" id="minAngle" step="1">
+                                </div>
+
+                                <div class="form-group angle-group">
+                                    <label>{{ translations.end_angle }}</label>
+                                    <input type="number" class="form-control" id="maxAngle" step="1">
+                                </div>
+
+                                <div class="form-group value-group">
+                                    <label>{{ translations.min_value }}</label>
+                                    <input type="number" class="form-control" id="minValue">
+                                </div>
+
+                                <div class="form-group value-group">
+                                    <label>{{ translations.max_value }}</label>
+                                    <input type="number" class="form-control" id="maxValue">
+                                </div>
+
+                                <div class="form-group axis-group">
+                                    <label>{{ translations.pivot_x }}</label>
+                                    <input type="number" class="form-control" id="xz_x" step="0.01">
+                                </div>
+
+                                <div class="form-group axis-group">
+                                    <label>{{ translations.pivot_y }}</label>
+                                    <input type="number" class="form-control" id="xz_y" step="0.01">
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-nowrap gap-2">
+
+                                <!-- 其他设置组 -->
+                                <div class="form-group">
+                                    <label>{{ translations.font_weight }}</label>
+                                    <select class="form-select" id="fontWeight">
+                                        <option value="normal">{{ translations.font_weight_normal }}</option>
+                                        <option value="bold">{{ translations.font_weight_bold }}</option>
+                                    </select>
+                                </div>
+
+
+                                <!-- 在现有的表单组之后添加 -->
+                                <div class="form-group">
+                                    <label>{{ translations.text_align }}</label>
+                                    <select class="form-select" id="textAlign">
+                                        <option value="left">{{ translations.align_left }}</option>
+                                        <option value="center">{{ translations.align_center }}</option>
+                                        <option value="right">{{ translations.align_right }}</option>
+                                    </select>
+                                </div>
+
+                                <!-- 在原有单位输入项之后添加 -->
+                                <div class="form-group">
+                                    <label>{{ translations.integer_digits }}</label>
+                                    <input type="number" class="form-control" id="integerDigits" min="-1" value="-1">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>{{ translations.decimal_digits }}</label>
+                                    <input type="number" class="form-control" id="decimalDigits" min="-1" value="-1">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>{{ translations.unit }}</label>
+                                    <input type="text" class="form-control" id="unit" placeholder="{{ translations.unit_placeholder }}">
+                                </div>
+
+                                <!-- 添加在原有表单组之后 -->
+                                <div class="form-group url-group" style="display: none;">
+                                    <label>{{ translations.url }}</label>
+                                    <input type="text" class="form-control" id="url">
+                                </div>
+
+                                <div class="form-group data-group" style="display: none">
+                                    <label>{{ translations.data }}</label>
+                                    <input type="text" class="form-control" id="data">
+                                </div>
+
+                                <div class="form-group interval-group" style="display: none;">
+                                    <label>{{ translations.interval }}</label>
+                                    <input type="number" class="form-control" id="interval" min="1" value="60">
+                                </div>
+                            </div>
+
+                        </form>
+                    </div>
+
+                    <!-- 保持原有card-body内容不变 -->
+                    <div class="card-body">
+                        <div class="row g-4">
+                            <!-- 修改左侧列表结构 -->
+                            <div class="col list-panel">
+                                <div class="list-group" id="parentPanelList">
+                                    <!-- 修改列表项中的span元素添加title属性 -->
+                                    {% for item in custom_panels %}
+                                    <!-- 修改父面板项的HTML结构 -->
+                                    <div class="list-group-item parent-item d-flex align-items-center"
+                                         data-id="{{ item.id }}"
+                                         data-img="{{ item.img }}"
+                                         data-sensor='{{ item.sensor | tojson | forceescape }}'
+                                         onclick="loadChildren(this)">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox"
+                                                   value="{{ item.id }}" id="checkbox-{{ item.id }}"
+                                                   {{ 'checked' if item.checked else '' }}>
+                                            <label class="form-check-label" for="checkbox-{{ item.id }}"></label>
+                                        </div>
+                                        <span class="ms-2" title="{{ item.name }}">{{ item.name }}</span>
+                                        <div class="ms-auto d-flex align-items-center">
+                                            <button class="btn btn-danger btn-sm delete-btn"
+                                                    onclick="deleteParent(event, '{{ item.id }}')">×</button>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <button class="btn btn-success w-100 mt-2" onclick="createNewParent()">
+                                    <i class="bi bi-plus-lg"></i> {{ translations.new_parent_panel }}
+                                </button>
+                            </div>
+
+                            <!-- 修改后的预览区域结构 -->
+                            <div class="position-relative" style="width: 960px;"> <!-- 新增外层容器 -->
+                                <!-- 提示文字移到预览区域外部 -->
+                                <p class="text-muted position-absolute" style="bottom: -40px; right: 0; font-size: 12px;">
+                                    {{ translations.preview_area_hint }}
+                                </p>
+                                <div class="preview-panel p-3 position-relative" id="previewPanel">
+                                    <div id="previewContent">
+                                        <!-- 动态预览内容将通过JS生成 -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 右侧子面板结构调整 -->
+                            <div class="col list-panel ms-4">
+                                <div class="list-group" id="childPanelList"></div>
+                                <div class="mt-2" id="childPanelControls" style="display: none;">
+                                    <div class="input-group">
+                                        <button class="btn btn-success w-100" onclick="createNewChild()">
+                                            <i class="bi bi-plus-lg"></i> {{ translations.add }}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 修改操作按钮部分 -->
+                        <div class="d-flex justify-content-between align-items-center mt-4">
+                            <!-- 左侧导入导出按钮组 -->
+                            <div class="d-flex">
+                                <button id="importBtn" class="btn btn-success me-2">
+                                    <i class="bi bi-upload"></i> {{ translations.import }}
+                                </button>
+                                <button id="exportBtn" class="btn btn-success">
+                                    <i class="bi bi-download"></i> {{ translations.export }}
+                                </button>
+                            </div>
+
+                            <!-- 右侧按钮组 -->
+                            <div class="d-flex">
+                                <!-- 新增返回按钮 -->
+                                <a href="/config" class="btn me-2"
+                                    style="
+                                        background-color: transparent;
+                                        border: 3px solid #33ff00;
+                                        border-radius: 0;
+                                        color: #33ff00;
+                                        padding: 8px 16px;
+                                        min-width: 135px;
+                                        height: 30px;
+                                        line-height: 10px;
+                                        font-weight: bold;
+                                        transition: all 0.3s ease;
+                                        text-decoration: none;
+                                        font-size: 14px;">
+                                    {{ translations.back_to_config }}
+                                </a>
+                                <!-- 原有保存按钮 -->
+                                <button id="saveBtn" class="btn">
+                                    <i class="bi bi-save"></i> {{ translations.save_config }}
+                                </button>
+                            </div>
+                        </div>
+
+
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+    <script>
+        let selectedParentId = null;
+        // 新增全局变量记录拖动状态
+        let draggedItem = null;
+        let startX = 0;
+        let startY = 0;
+        let startLeft = 0;
+        let startTop = 0;
+        // 新增全局变量
+        let selectedChildId = null;
+
+        // 修改后的全局事件处理器定义
+        const styleFormHandlers = {
+            formChange: null,
+            fontChange: null,
+            fontInput: null
+        };
+
+
+        // 更新父面板选中状态时显示/隐藏导出按钮
+        function loadChildren(parentElement) {
+            // 隐藏样式设置面板（新增功能）
+            hideSettingsPanel();
+            document.getElementById('exportBtn').style.display = 'block';
+
+            /* 数据初始化阶段 */
+            try {
+                // 获取原始子元素数据
+                const currentData = parentElement.dataset.sensor;
+
+                // 仅在数据变更时重新解析（性能优化）
+                if (!parentElement.childData || parentElement.childData.raw !== currentData) {
+                    const childrenData = JSON.parse(currentData);
+                    console.log('测试11:');
+                    // 结构化子元素数据配置
+                    parentElement.childData = {
+                        raw: currentData, // 原始数据副本用于变更检测
+                        sensor: childrenData.map(c => ({
+                            // 核心数据字段
+                            id: c.id,
+                            itemName: c.itemName || '未命名子项',
+                            mode: parseInt(c.mode) || 1,
+                            direction: c.direction || 1,
+                            label: c.label || '',
+                            value: c.value || 0,
+                            // 布局配置
+                            x: parseFloat(c.x) || 0, // 确保转换为数字
+                            y: parseFloat(c.y) || 0,
+                            width: c.width || 100,
+                            height: c.height || 40,
+                            // 样式配置
+                            fontColor: c.fontColor || '#fff',
+                            fontSize: c.fontSize || 14,
+                            fontFamily: c.fontFamily || 'default_font',
+                            fontWeight: c.fontWeight || 'normal',
+                            // 数字格式配置
+                            unit: c.unit || '',
+                            integerDigits: c.integerDigits ?? -1,
+                            decimalDigits: c.decimalDigits ?? -1, // 空值合并运算符
+                            // 文本配置
+                            textAlign: c.textAlign || 'left',
+                            // 扩展字段
+                            label_name2: c.label_name2 || '',
+                            type: c.type,
+                            minAngle: c.minAngle || 0,
+                            maxAngle: c.maxAngle || 360,
+                            minValue: c.minValue || 0,
+                            maxValue: c.maxValue || 100,
+                            xz_x: c.xz_x || 0,
+                            xz_y: c.xz_y || 0,
+                            pic: c.pic || '',
+
+                            url: c.url || '',
+                            data: c.data || '',
+                            interval: c.interval || 60,
+
+                        }))
+                    };
+                }
+            } catch (e) {
+                console.error('子元素数据解析失败:', e);
+                parentElement.childData = { raw: '', sensor: [] };
+            }
+            console.log('完整子项数据:', parentElement.childData); // 调试日志
+
+            /* 界面更新阶段 */
+            // 更新父元素选中状态
+            document.querySelectorAll('.parent-item').forEach(item => item.classList.remove('selected'));
+            parentElement.classList.add('selected');
+            selectedParentId = parentElement.dataset.id;
+            document.getElementById('childPanelControls').style.display = 'block';
+
+            // 清空并重新渲染子项列表
+            const childList = document.getElementById('childPanelList');
+            childList.innerHTML = ''; // 清空现有内容
+            parentElement.childData.sensor.forEach(child => {
+                // 生成子项HTML模板
+                const childItem = `
+                    <div class="list-group-item child-item d-flex align-items-center"
+                         data-id="${child.id}"
+                         onclick="selectChildItem(this)">
+                        <span class="ms-2" title="${child.itemName}">${child.itemName}</span>
+                        <div class="ms-auto d-flex align-items-center">
+                            <button class="btn btn-danger btn-sm delete-btn"
+                                    onclick="deleteChild(event, '${child.id}')">×</button>
+                        </div>
+                    </div>
+                `;
+                childList.insertAdjacentHTML('beforeend', childItem);
+            });
+
+            /* 预览面板更新 */
+            const previewContent = document.getElementById('previewContent');
+            previewContent.innerHTML = ''; // 清空预览区域
+            // 批量创建预览元素
+            parentElement.childData.sensor.forEach(child => {
+                createPreviewElement(child.id, child.value);
+            });
+
+            /* 背景图片处理 */
+            const previewPanel = document.getElementById('previewPanel');
+            // 图片加载优先级：内存临时数据 > 服务器数据 > 清空背景
+            if (parentElement.childData?.bgImage) {
+                previewPanel.style.backgroundImage = `url(${parentElement.childData.bgImage})`;
+            } else if (parentElement.dataset.img) {
+                // 添加时间戳避免缓存
+                previewPanel.style.backgroundImage = `url(/img/${parentElement.dataset.img}?t=${Date.now()})`;
+            } else {
+                previewPanel.style.backgroundImage = '';
+            }
+
+            // 重置当前选中的子元素
+            selectedChildId = null;
+        }
+
+
+        // 统一提示函数
+        function showAlert(message, type = 'success') {
+            const container = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert-message alert-${type}`;
+            alert.textContent = message;
+
+            // 添加自动消失
+            setTimeout(() => {
+                alert.style.opacity = '0';
+                setTimeout(() => alert.remove(), 300);
+            }, 2000);
+
+            container.appendChild(alert);
+        }
+
+        function formatValue(value, integerDigits, decimalDigits) {
+
+            if (integerDigits === -1 && decimalDigits === -1) {
+                return value.toString(); // 确保返回字符串类型
+            }
+
+            // 处理整数位数限制
+            let integerValue = Math.floor(Math.abs(value));
+            let sign = value < 0 ? '-' : '';
+            let maxInteger = 0;
+
+            // 处理整数部分溢出
+            if (integerDigits > 0) {
+                maxInteger = Math.pow(10, integerDigits) - 1; // 计算最大值（如999）
+                integerValue = Math.min(integerValue, maxInteger); // 截断到允许的最大值
+                integerPart = integerValue.toString().padStart(integerDigits, '0');
+            } else {
+                // 不限制整数位数
+                integerPart = integerValue.toString();
+            }
+
+            // 处理小数部分（保持原逻辑）
+            let decimalPart = '';
+            if (decimalDigits > 0) {
+                const decimalMultiplier = Math.pow(10, decimalDigits);
+                decimalPart = Math.round((value % 1) * decimalMultiplier)
+                    .toString()
+                    .padStart(decimalDigits, '0')
+                    .substring(0, decimalDigits);
+            }
+
+            // 组合结果
+            return `${sign}${integerPart}${decimalDigits > 0 ? '.' : ''}${decimalPart}`;
+        }
+
+
+
+        function createNewParent() {
+            const panelName = prompt('{{ translations.panel_name_prompt }}', '{{ translations.new_panel }}');
+            if (!panelName) return;
+
+            const parentId = generateUUID();
+
+            // 使用DOM API创建元素
+            const parentElement = document.createElement('div');
+            parentElement.className = 'list-group-item parent-item d-flex align-items-center';
+            parentElement.dataset.id = parentId;
+
+            // 添加点击事件监听
+            parentElement.addEventListener('click', function() {
+                loadChildren(this);
+            });
+
+            // 创建内部HTML结构
+            parentElement.innerHTML = `
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox"
+                           value="${parentId}"
+                           id="checkbox-${parentId}">
+                    <label class="form-check-label"
+                           for="checkbox-${parentId}"></label>
+                </div>
+                <span class="ms-2">${panelName}</span>
+                <div class="ms-auto d-flex align-items-center">
+                    <button class="btn btn-danger btn-sm delete-btn">×</button>
+                </div>
+            `;
+
+            // 绑定删除按钮事件
+            parentElement.querySelector('.delete-btn').addEventListener('click', function(event) {
+                deleteParent(event, parentId);
+            });
+
+            // 初始化数据存储
+            parentElement.childData = {
+                id: parentId,
+                name: panelName,
+                checked: false,
+                bgFilename: '', // 明确初始化所有字段
+                img: '',
+                isImageSaved: true,
+                bgImage: '',
+                sensor: []
+            };
+
+            document.getElementById('parentPanelList').appendChild(parentElement);
+
+            // 自动选中新建的面板
+            loadChildren(parentElement);
+        }
+
+        // 修改后的创建子项函数
+        function createNewChild() {
+            if (!selectedParentId) {
+                showAlert('{{ translations.select_parent_first }}', 'error');
+                return;
+            }
+
+            const itemName = prompt('{{ translations.enter_monitor_name }}', '{{ translations.new_monitor }}');
+            if (!itemName) return;
+
+            const parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+            const childId = generateUUID();
+            // 获取字体选择框的第一个选项
+            const fontSelect = document.getElementById('fontFamily');
+            if (fontSelect.options.length === 0) {
+                showAlert('{{ translations.no_fonts_error }}', 'error');
+                return;
+            }
+            const defaultFont = fontSelect.options[0].value;
+
+            parentElement.childData.sensor.push({
+                    id: childId,
+                    itemName: itemName,
+                    mode: 1,
+                    direction: 1, // 新增方向字段
+                    label: '',
+                    value: '',  // 使用实际数值
+                    label_name2: '',
+                    width: 100,
+                    height: 40,
+                    x: 20 + Math.random() * 100,
+                    y: 40 + Math.random() * 100,
+                    fontColor: '#ffffff',
+                    fontSize: 14,
+                    fontFamily: 'default_font', // 设置默认字体为第一个选项
+                    fontWeight: 'normal',
+                    unit: '',
+                    integerDigits: -1,
+                    decimalDigits: -1,
+                    textAlign: 'left',
+                    type: 0,
+                    minAngle: 0,
+                    maxAngle: 360,
+                    minValue: 0,
+                    maxValue: 100,
+                    xz_x: 0,
+                    xz_y: 0,
+                    pic: '',
+                    url: '',
+                    data: '',
+                    interval: 60,
+            });
+
+            // 创建列表项
+            const childItem = `
+                <div class="list-group-item child-item d-flex align-items-center"
+                     data-id="${childId}"
+                     onclick="selectChildItem(this)">
+                    <span class="ms-2" title="${itemName}">${itemName}</span>
+                    <div class="ms-auto d-flex align-items-center">
+                        <button class="btn btn-danger btn-sm delete-btn"
+                                onclick="deleteChild(event, '${childId}')">×</button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('childPanelList').insertAdjacentHTML('beforeend', childItem);
+
+            // 创建预览元素并选中
+            createPreviewElement(childId, "");
+            selectChildItem(document.querySelector(`[data-id="${childId}"]`));
+        }
+
+
+        // 新增创建预览元素函数
+        function createPreviewElement(id, value) {
+            const parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+            const childData = parentElement.childData.sensor.find(c => c.id === id);
+
+            let formattedValue;
+            if (childData.integerDigits === -1 && childData.decimalDigits === -1){
+                formattedValue = String(value);
+            } else {
+                const numericValue = typeof value === 'number' ? value : parseFloat(value || 0);
+                // 使用新的格式化函数
+                formattedValue = formatValue(
+                    numericValue,
+                    childData.integerDigits,
+                    childData.decimalDigits
+                );
+            }
+
+
+            const previewItem = document.createElement('div');
+            previewItem.className = 'preview-item' + (childData.mode === 2 ? ' fan-type' : '');
+            previewItem.tabIndex = -1;  // 新增这行
+            previewItem.id = `preview-${id}`;
+
+            // 添加点击事件（新增阻止冒泡）
+            previewItem.addEventListener('click', function(e) {
+                e.stopPropagation();  // 阻止事件冒泡
+                // 立即选中并加载设置
+                selectChildItem(document.querySelector(`.child-item[data-id="${id}"]`));
+                e.stopImmediatePropagation(); // 确保没有其他监听器被触发
+
+                if (!this.classList.contains('selected')) {
+                    document.querySelectorAll('.preview-item').forEach(item => {
+                        item.classList.remove('selected');
+                    });
+                    this.classList.add('selected');
+                }
+                if (document.activeElement !== this) {
+                    this.focus({ preventScroll: true });
+                }
+            });
+
+
+            // 应用存储的样式
+            previewItem.style.color = childData.fontColor || '#ffffff';
+            previewItem.style.fontFamily = childData.fontFamily || 'default_font';
+            previewItem.style.fontSize = `${childData.fontSize || 14}px`;
+            previewItem.style.fontWeight = childData.fontWeight || 'normal';
+            previewItem.style.left = `${Number(childData.x.toFixed(2))}px`;
+            previewItem.style.top = `${Number(childData.y.toFixed(2))}px`;
+
+            // 应用宽度和高度
+            previewItem.style.width = `${childData.width}px`;
+            previewItem.style.height = `${childData.height}px`;
+            previewItem.style.lineHeight = `${childData.height}px`; // 确保垂直居中
+
+
+            // 处理扇形类型的特殊显示
+            if (childData.mode === 2) {
+                previewItem.textContent = ''; // 清空文本内容
+
+                // 优先使用内存中的图片数据
+                if (childData.picData) {
+                    previewItem.style.left = `${childData.x - childData.width/2}px`;
+                    previewItem.style.top = `${childData.y - childData.height/2}px`;
+                    previewItem.style.backgroundImage = `url(${childData.picData})`;
+                    previewItem.classList.remove('missing-image');
+                }
+                // 其次使用已保存的服务器图片
+                else if (childData.pic) {
+                    // 扇形类型使用中心点定位
+                    previewItem.style.left = `${childData.x - childData.width/2}px`;
+                    previewItem.style.top = `${childData.y - childData.height/2}px`;
+                    previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                    previewItem.classList.remove('missing-image');
+                }
+                // 没有图片时显示缺失状态
+                else {
+                    previewItem.style.width = `${childData.width || 100}px`;
+                    previewItem.style.height = `${childData.height || 40}px`;
+                    childData.width = childData.width || 100;
+                    childData.height = childData.height || 40;
+                    previewItem.classList.add('missing-image');
+                    // 新增默认位置计算
+                    previewItem.style.left = `${childData.x - 100/2}px`;
+                    previewItem.style.top = `${childData.y - 40/2}px`;
+                }
+
+            } else if (childData.mode === 3) {
+                previewItem.textContent = ''; // 清空文本内容
+                // 优先使用内存中的图片数据
+                if (childData.picData) {
+                    previewItem.style.left = `${childData.x}px`;
+                    previewItem.style.top = `${childData.y}px`;
+                    previewItem.style.backgroundImage = `url(${childData.picData})`;
+                    previewItem.classList.remove('missing-image');
+                }
+                // 其次使用已保存的服务器图片
+                else if (childData.pic) {
+                    // 扇形类型使用中心点定位
+                    previewItem.style.left = `${childData.x}px`;
+                    previewItem.style.top = `${childData.y}px`;
+                    previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                    previewItem.classList.remove('missing-image');
+                }
+                // 没有图片时显示缺失状态
+                else {
+                    previewItem.classList.add('missing-image');
+                }
+
+            } else if (childData.mode === 4) {
+
+
+                previewItem.textContent = ''; // 清空文本内容
+                // 优先使用内存中的图片数据
+                if (childData.picData) {
+
+                    // 修正位置计算公式
+                    const baseX = childData.x - childData.width/2;
+                    const baseY = childData.y - childData.height/2;
+                    const finalX = baseX + parseFloat(childData.xz_x || 0);
+                    const finalY = baseY + parseFloat(childData.xz_y || 0);
+
+                    previewItem.style.left = `${finalX}px`;
+                    previewItem.style.top = `${finalY}px`;
+                    previewItem.style.backgroundImage = `url(${childData.picData})`;
+                    previewItem.classList.remove('missing-image');
+                }
+                // 其次使用已保存的服务器图片
+                else if (childData.pic) {
+                    // 扇形类型使用中心点定位
+                    const baseX = childData.x - childData.width/2;
+                    const baseY = childData.y - childData.height/2;
+                    const finalX = baseX + parseFloat(childData.xz_x || 0);
+                    const finalY = baseY + parseFloat(childData.xz_y || 0);
+
+                    previewItem.style.left = `${finalX}px`;
+                    previewItem.style.top = `${finalY}px`;
+                    previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                    previewItem.classList.remove('missing-image');
+                }
+                // 没有图片时显示缺失状态
+                else {
+                    previewItem.style.width = `${childData.width || 100}px`;
+                    previewItem.style.height = `${childData.height || 40}px`;
+                    childData.width = childData.width || 100;
+                    childData.height = childData.height || 40;
+                    previewItem.classList.add('missing-image');
+                    // 新增默认位置计算
+                    previewItem.style.left = `${childData.x - 100/2}px`;
+                    previewItem.style.top = `${childData.y - 40/2}px`;
+                }
+
+            } else {
+                // 其他类型保持左上角定位
+                previewItem.style.left = `${childData.x}px`;
+                previewItem.style.top = `${childData.y}px`;
+                // 其他类型保持原有逻辑
+                const formattedValue = formatValue(childData.value, childData.integerDigits, childData.decimalDigits);
+                previewItem.textContent = `${formattedValue}${childData.unit || ''}`;
+                previewItem.style.backgroundImage = '';
+                previewItem.classList.remove('missing-image');
+            }
+
+            if ((childData.mode === 2 || childData.mode === 4) && (childData.picData || childData.pic)){
+                // 创建绿点（只在第一次创建时添加）
+                if (!previewItem.querySelector('.center-dot')) {
+                    const dot = document.createElement('div');
+                    dot.className = 'center-dot';
+                    previewItem.appendChild(dot);
+                }
+
+                // 延迟确保DOM更新完成
+                requestAnimationFrame(() => {
+                    const dot = previewItem.querySelector('.center-dot');
+                    const width = previewItem.offsetWidth;
+                    const height = previewItem.offsetHeight;
+
+                    // 根据后端逻辑计算中心点位置
+                    const centerX = width / 2 - parseFloat(childData.xz_x || 0) -1;
+                    const centerY = height / 2 - parseFloat(childData.xz_y || 0);
+
+                    // 应用新计算方式
+                    dot.style.left = `${centerX}px`;
+                    dot.style.top = `${centerY}px`;
+                });
+            }
+
+            // 扇形类型应用图片尺寸
+            if (childData.mode === 2 && childData.picData) {
+                const img = new Image();
+                img.src = childData.picData;
+                img.onload = () => {
+                    previewItem.style.width = `${img.width}px`;
+                    previewItem.style.height = `${img.height}px`;
+                    previewItem.style.left = `${childData.x - img.width/2}px`;
+                    previewItem.style.top = `${childData.y - img.height/2}px`;
+                };
+            } else if (childData.mode === 3 && childData.picData) {
+                const img = new Image();
+                img.src = childData.picData;
+                img.onload = () => {
+                    previewItem.style.width = `${img.width}px`;
+                    previewItem.style.height = `${img.height}px`;
+                    previewItem.style.left = `${childData.x}px`;
+                    previewItem.style.top = `${childData.y}px`;
+                };
+            } else if (childData.mode === 4 && childData.picData) {
+                const img = new Image();
+                img.src = childData.picData;
+                img.onload = () => {
+                    previewItem.style.width = `${img.width}px`;
+                    previewItem.style.height = `${img.height}px`;
+                    previewItem.style.left = `${(childData.x - img.width/2) + childData.xz_x}px`;
+                    previewItem.style.top = `${(childData.y - img.height/2) + childData.xz_y}px`;
+                };
+            }
+
+
+            // 新增对齐
+            previewItem.style.textAlign = childData.textAlign || 'left';
+
+            // 添加拖动事件
+            previewItem.addEventListener('mousedown', startDrag);
+            document.addEventListener('mousemove', onDrag);
+            document.addEventListener('mouseup', stopDrag);
+
+            document.getElementById('previewContent').appendChild(previewItem);
+
+            // 使用requestAnimationFrame确保布局完成
+            requestAnimationFrame(() => {
+                if (childData.mode === 2) {
+                    // 获取元素实际渲染尺寸
+                    const width = previewItem.offsetWidth;
+                    const height = previewItem.offsetHeight;
+
+                    // 计算中心点坐标
+                    const centerX = childData.x - width / 2;
+                    const centerY = childData.y - height / 2;
+
+                    // 应用修正后的位置
+                    previewItem.style.left = `${centerX}px`;
+                    previewItem.style.top = `${centerY}px`;
+                } else if (childData.mode === 3) {
+                    // 获取元素实际渲染尺寸
+                    const width = previewItem.offsetWidth;
+                    const height = previewItem.offsetHeight;
+
+                    // 计算中心点坐标
+                    const centerX = childData.x;
+                    const centerY = childData.y;
+
+                    // 应用修正后的位置
+                    previewItem.style.left = `${centerX}px`;
+                    previewItem.style.top = `${centerY}px`;
+                } else if (childData.mode === 4) {
+                    // 获取元素实际渲染尺寸
+                    const width = previewItem.offsetWidth;
+                    const height = previewItem.offsetHeight;
+
+                    // 计算中心点坐标
+                    const centerX = (childData.x - width / 2)  + parseFloat(childData.xz_x);
+                    const centerY = (childData.y - height / 2) + parseFloat(childData.xz_y);
+
+                    // 应用修正后的位置
+                    previewItem.style.left = `${centerX}px`;
+                    previewItem.style.top = `${centerY}px`;
+                }
+            });
+
+            // 添加点击事件
+            previewItem.addEventListener('click', function(e) {
+                e.stopPropagation();
+                // 新增：检查是否已选中
+                if (!this.classList.contains('selected')) {
+                    // 移除其他元素的选中状态
+                    document.querySelectorAll('.preview-item').forEach(item => {
+                        item.classList.remove('selected');
+                    });
+                    // 设置当前选中
+                    this.classList.add('selected');
+                }
+                // 优化焦点控制逻辑
+                if (document.activeElement !== this) {
+                    this.focus({ preventScroll: true }); // 阻止滚动跳转
+                }
+            });
+        }
+
+        // 新增预览元素选中函数
+        function selectPreviewItem(previewElement) {
+            // 移除所有选中状态
+            document.querySelectorAll('.preview-item, .child-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+
+            // 设置当前选中
+            previewElement.classList.add('selected');
+            selectedChildId = previewElement.id.replace('preview-', '');
+
+            // 找到对应的列表项并选中
+            const listItem = document.querySelector(`.child-item[data-id="${selectedChildId}"]`);
+            if (listItem) {
+                listItem.classList.add('selected');
+                listItem.scrollIntoView({block: "nearest"});
+            }
+            // 获取预览面板位置
+            const settingsPanel = document.getElementById('childSettingsPanel');
+
+            // 动态定位
+            settingsPanel.style.display = 'block';
+            loadStyleSettings(selectedChildId);
+            // 新增：移除输入框焦点
+            if (document.activeElement) {
+                document.activeElement.blur();
+            }
+            // 可选：将焦点设置到预览元素（需要添加tabindex属性）
+            previewElement.focus();
+
+            // 新增：保护扇形图片元素
+            if (previewElement.classList.contains('fan-type')) {
+                const childId = previewElement.id.replace('preview-', '');
+                const parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+                const childData = parentElement.childData.sensor.find(c => c.id === childId);
+
+                // 强制刷新图片显示
+                if (childData.pic) {
+                    previewElement.style.backgroundImage = `url(/img/${childData.pic}?${Math.random()})`;
+                }
+            }
+
+        }
+
+        // 新增强制隐藏设置面板
+        function hideSettingsPanel() {
+            document.getElementById('childSettingsPanel').style.display = 'none';
+            document.querySelectorAll('.child-item, .preview-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            selectedChildId = null;
+        }
+
+        // 修改后的toggleFieldsByType函数
+        function toggleFieldsByType(type, childData) {
+            const typeNum = parseInt(type);
+            const directionSelect = document.getElementById('directionSelect');
+
+
+            // 重置方向选项并设置为默认值1
+            directionSelect.innerHTML = '';
+            let directions = [];
+
+            switch(typeNum) {
+                case 1: // 文本
+                    ['typeSelect', 'textColor', 'fontSize', 'fontFamily', 'posX', 'posY', 'width', 'height', 'fontWeight', 'integerDigits', 'decimalDigits', 'unit', 'textAlign'].forEach(id => {
+                        document.getElementById(id).closest('.form-group').style.display = 'flex';
+                    });
+                    ['minAngle', 'maxAngle', 'minValue', 'maxValue', 'xz_x', 'xz_y', 'uploadImageGroup', 'directionSelect'].forEach(id => {
+                        document.getElementById(id).closest('.form-group').style.display = 'none';
+                    });
+                    // 只隐藏当前选中元素的绿点
+                    if (selectedChildId) {
+                        const previewItem = document.getElementById(`preview-${selectedChildId}`);
+                        const dot = previewItem?.querySelector('.center-dot');
+                        if (dot) dot.style.display = 'none';
+                    };
+                    break;
+                case 2: // 扇形
+                    ['typeSelect', 'directionSelect', 'posX', 'posY', 'minAngle', 'maxAngle', 'minValue', 'maxValue', 'uploadImageGroup'].forEach(id => {
+                        document.getElementById(id).closest('.form-group').style.display = 'flex';
+                    });
+                    ['textColor', 'fontSize', 'fontFamily', 'width', 'height', 'fontWeight', 'integerDigits', 'decimalDigits', 'unit', 'textAlign', 'xz_x', 'xz_y'].forEach(id => {
+                        document.getElementById(id).closest('.form-group').style.display = 'none';
+                    });
+                    // 只显示当前选中元素的绿点
+                    if (selectedChildId) {
+                        const previewItem = document.getElementById(`preview-${selectedChildId}`);
+                        const dot = previewItem?.querySelector('.center-dot');
+                        if (dot) dot.style.display = (childData.pic || childData.picData) ? 'block' : 'none';
+                    };
+                    directions = [
+                        {value: 1, text: '{{ translations.clockwise }}'},
+                        {value: 2, text: '{{ translations.counter_clockwise }}'}
+                    ];
+                    break;
+                case 3: // 进度
+                    ['typeSelect', 'directionSelect', 'posX', 'posY', 'minValue', 'maxValue', 'uploadImageGroup'].forEach(id => {
+                        document.getElementById(id).closest('.form-group').style.display = 'flex';
+                    });
+                    ['textColor', 'fontSize', 'fontFamily', 'width', 'height', 'fontWeight', 'integerDigits', 'decimalDigits', 'unit', 'textAlign', 'minAngle', 'maxAngle', 'xz_x', 'xz_y'].forEach(id => {
+                        document.getElementById(id).closest('.form-group').style.display = 'none';
+                    });
+                    // 只隐藏当前选中元素的绿点
+                    if (selectedChildId) {
+                        const previewItem = document.getElementById(`preview-${selectedChildId}`);
+                        const dot = previewItem?.querySelector('.center-dot');
+                        if (dot) dot.style.display = 'none';
+                    };
+                    directions = [
+                        {value: 1, text: '{{ translations.left_to_right }}'},
+                        {value: 2, text: '{{ translations.right_to_left }}'},
+                        {value: 3, text: '{{ translations.top_to_bottom }}'},
+                        {value: 4, text: '{{ translations.bottom_to_top }}'}
+                    ];
+                    break;
+                case 4: // 指针
+                    ['typeSelect', 'directionSelect', 'posX', 'posY', 'minAngle', 'maxAngle', 'minValue', 'maxValue', 'xz_x', 'xz_y', 'uploadImageGroup'].forEach(id => {
+                        document.getElementById(id).closest('.form-group').style.display = 'flex';
+                    });
+                    ['textColor', 'fontSize', 'fontFamily', 'width', 'height', 'fontWeight', 'integerDigits', 'decimalDigits', 'unit', 'textAlign'].forEach(id => {
+                        document.getElementById(id).closest('.form-group').style.display = 'none';
+                    });
+                    // 只显示当前选中元素的绿点
+                    if (selectedChildId) {
+                        const previewItem = document.getElementById(`preview-${selectedChildId}`);
+                        const dot = previewItem?.querySelector('.center-dot');
+                        if (dot) dot.style.display = (childData.pic || childData.picData) ? 'block' : 'none';
+                    };
+                    directions = [
+                        {value: 1, text: '{{ translations.clockwise }}'},
+                        {value: 2, text: '{{ translations.counter_clockwise }}'}
+                    ];
+                    break;
+            }
+
+            // 生成方向选项后立即设置值（如果已存在）
+            directions.forEach(opt => {
+                const option = document.createElement('option');
+                option.value = opt.value;
+                option.textContent = opt.text;
+                directionSelect.appendChild(option);
+            });
+
+            // 确保选项生成后设置值（新增保护性判断）
+            if (childData?.direction !== undefined && directions.some(o => o.value == childData.direction)) {
+                directionSelect.value = childData.direction;
+            } else {
+                directionSelect.value = directions[0]?.value || 1;
+            }
+
+
+            // 新增：切换类型后立即更新预览
+            if (selectedChildId) {
+                const previewItem = document.getElementById(`preview-${selectedChildId}`);
+                const parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+                const childData = parentElement.childData.sensor.find(c => c.id === selectedChildId);
+
+                // 强制更新模式并刷新图片
+                childData.mode = parseInt(type);
+                updatePreviewStyle(selectedChildId);
+
+                // 特殊处理扇形类型
+                if (parseInt(type) === 2 || parseInt(type) === 3 || parseInt(type) === 4) {
+                    previewItem.classList.add('fan-type');
+                    if (childData.pic) {
+                        // 添加随机参数强制刷新
+                        previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                        previewItem.classList.remove('missing-image');
+                    }
+                }
+
+                if (typeNum === 1 && childData.picData) { // 切换到文本类型
+                    // 重置为默认尺寸
+                    childData.width = 100;
+                    childData.height = 40;
+                    document.getElementById('width').value = 100;
+                    document.getElementById('height').value = 40;
+                    previewItem.style.width = '100px';
+                    previewItem.style.height = '40px';
+                } else if (typeNum === 2 && childData.picData) { // 切换到扇形且有图片
+                    // 使用图片尺寸
+                    const img = new Image();
+                    img.src = childData.picData;
+                    img.onload = () => {
+                        childData.width = img.width;
+                        childData.height = img.height;
+                        document.getElementById('width').value = img.width;
+                        document.getElementById('height').value = img.height;
+                        previewItem.style.width = `${img.width}px`;
+                        previewItem.style.height = `${img.height}px`;
+
+                        // 调整位置保持中心点
+                        const centerX = childData.x;
+                        const centerY = childData.y;
+                        previewItem.style.left = `${centerX - img.width/2}px`;
+                        previewItem.style.top = `${centerY - img.height/2}px`;
+                    };
+
+                } else if (typeNum === 3 && childData.picData) { // 切换到扇形且有图片
+                    // 使用图片尺寸
+                    const img = new Image();
+                    img.src = childData.picData;
+                    img.onload = () => {
+                        childData.width = img.width;
+                        childData.height = img.height;
+                        document.getElementById('width').value = img.width;
+                        document.getElementById('height').value = img.height;
+                        previewItem.style.width = `${img.width}px`;
+                        previewItem.style.height = `${img.height}px`;
+
+                        // 调整位置保持中心点
+                        const centerX = childData.x;
+                        const centerY = childData.y;
+                        previewItem.style.left = `${centerX}px`;
+                        previewItem.style.top = `${centerY}px`;
+                    };
+                } else if (typeNum === 4 && childData.picData) { // 切换到扇形且有图片
+                    // 使用图片尺寸
+                    const img = new Image();
+                    img.src = childData.picData;
+                    img.onload = () => {
+                        childData.width = img.width;
+                        childData.height = img.height;
+                        document.getElementById('width').value = img.width;
+                        document.getElementById('height').value = img.height;
+                        previewItem.style.width = `${img.width}px`;
+                        previewItem.style.height = `${img.height}px`;
+
+                        // 调整位置保持中心点
+                        const centerX = childData.x;
+                        const centerY = childData.y;
+                        previewItem.style.left = `${(centerX - img.width/2) + childData.xz_x}px`;
+                        previewItem.style.top = `${(centerY - img.height/2) + childData.xz_y}px`;
+                    };
+                }
+
+            }
+
+        }
+
+        // 加载并应用子元素的样式设置到表单，并设置表单变化监听以实时更新预览
+        function loadStyleSettings(childId) {
+            // 获取预览元素
+            const previewItem = document.getElementById(`preview-${childId}`);
+            if (!previewItem) return;
+
+            // 获取父元素和对应的子元素数据
+            const parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+            const childData = parentElement.childData.sensor.find(c => c.id === childId);
+
+            document.getElementById('monitorSelect').closest('.form-group').style.display = 'flex';
+            /* 表单数据填充 */
+            // 样式相关字段
+            document.getElementById('textColor').value = childData.fontColor || '#ffffff';
+            document.getElementById('fontSize').value = childData.fontSize || 14;
+            document.getElementById('fontWeight').value = childData.fontWeight || 'normal';
+            document.getElementById('fontFamily').value = childData.fontFamily || 'default_font';  // 补充缺失的字体设置
+
+            // 位置和尺寸字段
+            document.getElementById('posX').value = parseFloat(childData.x) || 0;
+            document.getElementById('posY').value = parseFloat(childData.y) || 0;
+            document.getElementById('width').value = childData.width || 100;
+            document.getElementById('height').value = childData.height || 40;
+
+            // 数字格式相关字段
+            document.getElementById('unit').value = childData.unit || '';
+            document.getElementById('integerDigits').value = childData.integerDigits ?? -1;
+            document.getElementById('decimalDigits').value = childData.decimalDigits ?? -1; // 使用空值合并运算符
+
+            // 文本对齐设置
+            document.getElementById('textAlign').value = childData.textAlign || 'left';
+
+            // 新增参数初始化
+            document.getElementById('minAngle').value = childData.minAngle || 0;
+            document.getElementById('maxAngle').value = childData.maxAngle || 360;
+            document.getElementById('minValue').value = childData.minValue || 0;
+            document.getElementById('maxValue').value = childData.maxValue || 100;
+            document.getElementById('xz_x').value = childData.xz_x || 0;
+            document.getElementById('xz_y').value = childData.xz_y || 0;
+
+
+            // 新增字段处理
+            document.getElementById('url').value = childData.url || '';
+            document.getElementById('data').value = childData.data || '';
+            document.getElementById('interval').value = childData.interval || 60;
+
+            // 根据当前类型显示/隐藏
+            const urlGroup = document.querySelector('.url-group');
+            const dataGroup = document.querySelector('.data-group');
+            const intervalGroup = document.querySelector('.interval-group');
+            if (childData.type === 6) {
+                document.querySelector('.url-group').style.display = 'flex';
+                document.querySelector('.data-group').style.display = 'flex';
+                document.querySelector('.interval-group').style.display = 'flex';
+            } else {
+                document.querySelector('.url-group').style.display = 'none';
+                document.querySelector('.data-group').style.display = 'none';
+                document.querySelector('.interval-group').style.display = 'none';
+            }
+
+
+            // 强制更新类型显示
+            document.getElementById('typeSelect').value = childData.mode;
+            toggleFieldsByType(childData.mode, childData);
+
+            // 确保方向值在选项生成后设置
+            document.getElementById('directionSelect').value = childData.direction || 1;
+
+
+            console.log('mode:', childData.mode); // 调试输出
+
+            // 处理扇形类型的显示更新
+            if (childData.mode === 2 || childData.mode === 3 || childData.mode === 4) {
+                previewItem.classList.add('fan-type');
+                previewItem.textContent = '';
+                if (childData.pic) {
+                    // 使用服务器路径
+                    previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                    previewItem.classList.remove('missing-image');
+                } else {
+                    previewItem.classList.add('missing-image');
+                }
+            }
+
+
+            /* 事件监听管理 */
+            const form = document.getElementById('styleSettingsForm');
+            const fontSelect = document.getElementById('fontFamily');
+
+            // 移除旧的事件监听（包括input和change）
+            if (styleFormHandlers.formChange) {
+                form.removeEventListener('input', styleFormHandlers.formInput); // 新增
+                form.removeEventListener('change', styleFormHandlers.formChange);
+            }
+
+            // 创建带闭包保护的事件处理器
+            const currentChildId = childId; // 创建闭包变量
+            const currentParentElement = parentElement; // 创建闭包变量
+
+            // 存储新的处理器
+            styleFormHandlers.formInput = function(e) {
+                const childData = currentParentElement.childData.sensor.find(c => c.id === currentChildId);
+                if (e.target.id === 'posX') {
+                    childData.x = parseFloat(e.target.value) || 0;
+                }
+                if (e.target.id === 'posY') {
+                    childData.y = parseFloat(e.target.value) || 0;
+                }
+                updatePreviewStyle(currentChildId);
+            };
+
+            styleFormHandlers.formChange = () => updatePreviewStyle(currentChildId);
+
+            // 绑定新的事件监听
+            form.addEventListener('input', styleFormHandlers.formInput); // 使用存储的处理器
+            form.addEventListener('change', styleFormHandlers.formChange);
+
+            // 处理字体选择器的特殊监听
+            if (styleFormHandlers.fontChange) {
+                fontSelect.removeEventListener('change', styleFormHandlers.fontChange);
+            }
+            // 创建新的字体变化监听
+            styleFormHandlers.fontChange = () => updatePreviewStyle(childId);
+            fontSelect.addEventListener('change', styleFormHandlers.fontChange);
+
+            // 新增预览图片路径设置
+            if (childData.pic) {
+                // 使用服务器图片路径
+                document.getElementById('previewImage').src = `/img/${childData.pic}?t=${Date.now()}`;
+                document.getElementById('previewImageContainer').style.display = 'block';
+            } else {
+                document.getElementById('previewImageContainer').style.display = 'none';
+            }
+
+            // 新增：立即应用样式
+            updatePreviewStyle(childId);
+
+            // 修改后的监控选择器处理
+            const monitorSelect = document.getElementById('monitorSelect');
+
+            let hasMatch = false;
+            Array.from(monitorSelect.options).forEach(option => {
+                if (!option.value) return; // 跳过默认选项
+                try {
+                    const optData = JSON.parse(option.value);
+                    if (optData.label === childData.label &&
+                        optData.label_name2 === childData.label_name2) {
+                        option.selected = true;
+                        hasMatch = true;
+                    }
+                } catch (e) {
+                    console.error('解析监控选项失败:', e);
+                }
+            });
+            if (!hasMatch) monitorSelect.value = ''; // 未找到匹配项时重置
+
+            // 移除旧的事件监听
+            if (styleFormHandlers.monitorChange) {
+                monitorSelect.removeEventListener('change', styleFormHandlers.monitorChange);
+            }
+
+            // 创建新的监听器并存储引用
+            styleFormHandlers.monitorChange = function() {
+                try {
+                    const childData = parentElement.childData.sensor.find(c => c.id === currentChildId);
+                    const urlGroup = document.querySelector('.url-group');
+                    const dataGroup = document.querySelector('.data-group');
+                    const intervalGroup = document.querySelector('.interval-group');
+
+
+                    if (this.value === '') { // 选择了默认选项
+                        Object.assign(childData, {
+                            label: '',
+                            value: '',
+                            label_name2: '',
+                            type: 0,
+                        });
+                        urlGroup.style.display = 'none';
+                        dataGroup.style.display = 'none';
+                        intervalGroup.style.display = 'none';
+                    } else {
+                        const selectedData = JSON.parse(this.value);
+                        Object.assign(childData, {
+                            label: selectedData.label,
+                            value: selectedData.value,
+                            label_name2: selectedData.label_name2,
+                            type: selectedData.type,
+                        });
+                        // 新增：根据type显示/隐藏URL和间隔
+                        if (selectedData.type === 6) {
+                            urlGroup.style.display = 'flex';
+                            dataGroup.style.display = 'flex';
+                            intervalGroup.style.display = 'flex';
+                        } else {
+                            urlGroup.style.display = 'none';
+                            dataGroup.style.display = 'none';
+                            intervalGroup.style.display = 'none';
+                        }
+                    }
+                    updatePreviewStyle(currentChildId);
+                } catch (e) {
+                    console.error('监控项选择错误:', e);
+                }
+            };
+
+            // 绑定新的事件监听
+            monitorSelect.addEventListener('change', styleFormHandlers.monitorChange);
+
+        }
+
+
+
+        // 实时更新指定子元素的预览样式并同步数据
+        function updatePreviewStyle(childId) {
+
+            // 获取相关DOM元素和数据
+            const previewItem = document.getElementById(`preview-${childId}`);
+            const parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+            const childData = parentElement.childData.sensor.find(c => c.id === childId);
+
+            // 从表单控件统一收集样式参数（含类型转换和默认值处理）
+            const style = {
+                mode: parseInt(document.getElementById('typeSelect').value) || 1,
+                direction: parseInt(document.getElementById('directionSelect').value) || 1,
+                fontColor: document.getElementById('textColor').value,
+                fontSize: parseInt(document.getElementById('fontSize').value) || 12,
+                fontWeight: document.getElementById('fontWeight').value,
+                x: parseFloat(document.getElementById('posX').value) || 0,
+                y: parseFloat(document.getElementById('posY').value) || 0,
+                unit: document.getElementById('unit').value,
+                integerDigits: parseInt(document.getElementById('integerDigits').value) ?? -1,
+                decimalDigits: parseInt(document.getElementById('decimalDigits').value) ?? -1,
+                width: parseInt(document.getElementById('width').value) || 0,
+                height: parseInt(document.getElementById('height').value) || 0,
+                textAlign: document.getElementById('textAlign').value,
+                fontFamily: document.getElementById('fontFamily').value,
+                minAngle: document.getElementById('minAngle').value || 0,
+                maxAngle: document.getElementById('maxAngle').value || 360,
+                minValue: document.getElementById('minValue').value || 0,
+                maxValue: document.getElementById('maxValue').value || 100,
+                xz_x: document.getElementById('xz_x').value || 0,
+                xz_y: document.getElementById('xz_y').value || 0,
+                pic: childData.pic,
+            };
+
+            // 应用基础样式到预览元素
+            Object.assign(previewItem.style, {
+                mode: style.mode,
+                color: style.fontColor,
+                fontSize: `${style.fontSize}px`,
+                fontWeight: style.fontWeight,
+                left: `${Number(style.x.toFixed(2))}px`,
+                top: `${Number(style.y.toFixed(2))}px`,
+                width: `${style.width}px`,
+                height: `${style.height}px`,
+                lineHeight: `${style.height}px`,
+                textAlign: style.textAlign,
+                fontFamily: style.fontFamily,
+            });
+
+            // 处理扇形类型的显示更新
+            if (childData.mode === 2) {
+                previewItem.classList.add('fan-type');
+                previewItem.textContent = ''; // 确保清空文本内容
+
+                // 优先使用内存中的图片数据
+                if (childData.picData) {
+                    // 应用中心点转换后的左上角坐标
+                    previewItem.style.left = `${childData.x - childData.width/2}px`;
+                    previewItem.style.top = `${childData.y - childData.height/2}px`;
+                    previewItem.style.backgroundImage = `url(${childData.picData})`;
+                    previewItem.classList.remove('missing-image');
+                }
+                // 其次使用已保存的服务器图片
+                else if (childData.pic) {
+                    // 应用中心点转换后的左上角坐标
+                    previewItem.style.left = `${childData.x - childData.width/2}px`;
+                    previewItem.style.top = `${childData.y - childData.height/2}px`;
+                    previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                    previewItem.classList.remove('missing-image');
+                }
+                // 没有图片时显示缺失状态
+                else {
+                    // 无图片时保持默认尺寸
+                    previewItem.style.width = `${100}px`;
+                    previewItem.style.height = `${40}px`;
+                    childData.width = 100;
+                    childData.height = 40;
+                    previewItem.classList.add('missing-image');
+                    // 更新位置为最新坐标
+                    previewItem.style.left = `${childData.x - 100 /2}px`;
+                    previewItem.style.top = `${childData.y - 40 /2}px`;
+                }
+
+
+            } else if (childData.mode === 3) {
+                previewItem.classList.add('fan-type');
+                previewItem.textContent = ''; // 确保清空文本内容
+
+                // 优先使用内存中的图片数据
+                if (childData.picData) {
+                    // 应用中心点转换后的左上角坐标
+                    previewItem.style.left = `${childData.x}px`;
+                    previewItem.style.top = `${childData.y}px`;
+                    previewItem.style.backgroundImage = `url(${childData.picData})`;
+                    previewItem.classList.remove('missing-image');
+                }
+                // 其次使用已保存的服务器图片
+                else if (childData.pic) {
+                    // 应用中心点转换后的左上角坐标
+                    previewItem.style.left = `${childData.x}px`;
+                    previewItem.style.top = `${childData.y}px`;
+                    previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                    previewItem.classList.remove('missing-image');
+                }
+                // 没有图片时显示缺失状态
+                else {
+                    previewItem.classList.add('missing-image');
+                }
+
+            } else if (childData.mode === 4) {
+                previewItem.classList.add('fan-type');
+                previewItem.textContent = ''; // 确保清空文本内容
+
+                // 优先使用内存中的图片数据
+                if (childData.picData) {
+                    // 修正位置计算公式
+                    const baseX = style.x - style.width/2;
+                    const baseY = style.y - style.height/2;
+                    const finalX = baseX + parseFloat(style.xz_x || 0);
+                    const finalY = baseY + parseFloat(style.xz_y || 0);
+
+                    previewItem.style.left = `${finalX}px`;
+                    previewItem.style.top = `${finalY}px`;
+                    previewItem.style.backgroundImage = `url(${childData.picData})`;
+                    previewItem.classList.remove('missing-image');
+                }
+                // 其次使用已保存的服务器图片
+                else if (childData.pic) {
+                    // 应用中心点转换后的左上角坐标
+                    // 修正位置计算公式
+                    const baseX = style.x - style.width/2;
+                    const baseY = style.y - style.height/2;
+                    const finalX = baseX + parseFloat(style.xz_x || 0);
+                    const finalY = baseY + parseFloat(style.xz_y || 0);
+
+                    previewItem.style.left = `${finalX}px`;
+                    previewItem.style.top = `${finalY}px`;
+                    previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                    previewItem.classList.remove('missing-image');
+                }
+                // 没有图片时显示缺失状态
+                else {
+                    // 无图片时保持默认尺寸
+                    previewItem.style.width = `${100}px`;
+                    previewItem.style.height = `${40}px`;
+                    childData.width = 100;
+                    childData.height = 40;
+                    previewItem.classList.add('missing-image');
+                    // 更新位置为最新坐标
+                    previewItem.style.left = `${childData.x - 100 /2}px`;
+                    previewItem.style.top = `${childData.y - 40 /2}px`;
+                }
+
+
+            } else {
+
+                // 其他类型保持左上角定位
+                previewItem.style.left = `${childData.x}px`;
+                previewItem.style.top = `${childData.y}px`;
+                // 其他类型显示文字
+                previewItem.classList.remove('fan-type', 'missing-image');
+                // 生成格式化数值显示
+                const formattedValue = formatValue(childData.value, style.integerDigits, style.decimalDigits);
+                previewItem.textContent = `${formattedValue}${style.unit}`;
+                previewItem.style.backgroundImage = '';
+            }
+
+            if ((childData.mode === 2 || childData.mode === 4) && (childData.picData || childData.pic)){
+
+                // 确保绿点存在（新增检查）
+                if (!previewItem.querySelector('.center-dot')) {
+                    const dot = document.createElement('div');
+                    dot.className = 'center-dot';
+                    previewItem.appendChild(dot);
+                }
+
+                requestAnimationFrame(() => {
+                    const dot = previewItem.querySelector('.center-dot');
+                    if (dot) {
+                        const width = previewItem.offsetWidth;
+                        const height = previewItem.offsetHeight;
+                        // 根据表单最新值计算
+                        const xz_x = parseFloat(document.getElementById('xz_x').value) || 0;
+                        const xz_y = parseFloat(document.getElementById('xz_y').value) || 0;
+                        // 精确计算中心点（参考后端坐标变换逻辑）
+                        const centerX = width/2 - xz_x -1;
+                        const centerY = height/2 - xz_y;
+                        dot.style.left = `${centerX}px`;
+                        dot.style.top = `${centerY}px`;
+                    }
+                });
+            }
+
+            // 更新数据存储（合并样式属性到childData）
+            Object.assign(childData, {
+                ...style,
+                // 保留原始值字段
+                value: childData.value,
+                // 补充可能需要保留的其他字段
+                id: childData.id,
+                pic: childData.pic,  // 明确保留图片路径
+                direction: style.direction,
+                url: document.getElementById('url').value,
+                data: document.getElementById('data').value,
+                interval: parseInt(document.getElementById('interval').value) || 60,
+            });
+        }
+
+        // 修复拖动功能
+        function startDrag(e) {
+            if (e.target.classList.contains('preview-item')) {
+                e.preventDefault();  // 新增：阻止默认行为
+                e.stopPropagation(); // 新增：阻止事件冒泡
+
+                // 保持原有选中逻辑
+                selectPreviewItem(e.target);
+
+                // 保持原有拖动初始化逻辑
+                draggedItem = e.target;
+                const rect = draggedItem.getBoundingClientRect();
+                const panelRect = previewPanel.getBoundingClientRect();
+                startX = e.clientX;
+                startY = e.clientY;
+                startLeft = rect.left - panelRect.left;
+                startTop = rect.top - panelRect.top;
+
+                // 添加更精确的移动监听
+                document.addEventListener('mousemove', onDrag);
+                document.addEventListener('mouseup', stopDrag);
+            }
+        }
+
+        function onDrag(e) {
+            if (!draggedItem) return;
+
+            const panelRect = previewPanel.getBoundingClientRect();
+            const newX = startLeft + (e.clientX - startX);
+            const newY = startTop + (e.clientY - startY);
+
+            // 限制在面板范围内
+            const maxX = panelRect.width - draggedItem.offsetWidth;
+            const maxY = panelRect.height - draggedItem.offsetHeight;
+
+            const finalX = Math.min(Math.max(0, newX), maxX).toFixed(2);
+            const finalY = Math.min(Math.max(0, newY), maxY).toFixed(2);
+
+            // 更新元素位置
+            draggedItem.style.left = `${finalX}px`;
+            draggedItem.style.top = `${finalY}px`;
+
+            // 修改后的坐标处理逻辑
+            if (selectedChildId) {
+                const parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+                const childData = parentElement.childData.sensor.find(c => c.id === selectedChildId);
+
+                if (childData.mode === 2) { // 扇形类型
+                    // 计算中心点坐标
+                    const centerX = parseFloat(finalX) + draggedItem.offsetWidth / 2;
+                    const centerY = parseFloat(finalY) + draggedItem.offsetHeight / 2;
+
+                    // 立即更新表单输入框的值
+                    document.getElementById('posX').value = centerX.toFixed(2);
+                    document.getElementById('posY').value = centerY.toFixed(2);
+
+                    // 更新存储的坐标
+                    childData.x = centerX;
+                    childData.y = centerY;
+                } else if (childData.mode === 3) { // 扇形类型
+                    document.getElementById('posX').value = finalX;
+                    document.getElementById('posY').value = finalY;
+                    childData.x = finalX;
+                    childData.y = finalY;
+                } else if (childData.mode === 4) { // 扇形类型
+                    // 计算中心点坐标
+                    const centerX = (parseFloat(finalX) + draggedItem.offsetWidth / 2) - parseFloat(childData.xz_x);
+                    const centerY = (parseFloat(finalY) + draggedItem.offsetHeight / 2) - parseFloat(childData.xz_y);
+
+                    // 立即更新表单输入框的值
+                    document.getElementById('posX').value = centerX.toFixed(2);
+                    document.getElementById('posY').value = centerY.toFixed(2);
+
+                    // 更新存储的坐标
+                    childData.x = centerX;
+                    childData.y = centerY;
+                } else { // 其他类型
+                    document.getElementById('posX').value = finalX;
+                    document.getElementById('posY').value = finalY;
+                    childData.x = finalX;
+                    childData.y = finalY;
+                }
+
+                // 触发input事件确保数据更新
+                document.getElementById('posX').dispatchEvent(new Event('input', { bubbles: true }));
+                document.getElementById('posY').dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        }
+
+        function stopDrag() {
+            if (!draggedItem) return;
+
+            // 更新数据存储
+            const childId = draggedItem.id.replace('preview-', '');
+            const parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+            const childData = parentElement.childData.sensor.find(c => c.id === childId);
+
+
+            if (childData.mode === 2) {
+                // 计算并存储中心点坐标
+                childData.x = parseFloat(draggedItem.style.left) + draggedItem.offsetWidth/2;
+                childData.y = parseFloat(draggedItem.style.top) + draggedItem.offsetHeight/2;
+            } else if (childData.mode === 3) {
+                childData.x = parseFloat(draggedItem.style.left);
+                childData.y = parseFloat(draggedItem.style.top);
+            } else if (childData.mode === 4) {
+                // 计算并存储中心点坐标
+                childData.x = (parseFloat(draggedItem.style.left) + draggedItem.offsetWidth/2) - parseFloat(childData.xz_x);
+                childData.y = (parseFloat(draggedItem.style.top) + draggedItem.offsetHeight/2) - parseFloat(childData.xz_y);
+            } else {
+                // 其他类型直接存储左上角坐标
+                childData.x = parseFloat(draggedItem.style.left);
+                childData.y = parseFloat(draggedItem.style.top);
+            }
+
+
+
+            draggedItem = null;
+        }
+
+        function deleteParent(event, parentId) {
+            event.stopPropagation();
+            if (confirm('{{ translations.delete_parent_confirm }}')) {
+                // 删除父面板元素
+                const parentElement = document.querySelector(`[data-id="${parentId}"]`);
+
+                // 新增代码：清除关联的预览背景
+                const previewPanel = document.getElementById('previewPanel');
+                if (parentElement && parentElement === document.querySelector('.parent-item.selected')) {
+                    previewPanel.style.backgroundImage = ''; // 清空背景图片
+                }
+
+                // 原有删除逻辑
+                parentElement.remove();
+                document.getElementById('childPanelList').innerHTML = '';
+                document.getElementById('previewContent').innerHTML = '';
+                document.getElementById('childPanelControls').style.display = 'none';
+                selectedParentId = null;
+            }
+        }
+
+        // 修改后的deleteChild函数
+        function deleteChild(event, childId) {
+            if (childId === selectedChildId) {
+                selectedChildId = null;
+                hideSettingsPanel();
+            }
+            event.stopPropagation();
+            if (confirm('{{ translations.delete_child_confirm }}')) {
+                // 删除界面元素
+                document.querySelector(`.child-item[data-id="${childId}"]`).remove();
+                document.getElementById(`preview-${childId}`)?.remove();
+
+                // 删除数据
+                const parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+                parentElement.childData.sensor = parentElement.childData.sensor.filter(
+                    child => child.id !== childId
+                );
+            }
+        }
+
+        function collectPanelData() {
+            const panels = [];
+            document.querySelectorAll('.parent-item').forEach(parentElement => {
+                // 添加图片数据提取逻辑
+                const imgData = parentElement.childData?.bgImage || '';
+                const existingImg = parentElement.dataset.img || '';
+
+                const panelData = {
+                    id: parentElement.dataset.id,
+                    name: parentElement.querySelector('span').textContent,
+                    checked: parentElement.querySelector('input[type="checkbox"]').checked,
+                    // 使用可选链和空值合并运算符
+                    img: existingImg,
+                    imgData: imgData, // 新增图片数据字段
+                    sensor: parentElement.childData?.sensor.map(child => ({
+                        id: child.id,
+                        itemName: child.itemName || '未命名子项',
+                        mode: child.mode || 1,
+                        direction: child.direction || 1,
+                        label: child.label,
+                        value: child.value,
+                        label_name2: child.label_name2,
+                        x: Number(child.x.toFixed(2)),
+                        y: Number(child.y.toFixed(2)),
+                        width: child.width || 100,
+                        height: child.height || 40,
+                        // 新增样式字段
+                        fontColor: child.fontColor || '#ffffff',
+                        fontSize: child.fontSize || 14,
+                        fontFamily: child.fontFamily || 'default_font',  // 修改这里
+                        fontWeight: child.fontWeight || 'normal',
+                        unit: child.unit || '',
+                        integerDigits: child.integerDigits ?? -1,
+                        decimalDigits: child.decimalDigits ?? -1,
+                        textAlign: child.textAlign || 'left',     // 默认左对齐
+                        type: child.type || 0,
+                        minAngle: child.minAngle,
+                        maxAngle: child.maxAngle,
+                        minValue: child.minValue,
+                        maxValue: child.maxValue,
+                        xz_x: child.xz_x,
+                        xz_y: child.xz_y,
+                        picData: child.picData || '',  // 新增临时图片数据字段
+                        pic: child.pic || '',          // 原有文件名字段
+                        url: child.url || '',
+                        data: child.data || '',
+                        interval: child.interval || 60,
+                    })) || []
+                };
+                // 如果图片数据存在且未保存过，添加时间戳参数
+                if (imgData) {
+                    panelData.img += (existingImg ? '?' : '') + Date.now();
+                }
+                panels.push(panelData);
+            });
+            return { panels };
+        }
+
+
+        function generateUUID() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+        function createNew(side = 'left') {
+            const panelName = prompt('请输入面板名称：', '新面板');
+            if (!panelName) return;
+
+            const listId = side === 'left' ? 'leftPanelList' : 'rightPanelList';
+            const newItem = `
+                <div class="list-group-item d-flex align-items-center">
+                    <input class="form-check-input me-3" type="checkbox"
+                           value="${generateUUID()}">
+                    <span class="ms-2">${panelName}</span>
+                    <div class="ms-auto d-flex align-items-center">
+                        <button class="btn btn-danger btn-sm ms-2 delete-btn">×</button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById(listId).insertAdjacentHTML('beforeend', newItem);
+        }
+
+        // 通用删除处理
+        document.querySelectorAll('.list-group').forEach(list => {
+            list.addEventListener('click', function(e) {
+                if (e.target.classList.contains('delete-btn')) {
+                    if (confirm('确定要删除吗？')) {
+                        e.target.closest('.list-group-item').remove();
+                    }
+                }
+            });
+        });
+
+
+        function validateFonts(panelsData) {
+            const fontOptions = document.getElementById('fontFamily').options;
+            const availableFonts = Array.from(fontOptions).map(opt => opt.value);
+
+            // 检查是否有可用字体
+            if (availableFonts.length === 0) {
+                showAlert('{{ translations.no_fonts_error }}', 'error');
+                return false;
+            }
+
+            // 检查所有子项字体是否有效
+            for (const panel of panelsData.panels) {
+                for (const child of panel.sensor) {
+                    if (!availableFonts.includes(child.fontFamily)) {
+                        showAlert(`"${child.label}" {{ translations.invalid_font_error }}`, 'error');
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        // 切换事件监听
+        document.getElementById('typeSelect').addEventListener('change', function() {
+            const newMode = parseInt(this.value);
+            toggleFieldsByType(newMode);
+
+            // 新增：立即同步数据模式
+            if (selectedChildId) {
+                const parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+                const childData = parentElement.childData.sensor.find(c => c.id === selectedChildId);
+                childData.mode = newMode;
+
+                // 特殊处理无图片的扇形类型
+                if (newMode === 2 || newMode === 3 || newMode === 4 && !childData.pic) {
+                    const previewItem = document.getElementById(`preview-${selectedChildId}`);
+                    previewItem.classList.add('missing-image');
+                }
+            }
+            updatePreviewStyle(selectedChildId);
+        });
+
+        // 保存功能
+        document.getElementById('saveBtn').addEventListener('click', async () => {
+            const panelsData = collectPanelData();
+
+            if (!validateFonts(panelsData)) {
+                return;
+            }
+
+
+            try {
+                const response = await fetch('/save_custom_panels', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(collectPanelData())
+                });
+
+                if (response.ok) {
+
+                    // 修改保存成功后的处理逻辑
+                    document.querySelectorAll('.parent-item').forEach(parentElement => {
+                        const data = parentElement.childData;
+
+                        if (parentElement.childData?.bgImage) {
+                            delete parentElement.childData.bgImage; // 清除临时图片数据
+                        }
+
+                        // 同步图片相关属性
+                        if (data.bgFilename && !data.isImageSaved) {
+                            parentElement.dataset.img = data.bgFilename;
+                            data.img = data.bgFilename;
+                            data.isImageSaved = true;
+
+                            // 清理临时存储的图片数据
+                            delete data.bgImage;
+                        }
+
+                    });
+
+                    showAlert('{{ translations.save_success }}', 'success');
+                } else {
+                    showAlert('{{ translations.save_failure }}' + (await response.text()), 'error');
+                }
+
+            } catch (error) {
+                console.error('保存错误:', error);
+                showAlert('{{ translations.save_error }}'+ error, 'error');
+            }
+        });
+
+        // 在页面加载完成后添加事件监听
+        document.addEventListener('DOMContentLoaded', () => {
+
+            document.getElementById('uploadImageGroup').style.display = 'none';
+
+            // 初始化时检查字体是否可用
+            const fontSelect = document.getElementById('fontFamily');
+            if (fontSelect.options.length === 0) {
+                showAlert('{{ translations.no_fonts_error }}', 'error');
+            }
+
+            // 初始化已有的父面板数据
+            document.querySelectorAll('.parent-item').forEach(parentElement => {
+                console.log('222222:', parentElement.dataset);
+                // 仅当childData不存在时初始化
+                if (!parentElement.childData) {
+                    parentElement.childData = {
+                        sensor: JSON.parse(parentElement.dataset.sensor || '[]').map(c => ({
+                            id: c.id,
+                            itemName: c.itemName || '未命名子项',
+                            mode: c.mode || 1,
+                            direction: c.direction || 1,
+                            label: c.label || '未命名',
+                            value: c.value || 0,
+                            x: parseFloat(c.x) || 0,
+                            y: parseFloat(c.y) || 0,
+                            width: c.width || 100,
+                            height: c.height || 40,
+                            // 新增样式字段（与保存时的结构一致）
+                            fontColor: c.fontColor || '#ffffff',
+                            fontSize: c.fontSize || 14,
+                            fontFamily: c.fontFamily || 'default_font',
+                            fontWeight: c.fontWeight || 'normal',
+                            unit: c.unit || '',
+                            integerDigits: c.integerDigits ?? -1,  // 新增行
+                            decimalDigits: c.decimalDigits ?? -1,   // 新增行
+                            textAlign: c.textAlign || 'left',
+                            label_name2: c.label_name2 || '',
+                            type: c.type || 0,
+
+                            minAngle: c.minAngle || 0,
+                            maxAngle: c.maxAngle || 360,
+                            minValue: c.minValue || 0,
+                            maxValue: c.maxValue || 100,
+                            xz_x: c.xz_x || 0,
+                            xz_y: c.xz_y || 0,
+                            pic: c.pic || '',
+                            url: c.url || '',
+                            data: c.data || '',
+                            interval: c.interval || 60,
+                        })),
+                        bgFilename: parentElement.dataset.img || '', // 从data-img属性获取文件名
+                        img: parentElement.dataset.img || '',
+                        isImageSaved: true, // 假设已有图片已保存
+                        bgImage: '' // 初始无背景图数据
+                    };
+                }
+            });
+
+
+
+            const previewPanel = document.getElementById('previewPanel');
+
+            // 双击事件处理
+            previewPanel.addEventListener('dblclick', function(e) {
+                const parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+                if (!parentElement) {
+                    alert(translations.select_parent_first);
+                    return;
+                }
+
+                // 创建隐藏的文件输入
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'image/*';
+                input.style.display = 'none';
+
+                input.onchange = function(e) {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        // 修改FileReader的onload处理函数
+                        reader.onload = function(e) {
+                            const img = new Image();
+                            img.src = e.target.result;
+
+                            img.onload = () => {
+                                // 验证图片尺寸
+                                if (img.width !== 960 || img.height !== 376) {
+                                    showAlert('{{ translations.invalid_image_size }}', 'error');
+                                    return;
+                                }
+
+                                const dataURL = e.target.result;
+                                const mimeMatch = dataURL.match(/data:(.*?);/);
+                                if (!mimeMatch) return;
+
+                                const mimeType = mimeMatch[1];
+                                const format = mimeType.split('/')[1].toLowerCase();
+                                const parentId = parentElement.dataset.id;
+
+                                const filename = `${parentId}.${format === 'jpeg' ? 'jpg' : format}`;
+
+                                parentElement.childData.bgFilename = filename;
+                                parentElement.childData.isImageSaved = false;
+                                parentElement.childData.bgImage = dataURL;
+
+                                previewPanel.style.backgroundImage = `url(${dataURL})`;
+                                parentElement.dataset.img = filename;
+                            };
+
+                            img.onerror = () => {
+                                showAlert('{{ translations.image_load_error }}', 'error');
+                            };
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                };
+
+                document.body.appendChild(input);
+                input.click();
+                document.body.removeChild(input);
+            });
+
+            // 阻止双击事件影响拖动操作
+            previewPanel.addEventListener('mousedown', function(e) {
+                if (e.detail > 1) {
+                    e.stopPropagation();
+                }
+            });
+
+
+            // 修改图片上传处理部分
+            document.getElementById('elementImageInput').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file || !selectedChildId) return;
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const previewItem = document.getElementById(`preview-${selectedChildId}`);
+                    const parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+                    const childData = parentElement.childData.sensor.find(c => c.id === selectedChildId);
+
+                    // 生成唯一文件名
+                    const filename = `${selectedChildId}_${Date.now()}.${file.name.split('.').pop()}`;
+
+                    // 仅存储文件名
+                    childData.pic = filename;
+
+                    // 立即更新显示
+                    if (childData.mode === 2 || childData.mode === 3 || childData.mode === 4) {
+                        previewItem.style.backgroundImage = `url(${e.target.result})`;
+                        previewItem.classList.remove('missing-image');
+                    }
+
+
+                };
+                reader.readAsDataURL(file);
+            });
+
+
+
+            // 绑定导出按钮
+            document.getElementById('exportBtn').addEventListener('click', exportPanel);
+            // 绑定导入按钮
+            document.getElementById('importBtn').addEventListener('click', importPanel);
+        });
+
+
+
+
+
+        // 修改后的拖动排序功能 ================================
+        let dragSort = {
+            item: null,
+            startY: 0,
+            list: null,
+            type: null,
+            parentElement: null,
+            timer: null,
+            isDragging: false,
+            initialEvent: null,    // 新增：存储初始事件
+            currentX: 0,           // 新增：实时鼠标位置
+            currentY: 0
+        };
+
+        // 通用拖动开始处理
+        function startDragSort(e) {
+            // 检测父面板项
+            const parentItem = e.target.closest('.parent-item');
+            if (parentItem && !dragSort.item) {
+                e.preventDefault();
+                dragSort.item = parentItem;
+                dragSort.list = document.getElementById('parentPanelList');
+                dragSort.startY = e.clientY;
+                dragSort.type = 'parent';
+
+                // 添加视觉反馈
+                dragSort.item.style.opacity = '0.6';
+                dragSort.item.style.cursor = 'grabbing';
+                document.addEventListener('mousemove', onDragSortMove);
+                document.addEventListener('mouseup', stopDragSort);
+                return;
+            }
+
+            // 检测子项
+            const childItem = e.target.closest('.child-item');
+            if (childItem && selectedParentId) {
+                e.preventDefault();
+                dragSort.item = childItem;
+                dragSort.list = document.getElementById('childPanelList');
+                dragSort.startY = e.clientY;
+                dragSort.type = 'child';
+                dragSort.parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+
+                childItem.style.opacity = '0.6';
+                childItem.style.cursor = 'grabbing';
+                document.addEventListener('mousemove', onDragSortMove);
+                document.addEventListener('mouseup', stopDragSort);
+            }
+        }
+
+        // 长按开始处理
+        function startLongPress(e) {
+            if (e.target.closest('.preview-item')) return;  // 新增：排除预览元素
+
+            const parentItem = e.target.closest('.parent-item');
+            const childItem = e.target.closest('.child-item');
+            if (!parentItem && !childItem) return;
+
+            e.preventDefault();
+
+            // 保存初始事件信息
+            dragSort.initialEvent = {
+                clientX: e.clientX,
+                clientY: e.clientY
+            };
+
+            dragSort.item = parentItem || childItem;
+            dragSort.type = parentItem ? 'parent' : 'child';
+            dragSort.list = dragSort.type === 'parent' ?
+                document.getElementById('parentPanelList') :
+                document.getElementById('childPanelList');
+
+            // 视觉反馈
+            dragSort.item.classList.add('long-press');
+
+            // 设置计时器
+            dragSort.timer = setTimeout(() => {
+                if (!dragSort.item || !dragSort.item.isConnected) {
+                    return cancelLongPress();
+                }
+                startDragSort();
+                dragSort.isDragging = true;
+            }, 800); // 调整为800毫司更灵敏
+
+            document.addEventListener('mousemove', trackMousePosition);
+            document.addEventListener('mouseup', cancelLongPress);
+        }
+
+        // 新增：实时追踪鼠标位置
+        function trackMousePosition(e) {
+            dragSort.currentX = e.clientX;
+            dragSort.currentY = e.clientY;
+        }
+
+
+        // 修改后的取消长按函数
+        function cancelLongPress() {
+            // 清理事件监听
+            document.removeEventListener('mousemove', trackMousePosition);
+            document.removeEventListener('mouseup', cancelLongPress);
+
+            if (dragSort.timer) {
+                clearTimeout(dragSort.timer);
+                dragSort.timer = null;
+            }
+            if (dragSort.item) {
+                // 新增：完全重置内联样式
+                dragSort.item.style.opacity = '';
+                dragSort.item.style.cursor = '';
+                dragSort.item.style.transform = '';
+                dragSort.item.classList.remove('long-press'); // 确保移除长按样式类
+            }
+            dragSort.item = null;
+            dragSort.initialEvent = null;
+        }
+
+        // 修改后的开始拖动处理
+        function startDragSort() {
+            if (!dragSort.item || !dragSort.item.isConnected) return;
+
+            // 使用初始位置数据
+            dragSort.startY = dragSort.initialEvent.clientY;
+
+            // 更新样式
+            dragSort.item.style.opacity = '0.6';
+            dragSort.item.style.cursor = 'grabbing';
+
+            // 初始化父元素（子项需要）
+            if (dragSort.type === 'child') {
+                dragSort.parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+            }
+
+            // 添加事件监听
+            document.addEventListener('mousemove', onDragSortMove);
+            document.addEventListener('mouseup', stopDragSort);
+        }
+
+        // 修改后的拖动处理
+        function onDragSortMove() {
+            if (!dragSort.isDragging || !dragSort.item) return;
+
+            const items = Array.from(dragSort.list.children);
+            const currentIndex = items.indexOf(dragSort.item);
+
+            // 使用实时鼠标位置
+            const clientY = dragSort.currentY;
+
+            // 计算目标位置
+            let targetIndex = items.findIndex(item => {
+                const rect = item.getBoundingClientRect();
+                return clientY < rect.top + rect.height/2;
+            });
+            if (targetIndex === -1) targetIndex = items.length - 1;
+
+            // 执行位置交换
+            if (currentIndex !== -1 && targetIndex !== -1 && currentIndex !== targetIndex) {
+                const targetItem = items[targetIndex];
+                const insertNode = targetIndex > currentIndex ?
+                    targetItem.nextSibling : targetItem;
+
+                try {
+                    dragSort.list.insertBefore(dragSort.item, insertNode);
+                } catch (e) {
+                    dragSort.list.appendChild(dragSort.item);
+                }
+            }
+        }
+
+        // 修改后的停止拖动函数
+        function stopDragSort() {
+            // 样式重置保障
+            if (dragSort.item) {
+                // 完全重置所有内联样式
+                dragSort.item.style.opacity = '';
+                dragSort.item.style.cursor = '';
+                dragSort.item.style.transform = '';
+                dragSort.item.classList.remove('long-press');
+            }
+
+            // 新增数据同步逻辑（在此处添加）
+            if (dragSort.type === 'child' && dragSort.parentElement) {
+                const childList = document.getElementById('childPanelList');
+                const children = Array.from(childList.children);
+                const newChildrenOrder = children.map(childElement => {
+                    return dragSort.parentElement.childData.sensor.find(c => c.id === childElement.dataset.id);
+                }).filter(c => c);
+                dragSort.parentElement.childData.sensor = newChildrenOrder;
+            }
+
+            // 完全重置状态
+            dragSort.item = null;
+            dragSort.list = null;
+            dragSort.type = null;
+            dragSort.parentElement = null;
+            dragSort.isDragging = false;
+            dragSort.initialEvent = null;
+
+            // 强制触发样式重绘
+            if (dragSort.item) {
+                dragSort.item.offsetHeight; // 触发重绘
+            }
+
+            // 移除所有可能的事件监听
+            document.removeEventListener('mousemove', onDragSortMove);
+            document.removeEventListener('mouseup', stopDragSort);
+            document.removeEventListener('mousemove', trackMousePosition);
+            document.removeEventListener('mouseup', cancelLongPress);
+        }
+
+        // 初始化事件监听（替换原来的mousedown监听）
+        document.getElementById('parentPanelList').addEventListener('mousedown', startLongPress);
+        document.getElementById('childPanelList').addEventListener('mousedown', startLongPress);
+
+        // 修改selectChildItem函数
+        function selectChildItem(childElement) {
+
+            // 新增：确保元素存在且未选中
+            if (!childElement || childElement.classList.contains('selected')) return;
+            // 新增焦点控制：移除所有输入框焦点
+            if (document.activeElement) {
+                document.activeElement.blur();
+            }
+            // 移除所有选中状态
+            document.querySelectorAll('.child-item, .preview-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+
+            // 设置当前选中
+            childElement.classList.add('selected');
+            selectedChildId = childElement.dataset.id;
+
+            // 立即加载设置
+            loadStyleSettings(selectedChildId);
+
+            // 高亮对应预览元素
+            const previewItem = document.getElementById(`preview-${selectedChildId}`);
+            if (previewItem) {
+
+                previewItem.classList.add('selected');
+                previewItem.scrollIntoView({block: "nearest", inline: "nearest"});
+
+                const parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+                // 获取子项数据
+                const childData = parentElement.childData.sensor.find(c => c.id === selectedChildId);
+
+                // 强制刷新图片显示
+                if (childData.mode === 2 || childData.mode === 3 || childData.mode === 4) {
+                    if (childData.pic) {
+                        previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                        previewItem.classList.remove('missing-image');
+                    } else {
+                        previewItem.classList.add('missing-image');
+                    }
+                }
+            }
+
+            // 显示设置面板（新增）
+            const settingsPanel = document.getElementById('childSettingsPanel');
+            settingsPanel.style.display = 'block';
+
+        }
+
+        // 修复键盘控制功能
+        document.addEventListener('keydown', (e) => {
+            // 新增：当焦点在输入框时阻止方向键默认行为
+            if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) {
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                    e.preventDefault();
+                }
+                return; // 焦点在表单元素时不执行移动逻辑
+            }
+
+            if (!selectedChildId) return;
+
+            const previewItem = document.getElementById(`preview-${selectedChildId}`);
+            if (!previewItem) return;
+
+            const parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+            const childData = parentElement.childData.sensor.find(c => c.id === selectedChildId);
+
+            let dx = 0, dy = 0;
+            switch(e.key) {
+                case 'ArrowUp': dy = -1; break;
+                case 'ArrowDown': dy = 1; break;
+                case 'ArrowLeft': dx = -1; break;
+                case 'ArrowRight': dx = 1; break;
+                default: return;
+            }
+
+
+            // 修改后的坐标计算逻辑
+            if (childData.mode === 2) {
+                // 直接调整中心点坐标
+                const newCenterX = childData.x + dx;
+                const newCenterY = childData.y + dy;
+
+                // 计算并限制有效范围
+                const maxX = previewPanel.offsetWidth;
+                const maxY = previewPanel.offsetHeight;
+                childData.x = Math.max(0, Math.min(newCenterX, maxX));
+                childData.y = Math.max(0, Math.min(newCenterY, maxY));
+
+                // 转换为中心点对应的左上角坐标
+                const left = childData.x - previewItem.offsetWidth / 2;
+                const top = childData.y - previewItem.offsetHeight / 2;
+
+                previewItem.style.left = `${left}px`;
+                previewItem.style.top = `${top}px`;
+            } else if (childData.mode === 3) {
+                // 直接调整中心点坐标
+                const newCenterX = childData.x + dx;
+                const newCenterY = childData.y + dy;
+
+                // 计算并限制有效范围
+                const maxX = previewPanel.offsetWidth;
+                const maxY = previewPanel.offsetHeight;
+                childData.x = Math.max(0, Math.min(newCenterX, maxX));
+                childData.y = Math.max(0, Math.min(newCenterY, maxY));
+
+                // 转换为中心点对应的左上角坐标
+                const left = childData.x;
+                const top = childData.y;
+
+                previewItem.style.left = `${left}px`;
+                previewItem.style.top = `${top}px`;
+            } else if (childData.mode === 4) {
+                // 直接调整中心点坐标
+                const newCenterX = childData.x + dx;
+                const newCenterY = childData.y + dy;
+
+                // 计算并限制有效范围
+                const maxX = previewPanel.offsetWidth;
+                const maxY = previewPanel.offsetHeight;
+                childData.x = Math.max(0, Math.min(newCenterX, maxX));
+                childData.y = Math.max(0, Math.min(newCenterY, maxY));
+
+                // 转换为中心点对应的左上角坐标
+                const left = (childData.x - previewItem.offsetWidth / 2) + parseFloat(childData.xz_x);
+                const top = (childData.y - previewItem.offsetHeight / 2) + parseFloat(childData.xz_y);
+
+                previewItem.style.left = `${left}px`;
+                previewItem.style.top = `${top}px`;
+            } else {
+                // 原有非扇形元素的处理
+                const panelWidth = previewPanel.offsetWidth - previewItem.offsetWidth;
+                const panelHeight = previewPanel.offsetHeight - previewItem.offsetHeight;
+                const newX = Math.max(0, Math.min(childData.x + dx, panelWidth));
+                const newY = Math.max(0, Math.min(childData.y + dy, panelHeight));
+
+                childData.x = newX;
+                childData.y = newY;
+                previewItem.style.left = `${newX}px`;
+                previewItem.style.top = `${newY}px`;
+            }
+
+
+            // 同步到输入框（始终显示中心点坐标）
+            document.getElementById('posX').value = childData.x.toFixed(2);
+            document.getElementById('posY').value = childData.y.toFixed(2);
+        });
+
+        // 导出功能
+        function exportPanel() {
+            if (!selectedParentId) {
+                showAlert('{{ translations.select_parent_first }}', 'error');
+                return;
+            }
+            window.location.href = `/export_panel/${selectedParentId}`;
+        }
+
+        // 导入功能
+        function importPanel() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.zip';
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                try {
+                    const response = await fetch('/import_panel', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const result = await response.text();
+                    if (response.ok) {
+                        showAlert('{{ translations.import_success }}', 'success');
+                        setTimeout(() => location.reload(), 1000); // 1秒后刷新页面
+                    } else {
+                        showAlert(`{{ translations.import_failed }}: ${result}`, 'error');
+                    }
+                } catch (error) {
+                    showAlert(`{{ translations.import_error }}: ${error.message}`, 'error');
+                }
+            };
+            input.click();
+        }
+
+        // 修改图片上传处理函数
+        function handleElementImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file || !selectedChildId) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.src = e.target.result;
+
+                img.onload = () => {
+                    const previewItem = document.getElementById(`preview-${selectedChildId}`);
+                    const parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
+                    const childData = parentElement.childData.sensor.find(c => c.id === selectedChildId);
+
+                    // 保存图片数据
+                    childData.picData = e.target.result;
+                    childData.pic = ''; // 等待保存时生成文件名
+
+                    // 如果是扇形模式，调整尺寸
+                    if (childData.mode === 2) {
+                        // 更新宽度和高度为图片尺寸
+                        childData.width = img.width;
+                        childData.height = img.height;
+
+                        // 更新表单输入
+                        document.getElementById('width').value = img.width;
+                        document.getElementById('height').value = img.height;
+
+                        // 更新预览元素尺寸
+                        previewItem.style.width = `${img.width}px`;
+                        previewItem.style.height = `${img.height}px`;
+
+                        // 调整位置保持中心点不变
+                        const centerX = childData.x;
+                        const centerY = childData.y;
+                        const newLeft = centerX - img.width / 2;
+                        const newTop = centerY - img.height / 2;
+                        previewItem.style.left = `${newLeft}px`;
+                        previewItem.style.top = `${newTop}px`;
+                    } else if (childData.mode === 3) {
+                        // 更新宽度和高度为图片尺寸
+                        childData.width = img.width;
+                        childData.height = img.height;
+
+                        // 更新表单输入
+                        document.getElementById('width').value = img.width;
+                        document.getElementById('height').value = img.height;
+
+                        // 更新预览元素尺寸
+                        previewItem.style.width = `${img.width}px`;
+                        previewItem.style.height = `${img.height}px`;
+
+                        // 调整位置保持中心点不变
+                        const centerX = childData.x;
+                        const centerY = childData.y;
+                        const newLeft = centerX;
+                        const newTop = centerY;
+                        previewItem.style.left = `${newLeft}px`;
+                        previewItem.style.top = `${newTop}px`;
+                    } else if (childData.mode === 4) {
+                        // 更新宽度和高度为图片尺寸
+                        childData.width = img.width;
+                        childData.height = img.height;
+
+                        // 更新表单输入
+                        document.getElementById('width').value = img.width;
+                        document.getElementById('height').value = img.height;
+
+                        // 更新预览元素尺寸
+                        previewItem.style.width = `${img.width}px`;
+                        previewItem.style.height = `${img.height}px`;
+
+                        // 调整位置保持中心点不变
+                        const centerX = childData.x;
+                        const centerY = childData.y;
+                        const newLeft = centerX - img.width / 2;
+                        const newTop = centerY - img.height / 2;
+                        previewItem.style.left = `${newLeft}px`;
+                        previewItem.style.top = `${newTop}px`;
+                    }
+
+                    // 强制创建绿点
+                    if ([2, 4].includes(childData.mode)) {
+                        if (!previewItem.querySelector('.center-dot')) {
+                            const dot = document.createElement('div');
+                            dot.className = 'center-dot';
+                            previewItem.appendChild(dot);
+                        }
+
+                        // 立即更新绿点位置
+                        requestAnimationFrame(() => {
+                            const dot = previewItem.querySelector('.center-dot');
+                            if (dot) {
+                                const width = previewItem.offsetWidth;
+                                const height = previewItem.offsetHeight;
+                                const xz_x = parseFloat(childData.xz_x) || 0;
+                                const xz_y = parseFloat(childData.xz_y) || 0;
+
+                                const centerX = width/2 - xz_x;
+                                const centerY = height/2 - xz_y;
+                                dot.style.left = `${centerX}px`;
+                                dot.style.top = `${centerY}px`;
+                                dot.style.display = 'block';
+                            }
+                        });
+                    }
+
+                    // 更新预览显示
+                    previewItem.style.backgroundImage = `url(${e.target.result})`;
+                    previewItem.classList.remove('missing-image');
+
+                    // 更新图片预览
+                    document.getElementById('previewImage').src = e.target.result;
+                    document.getElementById('previewImageContainer').style.display = 'block';
+                };
+
+            };
+            reader.readAsDataURL(file);
+        }
+
+
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统登录</title>
+    <link rel="shortcut icon" href="{{ url_for('static', filename='images/icon.ico') }}">
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+    <style>
+        body {
+            background-color: #121212; /* 深色背景 */
+            color: white;
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .login-card {
+            width: 500px;
+            height: 390px; /* 设置固定高度 */
+            border-radius: 15px;
+            background-image: url("{{ url_for('static', filename='images/back.png') }}"); /* 设置背景图片 */
+            background-size: cover; /* 确保背景图片覆盖整个卡片 */
+            background-position: center; /* 图片居中 */
+            background-repeat: no-repeat; /* 禁止重复 */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            display: flex;
+            flex-direction: column; /* 使子元素垂直排列 */
+            justify-content: center; /* 让内容垂直居中 */
+
+            /* 去掉边框和阴影 */
+            border: none;       /* 去掉边框 */
+            box-shadow: none;   /* 去掉阴影 */
+            /* 新增 Flexbox 居中 */
+            margin: 0 auto; /* 水平居中 */
+        }
+
+        .card-header {
+            position: relative; /* 改为相对定位 */
+            color: #33cc33;
+            font-size: 1.5rem;
+            text-align: right; /* 右对齐 */
+            width: 100%; /* 使其宽度与卡片一样 */
+            padding: 3px 10px;
+            box-sizing: border-box; /* 包括内边距在内计算宽度 */
+            background-color: transparent; /* 改为透明背景 */
+            border: none; /* 可选：如果需要去掉边框 */
+        }
+
+        .form-control {
+            background-color: #d3d3d3;
+            border: 1px solid #444;
+            color: white;
+            width: 90%; /* 设置文本框宽度为 90% */
+            margin: 0 auto; /* 水平居中 */
+            display: block; /* 使元素作为块级元素 */
+        }
+
+        .form-control:focus {
+            border-color: #33cc33;
+            box-shadow: 0 0 0 0.25rem rgba(51, 204, 51, 0.25);
+        }
+
+        .btn-primary {
+            background-color: #33cc33;
+            border-color: #28a828;
+            width: 90%; /* 设置按钮宽度为 90% */
+            margin: 0 auto; /* 水平居中 */
+            display: block; /* 使按钮作为块级元素 */
+        }
+
+        .btn-primary:hover {
+            background-color: #28a828;
+            border-color: #1f7f1f;
+        }
+
+        /* 提示消息样式 */
+        #alertContainer {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+        }
+
+        .alert-message {
+            padding: 12px 24px;
+            margin-bottom: 10px;
+            border: 3px solid;
+            border-radius: 0;
+            color: white;
+            font-weight: bold;
+            animation: slideIn 0.3s ease-out;
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+
+        .alert-success {
+            border-color: #33ff00 !important;
+        }
+
+        .alert-error {
+            border-color: #ff3333 !important;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+
+        /* 登录按钮悬停效果 */
+        button[type="submit"]:hover {
+            border-color: #00ff00 !important;
+            color: #00ff00 !important;
+            background-color: rgba(51, 255, 0, 0.2) !important;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="alertContainer">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert-message alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="card login-card">
+                    <div class="card-header">
+                        <h3 class="mb-0">{{ translations['admin_panel'] }}</h3>
+                    </div>
+                    <div class="card-body" style="margin-top: 40px;">
+                        <form method="POST">
+                            <div class="mb-3">
+                                <label for="username" class="form-label" style="color: #33cc33; margin-left: 20px;">{{ translations['username'] }}</label>
+                                <input type="text"
+                                       class="form-control"
+                                       id="username"
+                                       name="username"
+                                       required
+                                       placeholder="{{ translations['username_placeholder'] }}">
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="password" class="form-label" style="color: #33cc33; margin-left: 20px;">{{ translations['password'] }}</label>
+                                <input type="password"
+                                       class="form-control"
+                                       id="password"
+                                       name="password"
+                                       required
+                                       placeholder="{{ translations['password_placeholder'] }}">
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" style="
+                                background-color: transparent;
+                                border: 3px solid #33ff00;
+                                border-radius: 0;
+                                color: #33ff00;
+                                padding: 8px 16px;
+                                height: 35px;             /* 直接设置高度 */
+                                line-height: 10px;        /* 确保文字垂直居中 */
+                                font-weight: bold;        /* 字体加粗 */
+                                margin-top: 30px;         /* 下移 30px */
+                            ">{{ translations['login'] }}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<!--    <script src="https://cdn.bootcdn.net/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>-->
+    <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+
+    <script>
+    // 统一提示处理
+    document.addEventListener('DOMContentLoaded', function() {
+        // 自动隐藏所有提示
+        const alerts = document.querySelectorAll('.alert-message');
+        alerts.forEach(alert => {
+            if(alert.textContent.trim().length > 0) {
+                alert.style.display = 'block';
+                setTimeout(() => {
+                    alert.style.display = 'none';
+                }, 2000);
+            }
+        });
+    });
+
+    </script>
+</body>
+</html>

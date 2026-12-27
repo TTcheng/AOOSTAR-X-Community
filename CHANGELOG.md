@@ -1,0 +1,136 @@
+# 更新日志
+
+## 1.5.0（2026-12-27）
+
+**整体改名 + 默认端口后移**：工程从 `AOOSTAR-X-project` 更名为
+**`AOOSTAR-X-Community`**，并把默认服务端口从 5123 改为 **5124**，
+使社区版能与正在运行的官方 AOOSTAR-X 插件**并存**、互不抢端口。
+
+### 改名范围（我们的身份）
+
+| 项 | 改前 | 改后 |
+|---|---|---|
+| 工程目录 | `AOOSTAR-X-project` | `AOOSTAR-X-Community` |
+| Linux 包 | `AOOSTAR-X-linux-<ver>.tar.gz` | `AOOSTAR-X-Community-linux-<ver>.tar.gz` |
+| Linux 包启动脚本 | `AOOSTAR-X` | `AOOSTAR-X-Community` |
+| fnOS appname | `AOOSTAR-X` | `AOOSTAR-X-Community` |
+| fnOS 显示名 | AOOSTAR X | AOOSTAR X Community |
+| fnOS 负载启动脚本 | `server/AOOSTAR-X` | `server/AOOSTAR-X-Community` |
+| fnOS 共享目录 | `AOOSTAR-X`、`AOOSTAR-X/data` | `AOOSTAR-X-Community`、`AOOSTAR-X-Community/data` |
+| 源码包 | `AOOSTAR-X-project-<ver>-src.tar.gz` | `AOOSTAR-X-Community-project-<ver>-src.tar.gz` |
+| systemd 服务 | `aoostar-x.service` | `aoostar-x-community.service` |
+| 系统配置目录 | `/etc/aoostar-x` | `/etc/aoostar-x-community` |
+| 用户配置目录 | `~/.config/AOOSTAR-X` | `~/.config/AOOSTAR-X-Community` |
+| 运行日志目录 | `<配置目录>/logs` | `<配置目录>/aoostar-x-community-logs` |
+| pip 包名 / 命令 | `aoostar-x` | `aoostar-x-community` |
+| 后台端口 | 5123 | **5124** |
+
+端口可用 `AOOSTAR_WEB_PORT=5123` 改回官方端口。
+
+官方原版的标识**保持不变**：`spec/` 下的逆向证据、`resources/static/` 与
+`resources/sys_img/` 的官方资源、官方字体名（HarmonyOS_Sans_SC*）、
+以及文档中描述官方版行为的表述，均按原样保留。
+
+### 其它
+
+* 新增社区版身份护栏断言：默认端口 5124、Web 后端默认端口一致、
+  配置与日志目录名区分、版本号与 `VERSION` 文件一致。
+* 工程初始化为独立 git 仓库（仓库级 `user.name` / `user.email`），
+  `.gitignore` 忽略 `__pycache__`、`build/`、`vendor/`、`dist/`。
+
+## 1.4.1（2026-12-27）
+
+**副屏画面修复**：上一版（1.4.0）的渲染有两个真问题，用户在副屏上直接看得到。
+
+### 根因（以官方 1.3.6 程序为基准定位）
+
+把官方安装包里的 PyInstaller 运行时解出来，离线跑起**原程序**并拦截
+`draw.text` 调用，拿到原程序自己的真实帧与每一段文字的真实落笔位置
+（存进 `spec/reference_render.json`），据此逐项校对：
+
+1. **数字/英文全是豆腐块**：随包字体用的是 Droid Sans Fallback，
+   它的字形表里**根本没有拉丁字母和数字**，所有 ASCII 字符都落到同一个
+   .notdef（空心方框），画面上只有背景图自带的 "°C / CPU / RAM / GPU:" 还能看。
+   → 改用 **Noto Sans CJK SC Bold**（SIL OFL 1.1，可再分发），覆盖中文/数字/英文/℃。
+2. **文字没有按锚点居中**：原程序的水平对齐是
+   `left → x`、`right → x + width − w`、其它 → `x + (width − w) / 2`，
+   垂直一律 `y + (height − h) / 2`；配置里 `width/height` 是 0 时即"以 (x, y) 居中"。
+   旧还原实现写成 `align == "center" and w`，判空后**所有文字都变成左对齐 + 顶对齐**
+   —— 这才是旧样张"布局乱"的真正原因，与字体无关。
+3. **绘制类型分派字段搞错**：原程序按元素的 `mode` 分派（1=文本 2=扇形 3=进度条
+   4=指针），`type` 是数据源类型（1=整机 2=存储）。旧实现用 `type` 分派，
+   把进度条当文字画。
+
+### 其它同步修正
+
+* 文字宽度改为与原程序同口径：Σ 字形前进宽度 × 字号 / unitsPerEm；
+  文字高度 = (hhea.ascent − hhea.descent) × 字号 / unitsPerEm
+  （直接读字体文件的 head/hhea 表，不需要额外依赖 fontTools）。
+* 元素画在**独立透明图层**上、按墨迹包围盒裁剪后再合成（原程序的 composite_layers）。
+* 背景图只在尺寸不是 960×376 时才 LANCZOS 缩放（旧实现每次都重采样，背景发虚）。
+* 数值格式对齐原程序 `format_value`（整数位溢出用 '9' 兜底、小数位不补前导零）。
+* 速率单位改回原程序口径：1000 进制、`≥100` 用整数、否则一位小数。
+* 日期元素由程序实时生成，格式同原程序 `MM/DD  HH:MM`。
+* **背景图缓存污染**：背景图带缓存，直接拿去 alpha 合成会把缓存对象改掉，
+  同一进程里第二次渲染会拿到"画过字的背景"。现在合成前先复制。
+
+### 验证补强（44 → 54 项）
+
+新增：字体字形覆盖（数字/拉丁/符号/中文都不得是 .notdef）、数字与拉丁字形彼此不同、
+文字按锚点对齐、绘制类型按 `mode` 分派、每段文字区域都有实际墨迹、
+进度条按图片绘制、**与原程序真实落笔位置逐项一致**、日期格式一致。
+
+另加 `tools/check_render.py`（`make check-render`）：把两个包解开，用**包内自带的**
+resources 渲染，与 `evidence/rendered_panel.png` 比 sha256 —— 专门防
+"工程里渲染正常、打包后字体没带上"。
+
+离线样张改用**固定时刻**（`sample.SAMPLE_NOW`），保证 PNG 逐字节可复现。
+
+## 1.4.0（2026-12-25）
+
+由 AOOSTAR-X 1.3.6 官方安装包的只读逆向产物工程化重建。协议、画面格式、
+12 条 Web 路由、三语文案与官方版保持一致。
+
+### 工程化
+
+* 源码拆成 `aoostar` 包（protocol / config / sensors / render / web / app /
+  i18n / miniweb / serialio / sample），带版本号与 `pyproject.toml` 元数据。
+* 一条命令构建两种包：`./build.sh`（或 `make dist`）→ Linux tar.gz + fnOS `.fpk`
+  + 工程源码包；`make verify` 跑实现验证，`make check` 校验三个产物的结构。
+* 保留逆向工具链与证据（`tools/`、`spec/`），验证脚本迁入工程。
+
+### 修复
+
+* **资源路径相对化导致的三项失败**：`resource_path()` 一律返回绝对路径，
+  并新增 `AOOSTAR_RESOURCES`（打包场景）；`AOOSTAR_CARCHIVE` 仍兼容。
+  原还原包 README 第 4 步用相对路径会失败 3 项（登录页 / 配置页 / 模板查找），
+  现在 44 项验证全部通过。
+* 仅后台模式（`AOOSTAR_DISABLE_SERIAL=1`）下服务会立刻退出：补上运行标志位。
+* 退出路径 `NameError: fcntl`：`fcntl` 提到模块级导入。
+* Linux 包产物名被循环变量覆盖（曾生成 `remove_service.sh.tar.gz`）。
+* fnOS 负载里的启动脚本指向不存在的 `server/app/main.py`。
+* 产物结构校验脚本的顶层目录判断写错（tar 成员名不带尾斜杠）。
+* 安装包内文件权限沿用源目录的 000 模式，非 root 用户读不了：构建时归一化。
+* **打包后启动脚本丢掉可执行位**：`_normalize_modes()` 把无扩展名的启动脚本
+  （`AOOSTAR-X`、`cmd/*`）降成 0644；现改为保留已有可执行位，fnOS 的 `cmd/*`
+  显式 0755（与官方包的 0755 一致）。
+* 源码包条目重复 2–5 次且泄漏 `__pycache__`：改为只收文件、排除缓存、
+  显式设置权限（14.6 MB → 4.8 MB）。
+
+### 新增能力
+
+* **零依赖 Web 运行时** `miniweb.py`：Flask 不可用时用标准库实现 Flask/Jinja
+  子集，保证无 pip / 无外网的 NAS 上后台界面照常可用；装了 Flask 则优先用 Flask。
+* **零依赖串口实现** `serialio.py`：pyserial 不可用时用 `termios2` + `BOTHER`
+  设置 1 500 000 bps，并按 VID/PID 从 sysfs 找设备节点。
+* **采集兜底**：psutil 不可用时改读 `/proc/stat`、`/proc/meminfo`、`/proc/net/dev`。
+* **字体兜底**：官方 HarmonyOS 字体不可再分发，改用 Droid Sans Fallback（Apache-2.0），
+  并做字体名映射，保证中文正常渲染。
+* 离线自检入口：`python3 src/main.py --render out.png`（不连串口渲染样张）。
+* `vendor/` 机制：把 Pillow 等依赖随包携带（飞牛以 root 运行，看不到用户 site-packages）。
+
+### 已知未做
+
+* 后台口令仍明文存储与比对；Web 仍监听 `0.0.0.0:5123`，无 TLS/CSRF。
+* 整帧仍按 15 360 次 write 下发，未做批量写优化。
+* 生成的 `.fpk` **未签名**（官方由天钡用开发者证书签名）。

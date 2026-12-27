@@ -1,0 +1,28 @@
+{
+    "data-share":
+    {
+        "shares":
+        [
+            {
+                "name": "AOOSTAR-X-Community",
+                "permission":
+                {
+                    "rw":
+                    [
+                        "AOOSTAR-X-Community"
+                    ]
+                }
+            },
+            {
+                "name": "AOOSTAR-X-Community/data",
+                "permission":
+                {
+                    "rw":
+                    [
+                        "AOOSTAR-X-Community"
+                    ]
+                }
+            }
+        ]
+    }
+}

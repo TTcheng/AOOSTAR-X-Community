@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统配置</title>
+    <!-- 添加Bootstrap样式 -->
+    <link rel="shortcut icon" href="{{ url_for('static', filename='images/icon.ico') }}">
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+    <style>
+        body {
+            background-color: #121212;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        .config-card {
+            width: 500px;
+            border-radius: 15px; /* 保留圆角 */
+            padding: 20px;      /* 保留内边距 */
+
+            /* 背景图片设置 */
+            background-image: url("{{ url_for('static', filename='images/back.png') }}");
+            background-size: cover;     /* 覆盖整个容器 */
+            background-position: center; /* 图片居中显示 */
+            background-repeat: no-repeat; /* 禁止重复 */
+
+            /* 去掉边框和阴影 */
+            border: none;       /* 去掉边框 */
+            box-shadow: none;   /* 去掉阴影 */
+            /* 新增 Flexbox 居中 */
+            margin: 0 auto; /* 水平居中 */
+
+        }
+
+
+        .nav-header {
+            background-color: #1f1f1f;
+            color: white;
+        }
+
+        .navbar-brand {
+            color: #33ff00; /* 设置默认颜色 */
+        }
+
+        .navbar-brand:hover {
+            color: #33ff00; /* 鼠标悬停时颜色与正常状态相同 */
+            background-color: transparent; /* 禁止背景颜色变化 */
+            text-decoration: none; /* 禁用下划线效果 */
+        }
+
+        .navbar-brand:active {
+            color: #33ff00; /* 点击后的颜色保持不变 */
+            background-color: transparent; /* 禁止点击后的背景色变化 */
+            text-decoration: none; /* 禁用点击后的下划线效果 */
+        }
+
+        /* 添加一个新的规则，确保点击后也不会变颜色 */
+        .navbar-brand:focus {
+            color: #33ff00; /* 设置获得焦点时的颜色 */
+            background-color: transparent; /* 禁止焦点时的背景色变化 */
+            text-decoration: none; /* 禁用焦点时的下划线效果 */
+        }
+
+
+
+        .navbar .btn {
+            background-color: #33cc33;
+            border: none;
+        }
+
+        .navbar .btn:hover {
+            background-color: #28a828;
+        }
+
+        .form-label {
+            color: #b3b3b3;
+        }
+
+        .form-control {
+            background-color: #333;
+            color: white;
+            border: 1px solid #444;
+        }
+
+        .form-control:focus {
+            border-color: #33cc33;
+        }
+
+        .btn-primary {
+            background-color: #33cc33;
+            border-color: #28a828;
+        }
+
+        .btn-primary:hover {
+            background-color: #28a828;
+            border-color: #1f7f1f;
+        }
+
+        .card-header {
+            background-color: #1a1a1a;
+            color: #33cc33;
+            font-size: 1.2rem;
+        }
+
+        .form-check {
+            margin-bottom: 15px;
+        }
+
+        .form-check input {
+            margin-right: 10px;
+        }
+
+
+        /* 自定义复选框样式 */
+        .form-check-input {
+
+            /* 视觉隐藏但保留布局空间 */
+            position: absolute !important;
+            opacity: 0 !important;
+            width: 1px !important;
+            height: 1px !important;
+            margin: -1px !important;
+            overflow: hidden !important;
+            clip: rect(0, 0, 0, 0) !important;
+            pointer-events: none !important;  /* 禁用鼠标交互 */
+        }
+
+        .form-check-label {
+            color: #b3b3b3;
+            position: relative;
+            padding-left: 35px; /* 为自定义复选框留出空间 */
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* 自定义复选框外观 */
+        .form-check-label::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            border: 2px solid white; /* 白色直角边框 */
+            background-color: transparent;
+            transition: all 0.3s ease;
+        }
+
+        /* 选中状态样式 */
+        .form-check-input:checked + .form-check-label::before{
+            background-color: transparent; /* 保持透明背景 */
+            border-color: white;         /* 保持白色边框 */
+        }
+
+
+        /* 选中时的绿色小方块 */
+        .form-check-input:checked + .form-check-label::after{
+            content: "";
+            position: absolute;
+            left: 4px; /* 调整位置，与边框有间隔 */
+            top: 50%;
+            transform: translateY(-50%);
+            width: 12px; /* 小方块尺寸 */
+            height: 12px;
+            background-color: #33ff00; /* 绿色方块 */
+            transition: all 0.3s ease;
+        }
+
+
+        /* 完整覆盖禁用状态 */
+        .form-check-input:disabled + .form-check-label::before {
+            border-color: white !important;    /* 强制白色边框 */
+            background-color: transparent !important;
+            opacity: 1 !important;            /* 禁用Bootstrap的透明度覆盖 */
+        }
+
+        /* 禁用+选中状态的绿色方块 */
+        .form-check-input:disabled:checked + .form-check-label::after {
+            background-color: #33ff00 !important;
+            left: 4px !important;              /* 精确控制位置 */
+        }
+
+        /* 清除Bootstrap默认禁用样式 */
+        .form-check-input:disabled {
+            opacity: 1 !important; /* 覆盖Bootstrap的opacity: .65 */
+        }
+        .form-check-input:disabled ~ .form-check-label {
+            opacity: 1 !important; /* 覆盖Bootstrap的标签变暗效果 */
+        }
+
+        /* 确保伪元素可见性 */
+        .form-check-label::before,
+        .form-check-label::after {
+            pointer-events: none; /* 防止伪元素遮挡点击 */
+            z-index: 1;           /* 提升层级覆盖原生样式 */
+        }
+
+
+
+        /* 提示消息样式 */
+        #alertContainer {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+        }
+
+        .alert-message {
+            padding: 12px 24px;
+            margin-bottom: 10px;
+            border: 3px solid;
+            border-radius: 0;
+            color: white;
+            font-weight: bold;
+            animation: slideIn 0.3s ease-out;
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+
+        .alert-success {
+            border-color: #33ff00 !important;
+        }
+
+        .alert-error {
+            border-color: #ff3333 !important;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+
+        .dropdown-item:hover {
+            background-color: #92ff6a !important;
+            color: #121212 !important;
+        }
+
+        .dropdown-item:focus {
+            background-color: #28a828 !important;
+            color: white !important;
+        }
+        .dropdown-toggle {
+            position: relative;
+            min-width: 100px; /* 统一按钮最小宽度 */
+            padding-right: 25px !important; /* 为图标保留空间 */
+        }
+
+        .dropdown-toggle::after {
+            position: absolute;
+            right: 8px; /* 固定图标位置 */
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        /* 新增悬停效果 */
+        /* 自定义面板和注销按钮 */
+        a[href="/custom_panel"]:hover,
+        a[href="/logout"]:hover,
+        /* 修改密码按钮 */
+        button[data-bs-target="#passwordModal"]:hover,
+        /* OK按钮 */
+        button[type="submit"]:hover {
+            border-color: #00ff00 !important;
+            color: #00ff00 !important;
+            background-color: rgba(51, 255, 0, 0.2) !important;
+        }
+
+    </style>
+</head>
+<body>
+
+
+    <div id="alertContainer">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert-message alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg nav-header">
+        <div class="container">
+
+            <div class="d-flex align-items-center flex-grow-1">
+                <!-- 品牌标识 -->
+                <a class="navbar-brand me-3" href="#">
+                    <i class="bi bi-gear"></i> {{ translations.admin_panel }}
+                </a>
+
+                <!-- 新增型号选择下拉框 -->
+                <div class="dropdown">
+                    <button class="btn dropdown-toggle"
+                            type="button"
+                            id="modelDropdown"
+                            data-bs-toggle="dropdown"
+                            style="
+                                border: 2px solid #33ff00;
+                                color: white;
+                                background-color: transparent;
+                                height: 30px;
+                                padding: 0 12px;
+                                line-height: 28px;">
+                        {{ 'WTR MAX' if type == 1 else 'GEM12' }}
+                    </button>
+                    <ul class="dropdown-menu"
+                        aria-labelledby="modelDropdown"
+                        style="background-color: #2d2d2d; border: 1px solid #33ff00;">
+                        <li><a class="dropdown-item" href="#" data-value="1" style="color: white;">WTR MAX</a></li>
+                        <li><a class="dropdown-item" href="#" data-value="2" style="color: white;">GEM12</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="d-flex">
+                <!-- 自定义面板按钮 -->
+                <a href="/custom_panel" class="btn me-2"
+                    style="
+                        background-color: transparent;
+                        border: 3px solid #33ff00;
+                        border-radius: 0;
+                        color: #33ff00;
+                        padding: 8px 16px;
+                        min-width: 120px;
+                        height: 30px;
+                        line-height: 10px;
+                        font-weight: bold;
+                        transition: all 0.3s ease;
+                        text-decoration: none;">
+                    {{ translations.custom_panel }}
+                </a>
+                <!-- 添加修改密码按钮 -->
+                <button class="btn me-2"
+                        style="
+                            background-color: transparent;
+                            border: 3px solid #33ff00;
+                            border-radius: 0;
+                            color: #33ff00;
+                            padding: 8px 16px;
+                            min-width: 120px;  /* 设置最小宽度，保证按钮不会过小 */
+                            height: 30px;
+                            line-height: 10px;
+                            font-weight: bold;
+                            transition: all 0.3s ease;"
+                        data-bs-toggle="modal"
+                        data-bs-target="#passwordModal">
+                    {{ translations.modify_password }}
+                </button>
+                <a href="/logout" class="btn"
+                        style="
+                            background-color: transparent;
+                            border: 3px solid #33ff00;
+                            border-radius: 0;
+                            color: #33ff00;
+                            padding: 8px 16px;
+                            min-width: 120px;  /* 设置最小宽度，保证按钮不会过小 */
+                            height: 30px;
+                            line-height: 10px;
+                            font-weight: bold;
+                            transition: all 0.3s ease;">
+                    {{ translations.logout }}
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    {% set time_options = ["5", "10", "30", "60"] %}
+    <!-- 配置主体 -->
+    <div class="container py-5" style="min-height: 90vh;display: flex;align-items: center;justify-content: center;">
+        <div class="card config-card">
+
+            <div class="card-body" style="padding-top: 100px;">
+                <form method="POST">
+                    <!-- 启用屏幕 -->
+                    <div class="form-check d-flex align-items-center" style="margin-right: 20px;">
+                        <!-- 启用屏幕 -->
+                        <div class="d-flex align-items-center">
+                            <input class="form-check-input me-3" type="checkbox" id="offDisplay" name="offDisplay" value="True" {% if offDisplay %}checked{% endif %}>
+                            <label class="form-check-label me-3" for="offDisplay" style="color: white; font-weight: bold;">
+                                {{ translations.enable_screen }}
+                            </label>
+                        </div>
+
+                        <!-- 切换语言 -->
+                       <button type="button" class="btn ms-auto" id="languageButton" style="
+                            background-color: transparent;
+                            border: 3px solid white;
+                            border-radius: 0;
+                            color: white;
+                            padding: 8px 8px;
+                            width: 120px;
+                            height: 30px;             /* 直接设置高度 */
+                            line-height: 10px;        /* 确保文字垂直居中 */
+                            font-weight: bold;        /* 字体加粗 */
+                            transition: all 0.3s ease;">
+                            {{ language_options[language] }}
+                        </button>
+                        <input type="hidden" name="language" id="languageButtonInput" value="{{ language }}">
+                    </div>
+
+
+                    <!-- 控制电脑参数 -->
+                    <div class="form-check d-flex align-items-center" style="margin-right: 20px;">
+                        <!-- 控制电脑参数 -->
+                        <div class="d-flex align-items-center">
+                            <input class="form-check-input me-3" type="checkbox" id="controlParams" name="controlParams" value="True" {% if controlParams %}checked{% endif %}>
+                            <label class="form-check-label me-3" for="controlParams" style="color: white; font-weight: bold;">
+                                {{ translations.monitor_params }}
+                            </label>
+                        </div>
+                        <!-- 切换时间 -->
+                       <button type="button" class="btn ms-auto" id="timeButton" style="
+                            background-color: transparent;
+                            border: 3px solid white;
+                            border-radius: 0;
+                            color: white;
+                            padding: 8px 8px;
+                            width: 120px;
+                            height: 30px;             /* 直接设置高度 */
+                            line-height: 10px;        /* 确保文字垂直居中 */
+                            font-weight: bold;        /* 字体加粗 */
+                            transition: all 0.3s ease;">
+                            {{ switchTime }}S
+                        </button>
+                        <input type="hidden" name="switchTime" id="timeButtonInput" value="{{ switchTime }}">
+                    </div>
+
+
+                    <!-- 控制硬盘温度 -->
+                    <div class="form-check d-flex align-items-center" style="margin-right: 20px;">
+                        <!-- 控制电脑参数 -->
+                        <div class="d-flex align-items-center">
+                            <input class="form-check-input me-3" type="checkbox" id="controlDiskTemp" name="controlDiskTemp" value="True" {% if controlDiskTemp %}checked{% endif %}>
+                            <label class="form-check-label me-3" for="controlDiskTemp" style="color: white; font-weight: bold;">
+                                {{ translations.monitor_disk_temp }}
+                            </label>
+                        </div>
+                        <!-- 默认主题 -->
+                        <button type="button" class="btn ms-auto" id="themeButton" data-input-name="theme" style="
+                            background-color: transparent;
+                            border: 3px solid white;
+                            border-radius: 0;
+                            color: white;
+                            padding: 8px 8px;
+                            width: 120px;
+                            height: 30px;             /* 直接设置高度 */
+                            line-height: 10px;        /* 确保文字垂直居中 */
+                            font-weight: bold;        /* 字体加粗 */
+                            transition: all 0.3s ease;">
+                            {{ theme_options[theme] }}
+                        </button>
+                        <input type="hidden" name="theme" id="themeButtonInput" value="{{ theme }}">
+
+                    </div>
+
+
+                    <!-- 电源管理 -->
+                    <div class="form-check d-flex align-items-center" style="margin-right: 20px;">
+                        <div class="d-flex align-items-center">
+                            <input class="form-check-input me-3" type="checkbox" id="customPanel" name="customPanel" value="True" {% if customPanel %}checked{% endif %}>
+                            <label class="form-check-label me-3" for="customPanel" style="color: white; font-weight: bold;">
+                                {{ translations.custom_panel }}
+                            </label>
+                        </div>
+<!--                        <div class="d-flex align-items-center">-->
+<!--                            <input class="form-check-input me-3" type="checkbox" checked disabled>-->
+<!--                            <label class="form-check-label me-3" style="color: white; font-weight: bold;">-->
+<!--                                {{ translations.power_mode }}-->
+<!--                            </label>-->
+<!--                        </div>-->
+                        <!-- 平衡模式 -->
+                        <button type="button" class="btn ms-auto" id="modeButton" data-input-name="operationMode" style="
+                            background-color: transparent;
+                            border: 3px solid white;
+                            border-radius: 0;
+                            color: white;
+                            padding: 8px 8px;
+                            width: 120px;
+                            height: 30px;             /* 直接设置高度 */
+                            line-height: 10px;        /* 确保文字垂直居中 */
+                            font-weight: bold;        /* 字体加粗 */
+                            transition: all 0.3s ease;">
+                            {{ mode_options[operationMode] }}
+                        </button>
+                        <input type="hidden" name="operationMode" id="modeButtonInput" value="{{ operationMode }}">
+                    </div>
+
+                    <input type="hidden" name="type" id="type" value="{{ type }}">
+
+                    <div class="d-flex justify-content-end" style="margin-top: 40px;margin-right: 20px;">
+                        <button type="submit" class="btn" style="
+                            background-color: transparent;
+                            border: 3px solid #33ff00;
+                            border-radius: 0;
+                            color: #33ff00;
+                            padding: 8px 16px;
+                            width: 80px;
+                            height: 30px;             /* 直接设置高度 */
+                            line-height: 10px;        /* 确保文字垂直居中 */
+                            font-weight: bold;        /* 字体加粗 */
+                        ">
+                            <i class="bi bi-save"></i>OK
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 在页面底部添加密码修改模态框 -->
+    <div class="modal fade" id="passwordModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background-color: #2d2d2d; color: white;">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        {{ translations.modify_password }}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="filter: invert(1);"></button>
+                </div>
+                <form method="POST" action="/change_password">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="currentPassword" class="form-label">
+                                {{ translations.current_password }}
+                            </label>
+                            <input type="password" class="form-control" id="currentPassword" name="current_password" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newPassword" class="form-label">
+                                {{ translations.new_password }}
+                            </label>
+                            <input type="password" class="form-control" id="newPassword" name="new_password" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="confirmPassword" class="form-label">
+                                {{ translations.confirm_password }}
+                            </label>
+                            <input type="password" class="form-control" id="confirmPassword" name="confirm_password" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            {{ translations.cancel }}
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            {{ translations.submit }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 脚本引用 -->
+<!--    <script src="https://cdn.bootcdn.net/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>-->
+    <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+
+    <script>
+    // 从模板注入动态选项数据
+    const dynamicOptions = {
+        languageOptions: {{ language_options|tojson }},  // ["中文", "English", "日本語"]
+        themeOptions: {{ theme_options|tojson }},        // 当前语言的主题选项
+        modeOptions: {{ mode_options|tojson }}           // 当前语言的模式选项
+    };
+
+    const buttonConfigs = [
+        {
+            elementId: "languageButton",
+            inputId: "languageButtonInput",
+            options: dynamicOptions.languageOptions
+        },
+        {
+            elementId: "modeButton",
+            inputId: "modeButtonInput",
+            options: dynamicOptions.modeOptions
+        },
+        {
+            elementId: "themeButton",
+            inputId: "themeButtonInput",
+            options: dynamicOptions.themeOptions
+        },
+        {
+            elementId: "timeButton",
+            inputId: "timeButtonInput",
+            options: ["5", "10", "30", "60"]
+        }
+    ];
+
+    buttonConfigs.forEach(config => {
+      const button = document.getElementById(config.elementId);
+      const input = document.getElementById(config.inputId);
+
+      // 初始化按钮文本（直接使用后端传递的实际值）
+      if (config.elementId === "timeButton") {
+        button.textContent = input.value + 'S';  // 如 "10S"
+      } else {
+        const currentIndex = parseInt(input.value) || 0;
+        button.textContent = config.options[currentIndex];
+      }
+
+      // 点击事件处理
+      button.addEventListener('click', function() {
+        if (config.elementId === "timeButton") {
+          const currentValue = button.textContent.replace('S', '');
+          const currentIndex = config.options.indexOf(currentValue);
+          const nextIndex = (currentIndex + 1) % config.options.length;
+          const newValue = config.options[nextIndex];
+          button.textContent = newValue + 'S';
+          input.value = newValue;  // 保存实际值（如 "10"）
+        } else {
+          const currentIndex = config.options.indexOf(button.textContent);
+          const nextIndex = (currentIndex + 1) % config.options.length;
+          button.textContent = config.options[nextIndex];
+          input.value = nextIndex;
+        }
+      });
+    });
+
+    // 型号选择逻辑
+    document.querySelectorAll('.dropdown-item').forEach(item => {
+        item.addEventListener('click', function(e) {
+            e.preventDefault();
+            const selectedValue = this.dataset.value;
+            const currentValue = document.getElementById('type').value;
+
+            if (selectedValue !== currentValue) {
+                const confirmChange = confirm("{{ translations.model_change_warning }}");
+                if (confirmChange) {
+                    // 更新显示值和隐藏字段值
+                    document.getElementById('type').value = selectedValue;
+                    document.getElementById('modelDropdown').textContent =
+                        selectedValue == 1 ? 'WTR MAX' : 'GEM12' ;
+
+                    // 立即提交表单（根据实际需求选择是否自动提交）
+                    // document.querySelector('form').submit();
+                }
+            }
+        });
+    });
+
+
+    // 统一提示处理
+    document.addEventListener('DOMContentLoaded', function() {
+        // 自动隐藏所有提示
+        const alerts = document.querySelectorAll('.alert-message');
+        alerts.forEach(alert => {
+            if(alert.textContent.trim().length > 0) {
+                alert.style.display = 'block';
+                setTimeout(() => {
+                    alert.style.display = 'none';
+                }, 2000);
+            }
+        });
+    });
+
+    </script>
+</body>
+</html>

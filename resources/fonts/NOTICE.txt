@@ -1,0 +1,25 @@
+随包字体说明
+============
+
+本目录的字体是**可自由再分发**的开源字体，用来替代官方包里没有再分发授权的
+HarmonyOS Sans SC（官方包内嵌约 119 MB 的 HarmonyOS 系列字体）。
+
+NotoSansCJK-Bold.ttc
+    Noto Sans CJK SC Bold（SIL Open Font License 1.1）。
+    覆盖简体中文、拉丁字母、数字与 ℃ 等符号，是本工程的主字体。
+    完整许可见 LICENSE-NotoSansCJK.txt。
+
+DejaVuSans-Bold.ttf / DejaVuSans.ttf
+    DejaVu 字体（Bitstream Vera / Public Domain 授权）。
+    仅在主字体不可用时兜底，纯拉丁字形。
+    完整许可见 LICENSE-DejaVu.txt。
+
+为什么不用官方包的 HarmonyOS
+---------------------------
+官方 AOOSTAR-X 1.3.6 安装包内嵌了 HarmonyOS Sans SC 等约 119 MB 字体，
+但 HarmonyOS 字体没有允许再分发的授权，因此本工程不再随包携带，
+改用同风格、可再分发的 Noto Sans CJK SC Bold。
+
+注意：Droid Sans Fallback（Debian 的 fonts-droid-fallback）**不能**单独用于
+本工程 —— 它的字形表里没有拉丁字母与数字，所有 ASCII 字符都会渲染成
+空心方框（豆腐块）。早期版本正是因为用了它，副屏上数字和英文全部显示异常。

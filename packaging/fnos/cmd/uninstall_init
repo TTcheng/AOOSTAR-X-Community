@@ -1,0 +1,14 @@
+#!/bin/bash
+
+### This script is called after the user uninstalls the application.
+
+# 根据用户选择执行相应逻辑
+if [ "$wizard_data_delete" = "delete" ]; then
+    rm -r ${TRIM_PKGETC}
+    echo "删除配置文件..."
+else
+    echo "保留配置文件..."
+fi
+  
+  
+exit 0

@@ -1,0 +1,14 @@
+# AOOSTAR-X-Community 运行时依赖
+#
+# 说明：
+#   Pillow  —— 画面渲染必需
+#   Flask   —— 可选；没有时程序自动改用内置的零依赖 Web 运行时
+#   psutil  —— 可选；没有时程序自动改用 /proc 读取 CPU/内存/网卡
+#   pyserial—— 可选；没有时程序自动改用内置的 termios 串口实现
+#
+# 离线安装（NAS / 无外网机器）：
+#   pip download -d wheels -r requirements.txt && pip install --no-index --find-links wheels -t vendor -r requirements.txt
+Pillow>=9.2
+Flask>=2.2
+psutil>=5.9
+pyserial>=3.5

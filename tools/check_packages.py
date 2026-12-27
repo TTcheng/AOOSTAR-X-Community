@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""校验已构建的三个包：结构完整、内容齐全、可解包。
+
+用法::
+
+    python3 tools/check_packages.py [--dist dist]
+
+检查项
+------
+Linux tar.gz：顶层目录、启动脚本（可执行位）、app/ 源码、resources/ 资源、
+VERSION、requirements.txt、service 脚本。
+
+fpk：manifest 字段齐全且版本正确、cmd/ 全部钩子、config/privilege、
+config/resource、wizard/、ICON、app.tgz 可解包且内含 server/、ui/、
+www/、config/，manifest.checksum 与 app.tgz 的 md5 一致。
+
+源码包：README/源码/构建脚本齐全，无 __pycache__、无重复条目、权限正确。
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import sys
+import tarfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+#: 产品名（社区版身份：与官方 AOOSTAR-X 区分开）
+PRODUCT = "AOOSTAR-X-Community"
+
+#: 社区版默认端口（官方版是 5123）
+SERVICE_PORT = "5124"
+
+FAILS = []
+PASSES = 0
+
+
+def check(name: str, cond: bool, detail: str = "") -> bool:
+    global PASSES
+    if cond:
+        PASSES += 1
+    else:
+        FAILS.append(name)
+    print(f"[{'PASS' if cond else 'FAIL'}] {name}" + (f"  -- {detail}" if detail else ""))
+    return bool(cond)
+
+
+def _members(tf: tarfile.TarFile) -> list:
+    return tf.getnames()
+
+
+def _check_modes(tf: tarfile.TarFile, label: str) -> None:
+    """检查包内成员权限：目录要可进入（x 位），文件要可读。"""
+    bad_dirs = []
+    bad_files = []
+    for member in tf.getmembers():
+        if member.isdir():
+            if not member.mode & 0o111:
+                bad_dirs.append(member.name)
+        elif not member.mode & 0o444:
+            bad_files.append(member.name)
+    check(f"{label}：目录成员可进入", not bad_dirs,
+          f"不可进入: {bad_dirs[:5]}" if bad_dirs else "")
+    check(f"{label}：文件成员可读", not bad_files,
+          f"不可读: {bad_files[:5]}" if bad_files else "")
+
+
+def check_src(tar_path: Path, version: str) -> None:
+    print(f"\n=== 源码包: {tar_path.name} ===")
+    with tarfile.open(tar_path, "r:gz") as tf:
+        names = _members(tf)
+        root = f"{PRODUCT}-project-{version}"
+        check("含 README.md", f"{root}/README.md" in names)
+        check("含 src/aoostar/web.py",
+              f"{root}/src/aoostar/web.py" in names)
+        check("含 tools/build_fpk.py",
+              f"{root}/tools/build_fpk.py" in names)
+        check("不含 __pycache__", not any("__pycache__" in n for n in names))
+        check("不含 .pyc", not any(n.endswith(".pyc") for n in names))
+        dupes = sorted({n for n in names if names.count(n) > 1})
+        check("无重复条目", not dupes, f"重复: {dupes[:5]}" if dupes else "")
+        _check_modes(tf, "源码包")
+
+
+def check_linux(tar_path: Path, version: str) -> None:
+    print(f"\n=== Linux 通用包: {tar_path.name} ===")
+    with tarfile.open(tar_path, "r:gz") as tf:
+        names = _members(tf)
+        root = f"{PRODUCT}-linux-{version}"
+        check("顶层目录正确", root in names or f"{root}/" in names, root)
+        check(f"含启动脚本 {PRODUCT}", f"{root}/{PRODUCT}" in names)
+        check("含 app/main.py", f"{root}/app/main.py" in names)
+        check("含 aoostar 包源码", f"{root}/app/aoostar/web.py" in names)
+        check("含 miniweb 零依赖运行时", f"{root}/app/aoostar/miniweb.py" in names)
+        check("含 resources 模板", f"{root}/resources/static/web/login.html" in names)
+        check("含 resources 主题图", f"{root}/resources/sys_img/default_1_index.jpg" in names)
+        check("含 resources 主字体 NotoSansCJK-Bold.ttc",
+              f"{root}/resources/fonts/NotoSansCJK-Bold.ttc" in names)
+        check("含 resources 兜底字体 DejaVuSans-Bold.ttf",
+              f"{root}/resources/fonts/DejaVuSans-Bold.ttf" in names)
+        check("含 resources 字体许可文件",
+              f"{root}/resources/fonts/LICENSE-NotoSansCJK.txt" in names)
+        check("含默认配置模板", f"{root}/resources/Monitor3_linux.json" in names)
+        check("含 VERSION", f"{root}/VERSION" in names)
+        check("含 requirements.txt", f"{root}/requirements.txt" in names)
+        check("含 systemd 安装脚本", f"{root}/create_service.sh" in names)
+        check("含 systemd 卸载脚本", f"{root}/remove_service.sh" in names)
+        check("含 README.txt", f"{root}/README.txt" in names)
+
+        member = tf.getmember(f"{root}/{PRODUCT}")
+        check("启动脚本可执行", bool(member.mode & 0o111), oct(member.mode))
+        launcher = tf.extractfile(member).read().decode("utf-8")
+        check("启动脚本设置资源目录", "AOOSTAR_RESOURCES" in launcher)
+        check("启动脚本设置 PYTHONPATH", "PYTHONPATH" in launcher)
+
+        ver = tf.extractfile(f"{root}/VERSION").read().decode("utf-8").strip()
+        check("VERSION 与构建版本一致", ver == version, ver)
+
+        # 有 vendor/ 时，包里必须带上 Pillow（飞牛以 root 运行，看不到用户 site-packages）
+        if (ROOT / "vendor").exists():
+            check("含 vendor/PIL（离线 Pillow）", f"{root}/vendor/PIL" in names)
+            check("含 vendor/pillow.libs", f"{root}/vendor/pillow.libs" in names)
+
+
+def check_fpk(fpk_path: Path, version: str, appname: str) -> None:
+    print(f"\n=== fnOS 插件包: {fpk_path.name} ===")
+    with tarfile.open(fpk_path, "r:gz") as tf:
+        names = _members(tf)
+        check("含 app.tgz", "app.tgz" in names)
+        check("含 manifest", "manifest" in names)
+        check("含 cmd/main", "cmd/main" in names)
+        for hook in ("install_init", "install_callback", "uninstall_init",
+                     "uninstall_callback", "config_init", "config_callback",
+                     "upgrade_init", "upgrade_callback"):
+            check(f"含 cmd/{hook}", f"cmd/{hook}" in names)
+        check("含 config/privilege", "config/privilege" in names)
+        check("含 config/resource", "config/resource" in names)
+        check("含 wizard/install", "wizard/install" in names)
+        check("含 wizard/uninstall", "wizard/uninstall" in names)
+        check("含 ICON.PNG", "ICON.PNG" in names)
+        check("含 ICON_256.PNG", "ICON_256.PNG" in names)
+
+        manifest = tf.extractfile("manifest").read().decode("utf-8")
+        fields = {}
+        for line in manifest.splitlines():
+            if "=" in line:
+                key, _, value = line.partition("=")
+                fields[key.strip()] = value.strip()
+        check("manifest.appname 正确", fields.get("appname") == appname, str(fields.get("appname")))
+        check("manifest.version 正确", fields.get("version") == version, str(fields.get("version")))
+        check("manifest.service_port=5124", fields.get("service_port") == SERVICE_PORT,
+              str(fields.get("service_port")))
+        check("manifest.install_type=root", fields.get("install_type") == "root",
+              str(fields.get("install_type")))
+        check("manifest.platform=x86", fields.get("platform") == "x86", str(fields.get("platform")))
+        check("manifest.checksum 存在", bool(fields.get("checksum")), str(fields.get("checksum")))
+        check("manifest.display_name 含 Community",
+              "Community" in (fields.get("display_name") or ""),
+              str(fields.get("display_name")))
+
+        privilege = tf.extractfile("config/privilege").read().decode("utf-8")
+        check("privilege run-as root", '"run-as": "root"' in privilege, privilege.strip()[:60])
+        resource = tf.extractfile("config/resource").read().decode("utf-8")
+        check("resource 声明共享目录", PRODUCT in resource, "")
+
+        main = tf.extractfile("cmd/main").read().decode("utf-8")
+        check(f"cmd/main 拉起 server/{PRODUCT}", f"server/{PRODUCT}" in main, "")
+        check("cmd/main 使用 TRIM_PKGETC", "TRIM_PKGETC" in main, "")
+        cmd_main = tf.getmember("cmd/main")
+        check("cmd/main 可执行", bool(cmd_main.mode & 0o111), oct(cmd_main.mode))
+        for hook in ("install_init", "install_callback", "uninstall_init",
+                     "uninstall_callback", "config_init", "config_callback",
+                     "upgrade_init", "upgrade_callback"):
+            member = tf.getmember(f"cmd/{hook}")
+            check(f"cmd/{hook} 可执行", bool(member.mode & 0o111), oct(member.mode))
+
+        app_tgz = tf.extractfile("app.tgz").read()
+        md5 = hashlib.md5(app_tgz).hexdigest()
+        check("manifest.checksum 与 app.tgz 一致", md5 == fields.get("checksum"),
+              f"manifest={fields.get('checksum')} actual={md5}")
+
+        with tarfile.open(fileobj=io.BytesIO(app_tgz), mode="r:gz") as inner:
+            inames = inner.getnames()
+            check("app.tgz 含 server/", any(n.startswith("server") for n in inames), "")
+            check(f"app.tgz 含 server/{PRODUCT}", f"server/{PRODUCT}" in inames)
+            check("app.tgz 含 server/app/main.py", "server/app/main.py" in inames)
+            check("app.tgz 含 server/resources 模板",
+                  "server/resources/static/web/login.html" in inames)
+            check("app.tgz 含 server/resources 主字体 NotoSansCJK-Bold.ttc",
+                  "server/resources/fonts/NotoSansCJK-Bold.ttc" in inames)
+            check("app.tgz 含 server/resources 兜底字体 DejaVuSans-Bold.ttf",
+                  "server/resources/fonts/DejaVuSans-Bold.ttf" in inames)
+            check("app.tgz 含 ui/", any(n.startswith("ui") for n in inames), "")
+            check("app.tgz 含 www/", any(n.startswith("www") for n in inames), "")
+            check("app.tgz 含 config/", any(n.startswith("config") for n in inames), "")
+            launcher = inner.extractfile(f"server/{PRODUCT}").read().decode("utf-8")
+            check("负载启动脚本设置资源目录", "AOOSTAR_RESOURCES" in launcher)
+            launcher_member = inner.getmember(f"server/{PRODUCT}")
+            check("负载启动脚本可执行", bool(launcher_member.mode & 0o111),
+                  oct(launcher_member.mode))
+            if (ROOT / "vendor").exists():
+                check("app.tgz 含 vendor/PIL（离线 Pillow）",
+                      "server/vendor/PIL" in inames)
+                check("app.tgz 含 vendor/pillow.libs",
+                      "server/vendor/pillow.libs" in inames)
+            _check_modes(inner, "app.tgz")
+        _check_modes(tf, "fpk")
+
+
+def _default_version() -> str:
+    """从 VERSION 文件读取版本号；文件缺失时回退到 1.5.0。"""
+    version_file = ROOT / "VERSION"
+    if version_file.exists():
+        return version_file.read_text(encoding="utf-8").strip()
+    return "1.5.0"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="校验 AOOSTAR-X-Community 构建产物")
+    parser.add_argument("--dist", default=str(ROOT / "dist"))
+    parser.add_argument("--version", default=_default_version())
+    parser.add_argument("--appname", default=PRODUCT)
+    args = parser.parse_args()
+
+    dist = Path(args.dist)
+    linux = dist / f"{PRODUCT}-linux-{args.version}.tar.gz"
+    fpk = dist / f"{args.appname}-{args.version}-x86-飞牛专用.fpk"
+    src = dist / f"{PRODUCT}-project-{args.version}-src.tar.gz"
+
+    print("=" * 70)
+    print("AOOSTAR-X-Community 产物结构校验")
+    print("=" * 70)
+    if not linux.exists():
+        check(f"Linux 包存在: {linux}", False)
+    else:
+        check_linux(linux, args.version)
+    if not fpk.exists():
+        check(f"fpk 存在: {fpk}", False)
+    else:
+        check_fpk(fpk, args.version, args.appname)
+    if not src.exists():
+        check(f"源码包存在: {src}", False)
+    else:
+        check_src(src, args.version)
+
+    print("=" * 70)
+    if FAILS:
+        print(f"校验失败 {len(FAILS)} 项: {FAILS}")
+        return 1
+    print(f"全部通过（{PASSES} 项）")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
