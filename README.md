@@ -274,9 +274,9 @@ AOOSTAR-X-Community-0.1.0-x86-飞牛专用.fpk     (tar.gz)
 `/usr/local/apps/@appcenter/AOOSTAR-X-Community/`，服务由 `cmd/main` 拉起
 （`CONFIG_PATH=${TRIM_PKGETC} ${TRIM_APPDEST}/server/AOOSTAR-X-Community`）。
 
-> ⚠️ **本工程没有把新 fpk 安装到这台 NAS**：官方插件（AOOSTAR-X）正在运行，
-> 本工程生成的 fpk 未签名，且是否安装、何时安装由用户决定。
-> 社区版 appname 与端口都与官方版不同，安装后两者可以并存。
+> ✅ **本工程的 fpk 已在这台 NAS 上实际安装并运行**（2026-12-27，fnOS）。
+> 安装位置 `/var/apps/AOOSTAR-X-Community/`，后台端口 **5124**，
+> 与官方版（5123）不冲突。详见 [§12 真机部署与回滚](#12-真机部署与回滚fnos)。
 
 **签名**：官方 fpk 由天钡用开发者证书签名。本工程生成的 fpk **未签名**
 （等同于 fnOS 官方 `fnpack build --nosign` 的调试包）。若飞牛要求签名，
@@ -307,6 +307,10 @@ make verify          # 或 python3 src/verify.py
   **日期文本格式与原程序一致**。
 * **社区版身份与端口护栏**（0.1.0 新增）：默认端口是 5124、Web 后端默认端口一致、
   配置目录名与日志目录名与官方版区分、包内版本号与 `VERSION` 文件一致。
+* **串口回归断言**（真机部署后新增）：用人造 sysfs 树复现「副屏接在 USB Hub 后面」
+  的目录层级，断言能穿过 Hub 找到副屏、且不会把 Hub 误认成副屏；用非阻塞 socketpair
+  配慢速读对端逼出 `EAGAIN`，断言串口写入会等设备腾出缓冲区并把数据写完
+  （旧实现会抛 `BlockingIOError`，被这条断言拦下）。
 
 全部断言通过。
 
@@ -440,3 +444,120 @@ git status                 # 查看工作区状态
 * `vendor/` 同理不入库（随包依赖是构建产物，`.gitignore` 里有说明）。
 * `evidence/rendered_panel.png` 与 `spec/` 下的逆向证据**入库**：
   前者是渲染校验的基准哈希来源，后者是协议与排版规则的证据来源。
+
+---
+
+## 12. 真机部署与回滚（fnOS）
+
+本节记录 **2026-12-27** 在这台飞牛 fnOS NAS 上完成的一次真实部署：官方版
+AOOSTAR-X 1.3.6 被停用，社区版 AOOSTAR-X-Community 0.1.0 被装上并跑通副屏。
+
+### 12.1 当前系统里装了什么、装在哪里
+
+| 组件 | 状态 | 位置 |
+|---|---|---|
+| **官方 AOOSTAR-X 1.3.6** | **已停止、不再自启**（程序与数据完整保留，可随时回滚） | 程序 `/usr/local/apps/@appcenter/AOOSTAR-X/`；清单 `/var/apps/AOOSTAR-X/`；配置 `/usr/local/apps/@appconf/AOOSTAR-X/`；数据 `/usr/local/apps/@appdata/AOOSTAR-X/` |
+| **社区版 AOOSTAR-X-Community 0.1.0** | **已安装并运行中** | 清单与脚本 `/var/apps/AOOSTAR-X-Community/`；负载 `/usr/local/apps/@appcenter/AOOSTAR-X-Community/`；配置 `/usr/local/apps/@appconf/AOOSTAR-X-Community/`（= `/etc/aoostar-x-community`）；数据 `/usr/local/apps/@appdata/AOOSTAR-X-Community/`；日志 `/usr/local/apps/@appconf/AOOSTAR-X-Community/aoostar-x-community-logs/app.log` |
+| 官方版配置/数据备份 | 只读留存 | `/vol4/1000/nvme/Workspace/AOOSTAR-X-official-backup/`（`appconf/`、`appdata/`、`appshare/`、`install-metadata/`） |
+
+两个应用 appname、端口、配置目录、日志目录都不同，可以并存；社区版默认端口
+**5124**，官方版仍是 **5123**。
+
+### 12.2 安装 / 升级 / 启动 / 停止（fnOS 官方命令行）
+
+```bash
+# 安装（首次或升级前先卸载旧版；未签名本地包系统会提示一次签名风险确认）
+printf 'wizard_agree_terms=true\n' > /tmp/aox.env
+sudo appcenter-cli install-fpk -e /tmp/aox.env \
+    /vol4/1000/nvme/Workspace/AOOSTAR-X-Community/dist/AOOSTAR-X-Community-0.1.0-x86-飞牛专用.fpk
+
+# 启停与状态
+sudo appcenter-cli start   AOOSTAR-X-Community
+sudo appcenter-cli stop    AOOSTAR-X-Community
+sudo appcenter-cli status  AOOSTAR-X-Community   # running / stopped
+sudo appcenter-cli uninstall AOOSTAR-X-Community # 卸载，默认保留配置
+
+# 连配置一起清掉（卸载时指定）
+TRIM_UNINSTALL_DELETE=1 sudo -E appcenter-cli uninstall AOOSTAR-X-Community
+```
+
+要点：
+
+* `install-fpk` **必须带 `-e <env 文件>`**，否则报
+  `Something wrong with environment variables.`（安装向导有必填项）。
+  env 文件是 `KEY=VALUE` 行式，本包必填 `wizard_agree_terms=true`。
+* 本包的 fpk **未签名**。fnOS 对本地包会打印
+  `Accepting package signature risk for local application [...]` 并继续安装，
+  这是系统自带的流程，不是绕过签名校验；也不需要导入任何证书。
+* 本包**不带卸载向导**，所以 `appcenter-cli uninstall` 可以直接用；
+  带卸载向导的应用会被 CLI 拒绝（只能去 Web UI 点）。
+
+### 12.3 开机自启
+
+fnOS 应用不是独立的 systemd unit，由 `trim_app_center` 在启动时按应用表里的
+`status` 批量拉起（筛选条件：`status = 'running' OR is_non_manual_stop OR
+is_power_off_stop <> 0`）。
+
+* 社区版当前 `status = running` → **开机自动启动**。
+* 官方版通过 `appcenter-cli stop AOOSTAR-X` 停止后 `status = stopped`
+  （且 `is_non_manual_stop = false`、`is_power_off_stop = 0`）
+  → **开机不会自动拉起**，但程序、配置、数据全部保留，可随时手动启动回滚。
+
+也就是说：停用官方版用的是官方 CLI 的状态位，没有卸载、没有删目录、没有改系统其它配置。
+
+### 12.4 回滚方法（重新启用官方版）
+
+```bash
+# 1) 停掉社区版（保留它的配置，方便再切回来）
+sudo appcenter-cli stop AOOSTAR-X-Community
+
+# 2) 重新启动官方版（程序与数据都还在原位，直接启动即可）
+sudo appcenter-cli start AOOSTAR-X
+sudo appcenter-cli status AOOSTAR-X      # running
+
+# 3) 官方版后台仍在 5123；社区版在 5124，互不冲突
+```
+
+* 官方版的配置与数据没有被改动，**正常情况下不需要从备份恢复**。
+* 万一官方版配置被误删，可从只读备份还原：
+
+  ```bash
+  sudo cp -a /vol4/1000/nvme/Workspace/AOOSTAR-X-official-backup/appconf/. \
+            /usr/local/apps/@appconf/AOOSTAR-X/
+  sudo cp -a /vol4/1000/nvme/Workspace/AOOSTAR-X-official-backup/appdata/. \
+            /usr/local/apps/@appdata/AOOSTAR-X/
+  sudo chown -R root:root /usr/local/apps/@appconf/AOOSTAR-X \
+                             /usr/local/apps/@appdata/AOOSTAR-X
+  ```
+
+* 官方版默认口令是安装时设置的那一套（备份里的凭据是用户改过的 `admin` /
+  `Wcc0314#`）；社区版默认口令 `admin` / `123456`，装完请尽快改掉。
+* 完全卸载社区版：`sudo appcenter-cli uninstall AOOSTAR-X-Community`
+  （默认保留配置；加 `TRIM_UNINSTALL_DELETE=1` 连配置一起删）。
+
+### 12.5 部署后自检清单
+
+```bash
+# 官方版已停、5123 空闲
+sudo appcenter-cli status AOOSTAR-X                 # stopped
+ss -ltn | grep 5123                                # 无输出
+
+# 社区版在跑、5124 在听
+sudo appcenter-cli status AOOSTAR-X-Community       # running
+ss -ltn | grep 5124                                # LISTEN ... :5124
+
+# HTTP 首页与登录
+curl -o /dev/null -w '%{http_code}\n' http://127.0.0.1:5124/      # 200
+curl -c /tmp/c.txt -o /dev/null -w '%{http_code}\n' \
+     -d 'username=admin&password=123456' http://127.0.0.1:5124/    # 302
+curl -b /tmp/c.txt -o /dev/null -w '%{http_code}\n' http://127.0.0.1:5124/config  # 200
+
+# 进程确实打开了副屏串口
+sudo ls -l /proc/$(pgrep -f 'AOOSTAR-X-Community/server/app/main.py')/fd | grep ttyACM
+```
+
+### 12.6 真机上暴露并已修掉的三个坑
+
+见 [`CHANGELOG.md`](CHANGELOG.md) 的 0.1.0「真机部署（fnOS）后修复的三处缺陷」：
+USB Hub 后面的副屏找不到、串口写入 `EAGAIN` 导致整帧失败、CLI 装不上新版包。
+三处都有回归断言兜着。

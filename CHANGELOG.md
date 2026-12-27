@@ -52,6 +52,30 @@
   `.gitignore` 忽略 `__pycache__`、`build/`、`vendor/`、`dist/`。
 * 修正源码包内 fnOS `cmd/*` 钩子丢失可执行位的问题，并加回归断言。
 
+### 真机部署（fnOS）后修复的三处缺陷
+
+0.1.0 的 fpk 已在飞牛 fnOS 上实际安装并联机跑过一次副屏，暴露了三处只有真机
+才会出现的问题，均已在 0.1.0 内修掉：
+
+1. **串口发现穿不过 USB Hub** —— `/sys/class/tty/ttyACM0/device` 指向的是 USB
+   **接口**目录（`.../3-1/3-1.1/3-1.1:1.0`），接口目录里没有 `idVendor`；
+   副屏的 `0416:90a1` 在它的上一级 USB 设备目录（`.../3-1/3-1.1`）里，而再上一级
+   `3-1` 是 Hub（`1a40:0101`）。旧实现只认直连，读到的是 Hub 的 ID，永远找不到
+   副屏（日志刷「找不到副屏设备」）。现改为从接口目录逐级上溯（最多 6 级），
+   找到同时含 `idVendor` + `idProduct` 的 USB 设备层。
+2. **串口写入遇到 EAGAIN 整帧失败** —— USB CDC-ACM 的 tty 写缓冲区很浅，连续推帧
+   时缓冲区写满，内核直接抛 `EAGAIN`。自研的 termios 实现把它当成致命错误，
+   于是每帧都判失败（日志刷「发送失败: [Errno 11] Resource temporarily
+   unavailable」）。现按 pyserial 的阻塞语义处理：`EAGAIN` 时 `select` 等 fd 可写
+   （最长 `write_timeout`），把数据写完再返回。
+3. **CLI 装不上新版包** —— fnOS 的 `appcenter-cli` 遇到「带卸载向导」的应用会拒绝
+   CLI 卸载（只提示 `please uninstall it from Web UI`），导致无法用命令行替换
+   已安装的旧包。现去掉 `wizard/uninstall`，`cmd/uninstall_init` 默认保留配置、
+   需要删配置时用 `TRIM_UNINSTALL_DELETE=1` 卸载。
+
+两处串口修复都补了回归断言（人造 sysfs 树找 Hub 后面的副屏；非阻塞 socketpair
+慢速读对端，逼出 `EAGAIN` 并断言能写完），旧实现会被这两条断言拦下。
+
 ---
 
 ## 0.0.x —— 开发迭代期（未发布）
