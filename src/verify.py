@@ -21,6 +21,7 @@
 """
 import os
 import shutil
+import struct
 import sys
 import tempfile
 
@@ -329,6 +330,59 @@ try:
 except Exception as _exc:  # noqa: BLE001
     check("串口写入遇到缓冲区满会等待设备而不是抛 EAGAIN（能写完）",
           False, f"{type(_exc).__name__}: {_exc}")
+
+# 8.2e 握手：副屏 **不会主动问候**，只有收到主机数据后才回 'A'（真机实测，
+#     NAS 重启后复现）。所以握手必须能在「读不到」时补发一帧探测再读。
+#     原程序用 pyserial 打开串口时自己写过数据，才表现为「只读就能握手」。
+class _FakeReplySerial:
+    """假串口：可在「主动问候」与「收到写入才回 'A'」两种行为间切换。"""
+
+    def __init__(self, greet: bool = False) -> None:
+        self.reply = b"A" if greet else b""
+        self.written = b""
+        self.closed = False
+
+    @property
+    def in_waiting(self) -> int:
+        return len(self.reply)
+
+    def read(self, size: int = 1) -> bytes:
+        out, self.reply = self.reply[:size], self.reply[size:]
+        return out
+
+    def write(self, data: bytes) -> int:
+        self.written += data
+        self.reply = b"A"          # 收到任何数据都回 'A'（真机行为）
+        return len(data)
+
+    def close(self) -> None:
+        self.closed = True
+
+
+_fake_greet = _FakeReplySerial(greet=True)
+_ok_greet = protocol.handshake(_fake_greet, timeout=0.01, probe=b"\xaa\x55")
+check("握手：设备主动回 'A' 时直接连上（不额外发探测帧）",
+      _ok_greet and _fake_greet.written == b"",
+      f"ok={_ok_greet} written={_fake_greet.written!r}")
+
+_fake_silent = _FakeReplySerial(greet=False)
+_ok_probe = protocol.handshake(_fake_silent, timeout=0.01, probe=b"\xaa\x55")
+check("握手：设备不回包时补发探测帧仍能连上（真机重启后场景）",
+      _ok_probe and _fake_silent.written == b"\xaa\x55",
+      f"ok={_ok_probe} written={_fake_silent.written!r}")
+
+# 8.2f termios2 结构：波特率必须写在 c_ispeed/c_ospeed（偏移 36/40），
+#     写错位置（比如 c_lflag 12）内核会忽略，实际波特率退回 B38400。
+from aoostar.serialio import termios2_pack, BOTHER  # noqa: E402
+
+_packed = termios2_pack(0, 0, 0, 0, [0] * 19, 1500000)
+_speed_off = _packed[36:40]
+check("termios2 结构把波特率写在 c_ispeed 偏移 36（不是 c_lflag）",
+      _speed_off == struct.pack("i", 1500000) and len(_packed) == 44,
+      f"off36={_speed_off.hex()} len={len(_packed)}")
+_cflag_off = struct.unpack("i", _packed[8:12])[0]
+check("termios2 结构 c_cflag 置 BOTHER（任意波特率）",
+      bool(_cflag_off & BOTHER), hex(_cflag_off))
 
 # 8.3 字体必须覆盖数字/拉丁/符号/中文，且不能是 .notdef（豆腐块）
 #     —— 这一项能直接拦住「字体只有 CJK 字形、数字全变空心方框」这类缺陷

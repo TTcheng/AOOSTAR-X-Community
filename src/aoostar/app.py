@@ -72,12 +72,14 @@ class DisplayService:
             if not port:
                 self.logger.warning("找不到副屏设备")
                 return False
-            self.ser = protocol.open_serial(port)
-            if not protocol.handshake(self.ser):
-                self.ser = None
-                return False
             off_display = (self.config.get("setup") or {}).get("offDisplay")
             cmd = protocol.DISPLAY_OFF if off_display else protocol.DISPLAY_ON
+            self.ser = protocol.open_serial(port)
+            # 设备只在收到主机数据后才回 'A'（见 protocol.handshake 的说明），
+            # 所以把「马上要下发的开/关屏命令」同时当作握手探测帧。
+            if not protocol.handshake(self.ser, probe=cmd):
+                self.ser = None
+                return False
             if not protocol.send_data(self.ser, cmd, retries=2):
                 self.ser = None
                 return False
