@@ -172,13 +172,44 @@ class PosixSerial:
         return self._fd is not None
 
 
-def find_tty_by_vid_pid(vid: int, pid: int) -> Optional[str]:
+def _usb_ids(device_dir: str) -> Optional[tuple]:
+    """从 sysfs 设备目录上溯，取出 (vid, pid)。
+
+    ``/sys/class/tty/ttyACM0/device`` 指向的是 **USB 接口** 目录
+    （形如 ``.../3-1/3-1.1/3-1.1:1.0``），接口目录里**没有** ``idVendor``；
+    VID/PID 在它的上一级 **USB 设备** 目录（``.../3-1/3-1.1``）里。
+
+    副屏接在 USB Hub 后面时层级会变成 ``hub/device/interface``，
+    所以必须逐级上溯，直到找到同时含 ``idVendor`` 与 ``idProduct`` 的目录。
+    只认直连会读到 Hub 的 VID/PID（1a40:0101）而不是副屏的（0416:90a1），
+    结果就是「找不到副屏设备」。
+    """
+    cur = device_dir
+    for _ in range(6):           # 接口 → 设备 → hub → 控制器，够用了
+        vid_file = os.path.join(cur, "idVendor")
+        pid_file = os.path.join(cur, "idProduct")
+        if os.path.isfile(vid_file) and os.path.isfile(pid_file):
+            try:
+                with open(vid_file, "r", encoding="utf-8") as fh:
+                    vid = int(fh.read().strip(), 16)
+                with open(pid_file, "r", encoding="utf-8") as fh:
+                    pid = int(fh.read().strip(), 16)
+            except (OSError, ValueError):
+                return None
+            return vid, pid
+        parent = os.path.dirname(cur)
+        if parent == cur:
+            break
+        cur = parent
+    return None
+
+
+def find_tty_by_vid_pid(vid: int, pid: int, base: str = "/sys/class/tty") -> Optional[str]:
     """通过 sysfs 按 VID/PID 找串口设备节点（不依赖 pyserial）。
 
-    副屏是 USB CDC-ACM：``/sys/class/tty/ttyACM0/device/../idVendor`` 与
-    ``idProduct`` 给出 VID/PID，设备节点一般是 ``/dev/ttyACM0``。
+    副屏是 USB CDC-ACM（VID ``0x0416`` / PID ``0x90A1``）。
+    VID/PID 的读取要上溯到 USB 设备层（见 :func:`_usb_ids`）。
     """
-    base = "/sys/class/tty"
     if not os.path.isdir(base):
         return None
     try:
@@ -191,18 +222,12 @@ def find_tty_by_vid_pid(vid: int, pid: int) -> Optional[str]:
             real = os.path.realpath(device)
         except OSError:
             continue
-        if not real:
+        if not real or not os.path.isdir(real):
             continue
-        vid_file = os.path.join(real, "idVendor")
-        pid_file = os.path.join(real, "idProduct")
-        try:
-            with open(vid_file, "r", encoding="utf-8") as fh:
-                got_vid = int(fh.read().strip(), 16)
-            with open(pid_file, "r", encoding="utf-8") as fh:
-                got_pid = int(fh.read().strip(), 16)
-        except (OSError, ValueError):
+        ids = _usb_ids(real)
+        if ids is None:
             continue
-        if got_vid == vid and got_pid == pid:
+        if ids == (vid, pid):
             return "/dev/" + name
     return None
 

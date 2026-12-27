@@ -239,6 +239,44 @@ check("日志目录名与官方版区分",
 check("版本号与 VERSION 文件一致",
       _ver_module.__version__ == _ver_file, f"{_ver_module.__version__} / {_ver_file}")
 
+# 8.2c 串口发现：sysfs 里 VID/PID 在 **USB 设备** 层，不在接口层
+#     副屏接在 USB Hub 后面时目录层级是
+#         .../usb3/3-1/            ← Hub，1a40:0101（不是副屏！）
+#         .../usb3/3-1/3-1.1/      ← 副屏，0416:90a1
+#         .../usb3/3-1/3-1.1/3-1.1:1.0/   ← 接口，/sys/class/tty/ttyACM0/device 指向这里
+#     接口目录里没有 idVendor；只认直连会读到 Hub 的 ID → 永远「找不到副屏设备」。
+#     这里用一棵人造 sysfs 树复现该层级，断言查找结果正确。
+from aoostar.serialio import find_tty_by_vid_pid  # noqa: E402
+
+_fs_root = tempfile.mkdtemp(prefix="aoostar-fake-sysfs-")
+try:
+    _hub = os.path.join(_fs_root, "usb3", "3-1")
+    _dev = os.path.join(_hub, "3-1.1")
+    _iface = os.path.join(_dev, "3-1.1:1.0")
+    _tty = os.path.join(_fs_root, "ttyACM0")
+    os.makedirs(_iface)
+    os.makedirs(_tty)
+    # Hub
+    with open(os.path.join(_hub, "idVendor"), "w") as _fh:
+        _fh.write("1a40\n")
+    with open(os.path.join(_hub, "idProduct"), "w") as _fh:
+        _fh.write("0101\n")
+    # 副屏（USB 设备层）
+    with open(os.path.join(_dev, "idVendor"), "w") as _fh:
+        _fh.write("0416\n")
+    with open(os.path.join(_dev, "idProduct"), "w") as _fh:
+        _fh.write("90a1\n")
+    # tty 的 device 链接指向接口目录
+    os.symlink(_iface, os.path.join(_tty, "device"))
+    _found = find_tty_by_vid_pid(0x0416, 0x90A1, base=_fs_root)
+    check("串口发现能穿过 USB Hub 找到副屏（sysfs 上溯到设备层）",
+          _found == "/dev/ttyACM0", str(_found))
+    _hub_only = find_tty_by_vid_pid(0x1a40, 0x0101, base=_fs_root)
+    check("串口发现不会把 USB Hub 误认成副屏",
+          _hub_only is None, str(_hub_only))
+finally:
+    shutil.rmtree(_fs_root, ignore_errors=True)
+
 # 8.3 字体必须覆盖数字/拉丁/符号/中文，且不能是 .notdef（豆腐块）
 #     —— 这一项能直接拦住「字体只有 CJK 字形、数字全变空心方框」这类缺陷
 font_spec = render.get_font_spec("HarmonyOS_Sans_SC_Bold")
