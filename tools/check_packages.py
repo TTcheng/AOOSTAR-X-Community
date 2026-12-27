@@ -94,6 +94,9 @@ def check_src(tar_path: Path, version: str) -> None:
               f"{root}/tools/build_fpk.py" in names)
         check("不含 __pycache__", not any("__pycache__" in n for n in names))
         check("不含 .pyc", not any(n.endswith(".pyc") for n in names))
+        check("不含 .worktrees（worktree 工作目录）",
+              not any("/.worktrees/" in n or n.endswith("/.worktrees") for n in names),
+              f"命中: {[n for n in names if '.worktrees' in n][:3]}")
         dupes = sorted({n for n in names if names.count(n) > 1})
         check("无重复条目", not dupes, f"重复: {dupes[:5]}" if dupes else "")
         _check_modes(tf, "源码包")
