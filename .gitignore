@@ -5,6 +5,9 @@ __pycache__/
 build/
 vendor/
 
+# git worktree 工作目录（临时开发用，不入库）
+.worktrees/
+
 # 构建产物：安装包保留在磁盘上，但不纳入版本跟踪
 # （需要时用 make dist 重新生成，或直接拷贝 dist/ 目录）
 dist/
