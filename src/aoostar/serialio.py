@@ -97,15 +97,44 @@ class PosixSerial:
 
     # -- 读写 -------------------------------------------------------
     def write(self, data: bytes) -> int:
+        """把数据写完才返回；写不动时等设备腾出缓冲区。
+
+        串口 fd 是 ``O_NONBLOCK`` 打开的（打开瞬间读不到 'A' 回包时不能卡住），
+        但 USB CDC-ACM 的 tty 写缓冲区很浅：连续推帧时缓冲区写满，内核会直接
+        抛 ``EAGAIN``（BlockingIOError）。直接把它抛给上层会让每一帧都判失败
+        （真机部署时表现为日志刷「发送失败: [Errno 11] Resource temporarily
+        unavailable」，副屏一直不显示）。
+
+        所以这里按 pyserial 阻塞写的语义处理：``EAGAIN`` 时用 ``select`` 等
+        fd 可写，最长等到 ``write_timeout``；超时才返回已写字节数。
+        """
         if self._fd is None:
             raise OSError("串口未打开")
+        import select
+        import time as _time
+
+        deadline = _time.monotonic() + max(0.1, float(self.write_timeout))
         total = 0
         view = memoryview(data)
         while total < len(view):
-            written = os.write(self._fd, view[total:])
-            if written <= 0:
+            try:
+                written = os.write(self._fd, view[total:])
+            except BlockingIOError:
+                written = 0          # 缓冲区满，等设备读
+            except InterruptedError:
+                continue
+            if written > 0:
+                total += written
+                continue
+            remaining = deadline - _time.monotonic()
+            if remaining <= 0:
                 break
-            total += written
+            try:
+                _, ready, _ = select.select([], [self._fd], [], remaining)
+            except (OSError, ValueError):
+                break
+            if not ready:
+                break               # 等超时：返回已写字节数，由上层判失败
         return total
 
     @property

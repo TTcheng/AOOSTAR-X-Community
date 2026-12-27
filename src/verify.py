@@ -277,6 +277,59 @@ try:
 finally:
     shutil.rmtree(_fs_root, ignore_errors=True)
 
+# 8.2d 串口写入：USB CDC-ACM 的 tty 写缓冲区很浅，连续推帧时缓冲区写满，
+#     内核会抛 EAGAIN（BlockingIOError）。自研的 termios 实现必须像 pyserial
+#     那样「等设备腾出缓冲区再写完」，否则每帧都判失败 —— 真机上的表现就是
+#     日志刷「发送失败: [Errno 11] Resource temporarily unavailable」，
+#     副屏连上了却一直不显示。
+#     这里用非阻塞 socketpair 复现「缓冲区写满」：对端慢速读取，写入方必须
+#     把全部数据写完（而不是抛 BlockingIOError）。
+def _serial_write_eagain_check():
+    import socket
+    import threading
+    import time
+
+    from aoostar.serialio import PosixSerial
+
+    a, b = socket.socketpair()
+    a.setblocking(False)
+    try:
+        try:
+            a.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4096)
+        except OSError:
+            pass
+        payload = b"\xa5" * 300000
+
+        def _drain():
+            try:
+                while True:
+                    if not b.recv(32768):
+                        break
+                    time.sleep(0.005)     # 慢速读取，逼出 EAGAIN
+            except OSError:
+                pass
+
+        threading.Thread(target=_drain, daemon=True).start()
+        ser = PosixSerial(port="fake", write_timeout=10.0)
+        ser._fd = a.fileno()
+        try:
+            written = ser.write(payload)
+        finally:
+            ser._fd = None
+        return written, len(payload)
+    finally:
+        a.close()
+        b.close()
+
+
+try:
+    _written, _expected = _serial_write_eagain_check()
+    check("串口写入遇到缓冲区满会等待设备而不是抛 EAGAIN（能写完）",
+          _written == _expected, f"written={_written} expected={_expected}")
+except Exception as _exc:  # noqa: BLE001
+    check("串口写入遇到缓冲区满会等待设备而不是抛 EAGAIN（能写完）",
+          False, f"{type(_exc).__name__}: {_exc}")
+
 # 8.3 字体必须覆盖数字/拉丁/符号/中文，且不能是 .notdef（豆腐块）
 #     —— 这一项能直接拦住「字体只有 CJK 字形、数字全变空心方框」这类缺陷
 font_spec = render.get_font_spec("HarmonyOS_Sans_SC_Bold")
