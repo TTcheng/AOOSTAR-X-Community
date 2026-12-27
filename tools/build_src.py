@@ -17,7 +17,8 @@ import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIP_DIRS = {"build", "dist", "vendor", "__pycache__", ".git", ".venv"}
+#: 不进源码包的目录：构建产物、依赖缓存、git 元数据、worktree 工作目录
+SKIP_DIRS = {"build", "dist", "vendor", "__pycache__", ".git", ".venv", ".worktrees"}
 
 #: 产品名（社区版身份：与官方 AOOSTAR-X 区分开）
 PRODUCT = "AOOSTAR-X-Community"
