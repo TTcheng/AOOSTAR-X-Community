@@ -3,6 +3,8 @@
 来源：执行官方 AOOSTAR-X.py 模块体后取出的模块级 TRANSLATIONS 常量。
 """
 
+from __future__ import annotations
+
 TRANSLATIONS = {
     "中文": {
         "save_success": "保存成功！",
