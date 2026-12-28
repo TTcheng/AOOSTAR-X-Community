@@ -31,6 +31,7 @@ import json
 import os
 import secrets
 import time
+import urllib.parse
 import zipfile
 from typing import Any, Dict, List
 
@@ -328,7 +329,143 @@ def _system_options() -> List[Dict[str, str]]:
 
 
 def run_web_server(host: str = "0.0.0.0", port: int = DEFAULT_WEB_PORT,
-                   debug: bool = False) -> None:
-    """启动后台管理服务（飞牛 fpk 通过 cmd/main 拉起）。"""
+                   debug: bool = False, unix_socket: str | None = None,
+                   script_name: str = "") -> None:
+    """启动后台管理服务。
+
+    两种部署形态：
+
+    * **飞牛 fnOS 插件**：监听统一网关的 Unix Socket（``unix_socket`` 非空），
+      由网关按 ``/app/<appname>`` 转发并校验 NAS 登录态，不再占用任何 TCP 端口；
+    * **Linux 包 / systemd / 手动试跑**：监听 ``host:port``（默认 ``0.0.0.0:5124``）。
+    """
+    if unix_socket:
+        _serve_unix(create_app(), unix_socket, (script_name or "").rstrip("/"))
+        return
     app = create_app()
     app.run(host=host, port=port, debug=debug, threaded=True)
+
+
+def _serve_unix(app: Flask, sock_path: str, script_name: str) -> None:
+    """在 Unix Socket 上提供服务（飞牛统一网关）。
+
+    内置运行时自带 Unix 监听（含前缀剥离与残留 Socket 清理）；
+    Flask 没有这套能力，走 ``_wsgi_serve_unix`` 的 WSGI 适配层。
+    """
+    if WEB_BACKEND == "miniweb":
+        from .miniweb import serve_unix as _miniweb_serve_unix
+
+        _miniweb_serve_unix(app, sock_path, script_name)
+        return
+    _wsgi_serve_unix(app, sock_path, script_name)
+
+
+def _wsgi_serve_unix(app: Flask, sock_path: str, script_name: str) -> None:
+    """用 WSGI 适配层把 Flask 应用挂到 Unix Socket 上。
+
+    网关转发时把我们挂在 ``/app/<appname>`` 下，所以要自己把这段前缀从
+    ``PATH_INFO`` 剥掉、转成 ``SCRIPT_NAME``，``url_for`` 才会生成带前缀的地址。
+    """
+    import io
+    import socketserver
+    from http.server import BaseHTTPRequestHandler
+
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "AOOSTAR-X-Community/1.0"
+
+        def log_message(self, fmt: str, *args: Any) -> None:  # 静默
+            pass
+
+        def _handle(self) -> None:
+            parsed = urllib.parse.urlsplit(self.path)
+            length = int(self.headers.get("Content-Length") or 0)
+            body = self.rfile.read(length) if length else b""
+            path = parsed.path
+            if script_name:
+                if path == script_name:
+                    path = "/"
+                elif path.startswith(script_name + "/"):
+                    path = path[len(script_name):]
+            environ = {
+                "REQUEST_METHOD": self.command,
+                "SCRIPT_NAME": script_name,
+                "PATH_INFO": path,
+                "QUERY_STRING": parsed.query,
+                "SERVER_NAME": "localhost",
+                "SERVER_PORT": "80",
+                "SERVER_PROTOCOL": "HTTP/1.1",
+                "CONTENT_LENGTH": str(len(body)),
+                "wsgi.version": (1, 0),
+                "wsgi.url_scheme": "http",
+                "wsgi.input": io.BytesIO(body),
+                "wsgi.errors": io.StringIO(),
+                "wsgi.multithread": True,
+                "wsgi.multiprocess": False,
+                "wsgi.run_once": False,
+            }
+            for key, value in self.headers.items():
+                lk = key.lower()
+                if lk == "content-type":
+                    environ["CONTENT_TYPE"] = value
+                elif lk != "content-length":
+                    environ["HTTP_" + lk.upper().replace("-", "_")] = value
+
+            captured: dict = {}
+
+            def start_response(status: str, headers: list, exc_info=None):
+                captured["status"] = status
+                captured["headers"] = headers
+                return lambda data: None
+
+            chunks = app.wsgi_app(environ, start_response)
+            try:
+                payload = b"".join(chunks)
+            finally:
+                close = getattr(chunks, "close", None)
+                if close:
+                    close()
+
+            status_line = captured.get("status") or "500 Internal Server Error"
+            self.send_response(int(status_line.split(" ", 1)[0]))
+            for key, value in captured.get("headers") or []:
+                self.send_header(key, value)
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(payload)
+
+        do_GET = _handle
+        do_POST = _handle
+        do_PUT = _handle
+        do_DELETE = _handle
+        do_HEAD = _handle
+
+    class _Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+        daemon_threads = True
+
+        def server_bind(self) -> None:
+            path = str(self.server_address)
+            try:
+                if os.path.exists(path):
+                    os.unlink(path)
+            except OSError:
+                pass
+            socketserver.UnixStreamServer.server_bind(self)
+            try:
+                os.chmod(path, 0o660)
+            except OSError:
+                pass
+
+    server = _Server(sock_path, Handler)
+    print(f"AOOSTAR-X-Community web 服务已启动: unix:{sock_path} "
+          f"(飞牛统一网关，前缀 {script_name or '/'})")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        try:
+            os.unlink(sock_path)
+        except OSError:
+            pass
+

@@ -1,106 +1,204 @@
 #!/bin/bash
+# AOOSTAR-X-Community 副屏服务生命周期脚本（飞牛 fnOS 插件）
+#
+# 接入方式与 Transmission-SeedArk / deen-music-downloader / fnspacesniffer 一致：
+#   * 后台界面不监听 TCP 端口，只在应用目录下创建统一网关 Socket
+#         ${TRIM_APPDEST}/AOOSTAR-X-Community.sock
+#     由飞牛网关按 /app/AOOSTAR-X-Community 转发，并校验 NAS 登录态；
+#   * 网关用 ui/config 里的 gatewaySocket / gatewayPrefix 找到这个 Socket；
+#   * 副屏串口仍由程序自身以 root 打开（config/privilege: run-as=root）。
+#
+# 启动顺序：先清残留 Socket → 起进程 → 等 Socket 出现，再报成功。
+# 只等 PID 存活是不够的：程序可能起来了但 Socket 没绑上，等于网关 502。
+
+APP_NAME="AOOSTAR-X-Community"
+LAUNCHER="server/${APP_NAME}"              # 负载里的启动脚本（shell exec python）
+ENTRY="server/app/main.py"                 # 进程实际命令行里出现的是这个
 
 LOG_FILE="${TRIM_PKGVAR}/info.log"
 PID_FILE="${TRIM_PKGVAR}/app.pid"
+GATEWAY_SOCK="${TRIM_APPDEST}/${APP_NAME}.sock"
+GATEWAY_PREFIX="/app/${APP_NAME}"
 
-# write the command to start your program here
-CMD="CONFIG_PATH=${TRIM_PKGETC} ${TRIM_APPDEST}/server/AOOSTAR-X-Community"
+# 等待 Socket 出现的上限（秒）：Pillow 渲染首帧与串口握手都在主循环里，
+# 后台线程绑 Socket 通常在 2 秒内完成，留足余量避免慢盘误判。
+SOCKET_TIMEOUT=30
 
 log_msg() {
-    echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> ${LOG_FILE}
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "${LOG_FILE}"
 }
 
-start_process() {
-    if status; then
-        return 0
+# 失败信息同时写 TRIM_TEMP_LOGFILE，应用中心的「查看日志」才看得到原因；
+# 只 echo 到 stdout 时前端只显示一句笼统的启动失败。
+fail() {
+    log_msg "ERROR: $1"
+    echo "$1" >&2
+    if [ -n "${TRIM_TEMP_LOGFILE}" ]; then
+        echo "$1" > "${TRIM_TEMP_LOGFILE}"
     fi
-
-    log_msg "Starting process ..."
-    # run cmd to start process
-    bash -c "${CMD}" >> ${LOG_FILE} 2>&1 &
-    # write pid to pidfile
-    printf "%s" "$!" > ${PID_FILE}
-    log_msg "CMD = ${CMD}"
-    log_msg "pid = $!"
-    return 0
+    return 1
 }
 
-stop_process() {
-    log_msg "Stopping process ..."
-
-    if [ -r "${PID_FILE}" ]; then
-        pid=$(head -n 1 "${PID_FILE}" | tr -d '[:space:]')
-        
-        log_msg "pid=${pid}"
-        if ! check_process "${pid}"; then
-            # process not exist, delete pidfile
-            rm -f "${PID_FILE}"
-            log_msg "remove pid file 1"
-            return
-        fi
-
-        log_msg "send TERM signal to PID:${pid}..."
-        kill -TERM ${pid} >> ${LOG_FILE} 2>&1
-
-        local count=0
-        while check_process "${pid}" && [ $count -lt 10 ]; do
-            sleep 1
-            count=$((count + 1))
-            log_msg "waiting process terminal... (${count}s/10s)"
-        done
-
-        if check_process "${pid}"; then
-            log_msg "send KILL signal to PID:${pid}..."
-            kill -KILL "${pid}"
-            sleep 1
-            rm -f "${PID_FILE}"
-        else
-            log_msg "process killed... "
-        fi
-    fi
-
-    return 0
-}
-
-check_process() {
-    local pid=$1
-    if kill -0 "${pid}" 2>/dev/null; then
-        return 0  # process exist
-    else
-        return 1  # process not exist
-    fi
+pid_is_ours() {
+    local pid="$1"
+    [ -n "${pid}" ] || return 1
+    kill -0 "${pid}" 2>/dev/null || return 1
+    # PID 可能被系统复用给别的进程；核对命令行里确实是我们这份 main.py
+    local args
+    args=$(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null) || return 1
+    case "${args}" in
+        *"${TRIM_APPDEST}/${ENTRY}"*) return 0 ;;
+        *"${TRIM_APPDEST}/${LAUNCHER}"*) return 0 ;;
+        *) return 1 ;;
+    esac
 }
 
 status() {
     if [ -f "${PID_FILE}" ]; then
-        pid=$(head -n 1 "${PID_FILE}" | tr -d '[:space:]')
-        if check_process "${pid}"; then
+        local pid
+        pid=$(tr -d '[:space:]' < "${PID_FILE}" 2>/dev/null)
+        if pid_is_ours "${pid}"; then
             return 0
-        else
-            # Process is not running but pidfile exists - clean it up
-            rm -f "${PID_FILE}"
-        fi    
+        fi
+        # 残留/被复用的 PID 不能当成「在运行」，清掉交给下面的扫描
+        rm -f "${PID_FILE}"
     fi
-
+    local pid
+    pid=$(ps -eo pid=,args= 2>/dev/null \
+          | grep -F -- "${TRIM_APPDEST}/${ENTRY}" \
+          | grep -v grep | awk '{print $1}' | head -1)
+    if [ -n "${pid}" ]; then
+        echo "${pid}" > "${PID_FILE}"
+        return 0
+    fi
     return 1
 }
 
-case $1 in
+wait_for_socket() {
+    local pid="$1" i=0
+    while [ "${i}" -lt "${SOCKET_TIMEOUT}" ]; do
+        [ -S "${GATEWAY_SOCK}" ] && return 0
+        # 进程中途退出就不必干等满超时
+        kill -0 "${pid}" 2>/dev/null || return 1
+        sleep 1
+        i=$((i + 1))
+    done
+    return 1
+}
+
+stop_process() {
+    log_msg "Stopping process ..."
+    local pid=""
+    if [ -r "${PID_FILE}" ]; then
+        pid=$(head -n 1 "${PID_FILE}" | tr -d '[:space:]')
+        log_msg "pid=${pid}"
+        if ! pid_is_ours "${pid}"; then
+            # 进程不存在；PID 文件要么残留要么被复用，直接清掉，不动该进程
+            rm -f "${PID_FILE}"
+            rm -f "${GATEWAY_SOCK}"
+            log_msg "remove pid file 1"
+            return 0
+        fi
+    fi
+    if [ -z "${pid}" ]; then
+        pid=$(ps -eo pid=,args= 2>/dev/null \
+              | grep -F -- "${TRIM_APPDEST}/${ENTRY}" \
+              | grep -v grep | awk '{print $1}' | head -1)
+    fi
+    if [ -z "${pid}" ]; then
+        rm -f "${PID_FILE}" "${GATEWAY_SOCK}"
+        log_msg "process not running"
+        return 0
+    fi
+
+    log_msg "send TERM signal to PID:${pid}..."
+    kill -TERM "${pid}" >> "${LOG_FILE}" 2>&1
+    local count=0
+    while kill -0 "${pid}" 2>/dev/null && [ ${count} -lt 10 ]; do
+        sleep 1
+        count=$((count + 1))
+        log_msg "waiting process terminal... (${count}s/10s)"
+    done
+    if kill -0 "${pid}" 2>/dev/null; then
+        log_msg "send KILL signal to PID:${pid}..."
+        kill -KILL "${pid}"
+        sleep 1
+    else
+        log_msg "process killed... "
+    fi
+    rm -f "${PID_FILE}"
+    # 正常退出时程序会自己 unlink；异常退出（KILL）需要这里兜底，
+    # 否则下次启动会因为节点残留而绑定失败。
+    rm -f "${GATEWAY_SOCK}"
+    return 0
+}
+
+start_process() {
+    if status; then
+        # 进程活着但 Socket 掉了（例如异常退出前被删）——重启一次自愈
+        if [ ! -S "${GATEWAY_SOCK}" ]; then
+            log_msg "process alive but gateway socket missing, restarting"
+            stop_process
+        else
+            return 0
+        fi
+    fi
+
+    if [ ! -x "${TRIM_APPDEST}/${LAUNCHER}" ]; then
+        fail "启动失败：找不到可执行文件 ${TRIM_APPDEST}/${LAUNCHER}"
+        return 1
+    fi
+    mkdir -p "${TRIM_PKGVAR}"
+    # 启动前清理陈旧 Socket，避免 bind 失败（上次被 KILL 时可能残留）
+    rm -f "${GATEWAY_SOCK}" "${PID_FILE}"
+
+    log_msg "Starting process ..."
+    # CONFIG_PATH 指向插件配置目录；两个 AOOSTAR_X_GATEWAY_* 由程序读取，
+    # 决定「监听网关 Socket」而不是「监听 TCP 端口」。
+    CMD="CONFIG_PATH=${TRIM_PKGETC} \
+AOOSTAR_X_GATEWAY_SOCK=${GATEWAY_SOCK} \
+AOOSTAR_X_GATEWAY_PREFIX=${GATEWAY_PREFIX} \
+${TRIM_APPDEST}/${LAUNCHER}"
+    bash -c "${CMD}" >> "${LOG_FILE}" 2>&1 &
+    local pid=$!
+    printf "%s" "${pid}" > "${PID_FILE}"
+    log_msg "CMD = ${CMD}"
+    log_msg "pid = ${pid}"
+
+    if ! wait_for_socket "${pid}"; then
+        # 启动失败回滚：先停掉可能起来的进程，再清 Socket/PID，避免留下双实例
+        if kill -0 "${pid}" 2>/dev/null; then
+            kill -TERM "${pid}" 2>/dev/null
+            local c=0
+            while kill -0 "${pid}" 2>/dev/null && [ "${c}" -lt 5 ]; do
+                sleep 1
+                c=$((c + 1))
+            done
+            kill -0 "${pid}" 2>/dev/null && kill -KILL "${pid}" 2>/dev/null
+        fi
+        rm -f "${PID_FILE}" "${GATEWAY_SOCK}"
+        fail "启动失败：统一网关 Socket 未在 ${SOCKET_TIMEOUT}s 内就绪（${GATEWAY_SOCK}），详见 ${LOG_FILE}"
+        return 1
+    fi
+    log_msg "gateway socket ready: ${GATEWAY_SOCK} (prefix ${GATEWAY_PREFIX})"
+    return 0
+}
+
+case "${1:-}" in
 start)
-    # run start command. exit 0 if success, exit 1 if failed
+    # 成功退出 0，失败退出 1
     start_process
     ;;
 stop)
-    # run stop command. exit 0 if success, exit 1 if failed
+    # 成功退出 0
     stop_process
     ;;
 status)
-    # check application status command. exit 0 if running, exit 3 if not running
-    if status; then 
+    # 运行中退出 0，未运行退出 3
+    if status && [ -S "${GATEWAY_SOCK}" ]; then
         exit 0
-    else 
-        exit 3
     fi
+    exit 3
     ;;
 *)
     exit 1

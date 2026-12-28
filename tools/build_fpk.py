@@ -46,10 +46,19 @@ DEFAULT_VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip() \
 #: 产品名（社区版身份：与官方 AOOSTAR-X 区分开）
 PRODUCT = "AOOSTAR-X-Community"
 
-#: 后台服务端口（社区版默认 5124；官方版是 5123，两者可并存）
+#: 统一网关的路径前缀（与 ui/config 的 gatewayPrefix 一致）
+GATEWAY_PREFIX = "/app/" + PRODUCT
+
+#: Linux 通用包 / systemd 仍然使用 TCP 端口（官方版是 5123，社区版 5124 可并存）；
+#: 飞牛插件不占用端口，改由统一网关的 Unix Socket 转发。
 SERVICE_PORT = 5124
 
 #: 官方包的 manifest 字段（顺序与官方一致），{version} 由构建时填充
+#
+# 不声明 ``service_port`` / ``checkport``：本应用走飞牛统一网关（应用目录下的
+# Unix Socket + ``/app/AOOSTAR-X-Community`` 前缀），不监听任何 TCP 端口，
+# 声明端口会让应用中心去检测一个并不存在的端口。参考 Transmission-SeedArk、
+# deen-music-downloader、fnspacesniffer 等同样走网关的插件。
 MANIFEST_TEMPLATE = """appname               = {appname}
 version               = {version}
 display_name          = AOOSTAR X Community
@@ -62,8 +71,6 @@ ctl_stop              = true
 install_type          = root
 desktop_uidir         = ui
 desktop_applaunchname = {appname}.Application
-service_port          = {service_port}
-checkport             = true
 checksum              = {checksum}
 """
 
@@ -205,8 +212,8 @@ def build(version: str, out_dir: Path, appname: str, vendor_dir: Path | None) ->
         appname=appname,
         version=version,
         desc="天钡WTR MAX、天钡GEM12副屏款，小屏幕软件，可通过网页后台进行管理"
-             f"（社区工程化重建版 AOOSTAR-X-Community {version}，默认端口 5124）",
-        service_port=SERVICE_PORT,
+             f"（社区工程化重建版 AOOSTAR-X-Community {version}，经飞牛统一网关"
+             " /app/AOOSTAR-X-Community 访问，不占用独立端口）",
         checksum=_md5_of(staging / "app.tgz"),
     )
     _write(staging / "manifest", manifest)

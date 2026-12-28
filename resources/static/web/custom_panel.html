@@ -575,7 +575,7 @@
         .btn-success:hover,
         .btn-primary:hover,
         #saveBtn:hover,
-        a.btn[href="/config"]:hover,
+        a.btn[href="{{ url_for('config_view') }}"]:hover,
         #importBtn:hover,
         #exportBtn:hover {
             background-color: rgba(51, 255, 0, 0.2) !important;
@@ -1021,7 +1021,7 @@
                             <!-- 右侧按钮组 -->
                             <div class="d-flex">
                                 <!-- 新增返回按钮 -->
-                                <a href="/config" class="btn me-2"
+                                <a href="{{ url_for('config_view') }}" class="btn me-2"
                                     style="
                                         background-color: transparent;
                                         border: 3px solid #33ff00;
@@ -2026,7 +2026,7 @@
             // 新增预览图片路径设置
             if (childData.pic) {
                 // 使用服务器图片路径
-                document.getElementById('previewImage').src = `/img/${childData.pic}?t=${Date.now()}`;
+                document.getElementById('previewImage').src = `{{ url_for('serve_image', filename='') }}${childData.pic}?t=${Date.now()}`;
                 document.getElementById('previewImageContainer').style.display = 'block';
             } else {
                 document.getElementById('previewImageContainer').style.display = 'none';
@@ -2627,7 +2627,7 @@
 
 
             try {
-                const response = await fetch('/save_custom_panels', {
+                const response = await fetch('{{ url_for("save_custom_panels_route") }}', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -3207,7 +3207,7 @@
                 showAlert('{{ translations.select_parent_first }}', 'error');
                 return;
             }
-            window.location.href = `/export_panel/${selectedParentId}`;
+            window.location.href = `{{ url_for('export_panel', panel_id='') }}${selectedParentId}`;
         }
 
         // 导入功能
@@ -3223,7 +3223,7 @@
                 formData.append('file', file);
 
                 try {
-                    const response = await fetch('/import_panel', {
+                    const response = await fetch('{{ url_for("import_panel") }}', {
                         method: 'POST',
                         body: formData
                     });

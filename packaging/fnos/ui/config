@@ -2,7 +2,7 @@
   ".url": {
     "AOOSTAR-X-Community.Application": {
       "noDisplay": false,
-      "allUsers": false,
+      "allUsers": true,
       "fileTypes": [],
       "control": {
         "accessPerm": "readonly"
@@ -10,9 +10,10 @@
       "title": "AOOSTAR X Community",
       "icon": "images/icon_{0}.png",
       "type": "iframe",
-      "protocol": "http",
-      "port": "5124",
-      "url": ""
+      "protocol": "",
+      "gatewaySocket": "AOOSTAR-X-Community.sock",
+      "gatewayPrefix": "/app/AOOSTAR-X-Community",
+      "url": "/app/AOOSTAR-X-Community/"
     }
   }
 }
