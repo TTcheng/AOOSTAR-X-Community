@@ -136,6 +136,28 @@ make dist            # 三包齐全：linux + fnos + src（推荐）
 | 飞牛 fnOS 插件包 | `dist/AOOSTAR-X-Community-0.2.1-x86-飞牛专用.fpk` |
 | 工程源码包 | `dist/AOOSTAR-X-Community-project-0.2.1-src.tar.gz` |
 
+### 发版
+
+**制品由流水线构建，不要本地构建再手动上传。** 打 tag 即可：
+
+```bash
+git tag -a v0.2.1 -m "v0.2.1" && git push origin v0.2.1
+```
+
+`.github/workflows/release.yml` 会依次跑 `make vendor → make dist →
+make check → make check-render`，全绿后把三个包挂到对应 Release。
+漏了 tag 或想补挂产物时，用 `workflow_dispatch` 指定已有 tag 重跑即可。
+
+两件事值得知道：
+
+* **CI 会先 `make vendor`**。仓库里没有 `vendor/`，而飞牛插件以 root 运行、
+  看不到用户 site-packages，Pillow 必须随包提供；不收集的话包在 fnOS 上会
+  `ModuleNotFoundError: No module named 'PIL'`。
+* **Release 上的插件包叫 `…-x86-fnos.fpk`**。GitHub 会规范化资产名里的非 ASCII
+  字符（`-飞牛专用.fpk` 会变成 `-.fpk`），所以上传时复制一份 ASCII 名的副本；
+  本地构建名保持 `-飞牛专用.fpk` 不变。
+
+
 ## 运行
 
 Linux 通用包解压后直接运行（后台 `http://<IP>:5124`）：
@@ -169,11 +191,15 @@ sudo ./remove_service.sh               # 卸载服务，保留配置
 
 ### 飞牛 fnOS 插件包
 
+从 [Release](https://github.com/TTcheng/AOOSTAR-X-Community/releases) 下载的插件包
+叫 `AOOSTAR-X-Community-0.2.1-x86-fnos.fpk`；本地 `make fnos` 构建出来的是
+`…-x86-飞牛专用.fpk`。两者是同一个包，只是名字不同（原因见上面「发版」）。
+
 ```bash
 # 安装 / 升级（升级前先用 uninstall 卸掉旧版）
 printf 'wizard_agree_terms=true\n' > /tmp/aox.env
 sudo appcenter-cli install-fpk -e /tmp/aox.env \
-    dist/AOOSTAR-X-Community-0.2.1-x86-飞牛专用.fpk
+    /path/to/AOOSTAR-X-Community-0.2.1-x86-fnos.fpk
 
 # 启停与状态
 sudo appcenter-cli start     AOOSTAR-X-Community
