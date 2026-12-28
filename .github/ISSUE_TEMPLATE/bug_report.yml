@@ -1,0 +1,91 @@
+name: Bug 报告
+description: 副屏不亮、画面错位、后台打不开、安装失败等问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！请尽量把环境信息填全——这个项目的绝大多数问题都跟
+        部署方式（Linux 包 / systemd / 飞牛插件）和机器型号强相关。
+
+        **安全问题请不要用这个模板**，请走 [SECURITY.md](https://github.com/TTcheng/AOOSTAR-X-Community/blob/main/SECURITY.md)。
+
+  - type: dropdown
+    id: deploy
+    attributes:
+      label: 部署方式
+      options:
+        - Linux 包（tar.gz，手动运行）
+        - systemd 服务（create_service.sh）
+        - 飞牛 fnOS 插件（.fpk）
+        - 源码直接跑
+    validations:
+      required: true
+
+  - type: dropdown
+    id: model
+    attributes:
+      label: 机器型号
+      options:
+        - WTR MAX
+        - GEM12
+        - 其它（请在下面补充）
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本号
+      description: 仓库根目录 `cat VERSION`，或后台页脚显示的版本
+      placeholder: "0.2.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: 现象
+      description: 一句话说清楚发生了什么——是副屏的问题，还是后台的问题？
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 执行 ...
+        2. 打开 ...
+        3. 看到 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: log
+    attributes:
+      label: 日志
+      description: "`tail -50 <CONFIG_PATH>/aoostar-x-community-logs/app.log`"
+      render: text
+    validations:
+      required: false
+
+  - type: markdown
+    attributes:
+      value: |
+        ### 如果是画面问题
+
+        请附离线渲染样张（不连串口、不占线上端口），再附一张副屏实拍照片：
+
+        ```bash
+        python3 src/main.py --render /tmp/panel.png
+        ```
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充
+      description: 你试过什么、有没有绕开的办法、怀疑的方向
+    validations:
+      required: false

@@ -1,0 +1,45 @@
+name: 功能建议
+description: 想加的能力、想改的默认值、想支持的机器
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提之前建议先看一眼 [README 的「已知限制」](https://github.com/TTcheng/AOOSTAR-X-Community#已知限制)
+        和 [CHANGELOG](https://github.com/TTcheng/AOOSTAR-X-Community/blob/main/CHANGELOG.md)，
+        有些想法可能已经在规划里了。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你想解决什么问题
+      description: 先说场景和痛点，别急着说方案
+      placeholder: 例如「副屏上只有CPU温度，我想同时看硬盘温度」
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你希望的方案
+      description: 如果可以，说说它会落在哪个模块（render / sensors / web / i18n ...）
+    validations:
+      required: false
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 考虑过的替代方案
+      description: 现在是怎么绕过去的？
+    validations:
+      required: false
+
+  - type: markdown
+    attributes:
+      value: |
+        ### 关于兼容性
+
+        本项目以「与官方 1.3.6 行为兼容」为底线。如果建议会改变
+        协议字节、画面布局或后台路由，请在描述里说明它对旧固件的影响——
+        这类改动需要额外评估，也可能被拒绝。

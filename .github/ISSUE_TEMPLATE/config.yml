@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全问题
+    url: https://github.com/TTcheng/AOOSTAR-X-Community/security/advisories/new
+    about: 漏洞、越权、注入等问题请走私密渠道，不要开公开 issue
+  - name: 部署与排障问答
+    url: https://github.com/TTcheng/AOOSTAR-X-Community/discussions
+    about: 「装不上」「端口不通」这类问题欢迎在 Discussions 里问

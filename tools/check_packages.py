@@ -98,6 +98,13 @@ def check_src(tar_path: Path, version: str) -> None:
               f"{root}/src/aoostar/web.py" in names)
         check("含 tools/build_fpk.py",
               f"{root}/tools/build_fpk.py" in names)
+        # 开源发布必备：源码包要能独立看出授权与来源，不能只有代码
+        for _doc in ("LICENSE", "THIRD-PARTY-NOTICES.md",
+                     "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md",
+                     "CHANGELOG.md", "VERSION"):
+            check(f"含 {_doc}", f"{root}/{_doc}" in names)
+        check("含 CI 工作流",
+              f"{root}/.github/workflows/ci.yml" in names)
         check("不含 __pycache__", not any("__pycache__" in n for n in names))
         check("不含 .pyc", not any(n.endswith(".pyc") for n in names))
         check("不含 .worktrees（worktree 工作目录）",

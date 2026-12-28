@@ -1,14 +1,40 @@
 # AOOSTAR-X-Community
 
+[![CI](https://github.com/TTcheng/AOOSTAR-X-Community/actions/workflows/ci.yml/badge.svg)](https://github.com/TTcheng/AOOSTAR-X-Community/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/TTcheng/AOOSTAR-X-Community/actions/workflows/codeql.yml/badge.svg)](https://github.com/TTcheng/AOOSTAR-X-Community/actions/workflows/codeql.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+![Platform](https://img.shields.io/badge/platform-fnOS%20%7C%20Linux-lightgrey)
+
 天钡 **WTR MAX / GEM12** 副屏控制程序（社区重建版，v**0.2.0**）。
 
 > **非官方包。** 本工程基于官方 AOOSTAR-X 1.3.6 安装包的只读逆向分析重建：
 > 协议、资源、文案与路由表逐项还原，业务逻辑等价重写，并补齐构建、打包与验证能力。
 > 未获官方授权与签名。为与官方版并存，应用标识与默认端口已与官方区分。
+>
+> 与天钡官方**没有任何隶属关系**，官方不提供本工程的支持；
+> 「AOOSTAR」等名称仅用于说明所兼容的硬件。授权细则见
+> [`LICENSE`](LICENSE)（代码，MIT）与 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)（素材）。
 
 协议与画面格式与官方 1.3.6 兼容，细节见 [`spec/PROTOCOL.md`](spec/PROTOCOL.md)。
 版本号以仓库根 [`VERSION`](VERSION) 为唯一来源，`make verify` 会断言包内
 `__version__` 与它一致；`pyproject.toml` 的 `version` 需手工同步。
+
+---
+
+## 项目状态
+
+| | |
+|---|---|
+| 维护状态 | 业余维护，**Beta**——行为已被真机验证，但 API 与内部结构仍可能调整 |
+| 已验证硬件 | WTR MAX（fnOS）、GEM12 |
+| 已验证系统 | fnOS（插件 / systemd）、Debian 系 Linux |
+| 测试方式 | `make verify`（75 项断言，不需要硬件）+ `make check`（107 项包结构）+ `make check-render`（逐字节比对） |
+| 发布节奏 | 功能攒够 + 真机验证过才发版，没有固定周期 |
+| 接受 PR | 是（先读 [`CONTRIBUTING.md`](CONTRIBUTING.md)） |
+
+> 没有副屏也能参与：渲染、Web 后台、i18n、打包与文档都**不需要真机**，
+> `python3 src/main.py --render` 会把画面直接出成 PNG。
 
 ---
 
@@ -237,14 +263,22 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:15124/    # 200
    也要 root。非 root 试跑需把用户加入 `dialout` 组，且硬盘温度会缺失；
 4. 首帧与全屏变化时按 15 360 次 write 下发（已按块增量刷新，但未做批量写合并）。
 
+## 参与与致谢
+
+* 想参与？先读 [`CONTRIBUTING.md`](CONTRIBUTING.md)；行为规范见 [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)。
+* 发现安全问题请**不要**开公开 issue，走 [`SECURITY.md`](SECURITY.md) 里的私密渠道。
+* 提 issue 请用模板，附版本号、部署方式、机器型号与日志；画面问题请附 `--render` 出来的 PNG。
+
 ## 许可与致谢
 
-* 本工程代码：MIT。
-* `resources/static/`、`resources/sys_img/`、`resources/Monitor3_*.json`、
-  `packaging/fnos/` 下的图标与向导文案来自官方安装包，版权归天钡 / 原作者所有，
-  仅用于兼容重建。
-* `resources/fonts/NotoSansCJK-Bold.ttc`：SIL Open Font License 1.1；
-  `DejaVuSans*.ttf`：Bitstream Vera / Public Domain。
-* 官方程序与安装包仅作只读参考，本工程未修改其中任何文件。
+* 本工程代码：**MIT**，全文见 [`LICENSE`](LICENSE)。
+* 第三方组件与官方素材（Bootstrap、Noto/DejaVu 字体、官方主题图与默认配置、
+  逆向证据等）**不适用 MIT**，版权归各自作者，逐项来源与许可见
+  [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
+* 本工程是与天钡官方无关联的社区重建；官方程序与安装包仅作只读参考，
+  未修改其中任何文件，也未随仓库分发官方二进制。
+* 致谢官方 AOOSTAR-X 的作者做出这套硬件与软件；也致谢 fnOS 生态里
+  Transmission-SeedArk、deen-music-downloader、fnspacesniffer 等项目，
+  本工程的统一网关接法参考了它们的做法。
 
 更新记录见 [`CHANGELOG.md`](CHANGELOG.md)。

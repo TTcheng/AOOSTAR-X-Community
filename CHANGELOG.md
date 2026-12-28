@@ -7,6 +7,26 @@
 * **0.2.0** —— 飞牛插件改走统一网关（不再占用 5124 端口）。
 * 往后的 **0.x.y** 为开发迭代版本；**1.0.0** 留给"与官方行为完全对齐且被实际使用验证"的稳定版。
 
+## 未发布 —— 开源准备
+
+第一个公开的 MIT 版本（代码仍是 0.2.0，本次只动仓库外层，**不影响安装包行为**）：
+
+* **许可**：新增 [`LICENSE`](LICENSE)（MIT，仅覆盖自写代码）与
+  [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)——逐项登记官方素材、
+  Bootstrap 5.3.5、Noto/DejaVu 字体与运行时依赖的版权与许可，并说明
+  HarmonyOS 字体为何不再随包分发。
+* **社区**：新增 `CONTRIBUTING.md`、`CODE_OF_CONDUCT.md`、`SECURITY.md`，
+  以及 issue（Bug / 功能）与 PR 模板；`config.yml` 把安全问题与部署求助
+  引导到正确的渠道。
+* **CI**：新增 `.github/workflows/ci.yml`（Python 3.9 / 3.11 / 3.13 跑
+  `make verify` + 离线渲染；另一 job 跑 `make dist && make check && make check-render`
+  并留存三包产物）、`codeql.yml`、`dependabot.yml`。
+* **元数据**：`pyproject.toml` 补 `[project.urls]`、`dev` extras、
+  License 与 Python 版本 classifier。
+* **隐私**：清掉 `spec/` 与本机工作目录路径、示例配置里的真实内网 / 公网 IP，
+  换成 RFC 5737 保留地址（`192.0.2.0/24`、`203.0.113.0/24`）；
+  `make verify` 仍 75 项全绿。
+
 ## 0.2.0（2026-12-28）
 
 ### 飞牛插件改走统一网关（不再占用 5124 端口）
