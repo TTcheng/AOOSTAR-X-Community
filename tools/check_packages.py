@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import json
 import sys
 import tarfile
 from pathlib import Path
@@ -31,8 +32,13 @@ ROOT = Path(__file__).resolve().parent.parent
 #: 产品名（社区版身份：与官方 AOOSTAR-X 区分开）
 PRODUCT = "AOOSTAR-X-Community"
 
-#: 社区版默认端口（官方版是 5123）
+#: 社区版默认端口（官方版是 5123）。仅 Linux 通用包 / systemd 使用；
+#: 飞牛插件改走统一网关的 Unix Socket，manifest 不声明端口。
 SERVICE_PORT = "5124"
+
+#: 飞牛统一网关的接入点：ui/config 的 gatewaySocket / gatewayPrefix
+GATEWAY_SOCK = f"{PRODUCT}.sock"
+GATEWAY_PREFIX = f"/app/{PRODUCT}"
 
 FAILS = []
 PASSES = 0
@@ -186,8 +192,12 @@ def check_fpk(fpk_path: Path, version: str, appname: str) -> None:
                 fields[key.strip()] = value.strip()
         check("manifest.appname 正确", fields.get("appname") == appname, str(fields.get("appname")))
         check("manifest.version 正确", fields.get("version") == version, str(fields.get("version")))
-        check("manifest.service_port=5124", fields.get("service_port") == SERVICE_PORT,
-              str(fields.get("service_port")))
+        # 飞牛插件走统一网关，不监听 TCP 端口：声明 service_port 会让应用中心
+        # 去检测一个不存在的端口（参考 Transmission-SeedArk / deen-music-downloader）。
+        check("manifest 不声明 service_port（走统一网关）",
+              "service_port" not in fields, str(fields.get("service_port")))
+        check("manifest 不声明 checkport（走统一网关）",
+              "checkport" not in fields, str(fields.get("checkport")))
         check("manifest.install_type=root", fields.get("install_type") == "root",
               str(fields.get("install_type")))
         check("manifest.platform=x86", fields.get("platform") == "x86", str(fields.get("platform")))
@@ -202,8 +212,18 @@ def check_fpk(fpk_path: Path, version: str, appname: str) -> None:
         check("resource 声明共享目录", PRODUCT in resource, "")
 
         main = tf.extractfile("cmd/main").read().decode("utf-8")
-        check(f"cmd/main 拉起 server/{PRODUCT}", f"server/{PRODUCT}" in main, "")
+        # 负载启动脚本写在常量里再拼 ${TRIM_APPDEST}，断言常量本身而不是拼好的字面量。
+        check(f"cmd/main 拉起 server/{PRODUCT}",
+              'LAUNCHER="server/${APP_NAME}"' in main
+              or f"server/{PRODUCT}" in main, "")
         check("cmd/main 使用 TRIM_PKGETC", "TRIM_PKGETC" in main, "")
+        check("cmd/main 传入网关 Socket 路径",
+              "AOOSTAR_X_GATEWAY_SOCK" in main, "")
+        check("cmd/main 传入网关前缀", "AOOSTAR_X_GATEWAY_PREFIX" in main, "")
+        check("cmd/main 启动前清理残留 Socket",
+              'rm -f "${GATEWAY_SOCK}"' in main, "")
+        check("cmd/main 等待 Socket 就绪后再报成功",
+              "wait_for_socket" in main, "")
         uninstall_init = tf.extractfile("cmd/uninstall_init").read().decode("utf-8")
         check("cmd/uninstall_init 默认保留配置", "TRIM_UNINSTALL_DELETE" in uninstall_init, "")
         check("cmd/uninstall_init 删除配置用 rm -rf 且带目录判空",
@@ -233,6 +253,20 @@ def check_fpk(fpk_path: Path, version: str, appname: str) -> None:
             check("app.tgz 含 server/resources 兜底字体 DejaVuSans-Bold.ttf",
                   "server/resources/fonts/DejaVuSans-Bold.ttf" in inames)
             check("app.tgz 含 ui/", any(n.startswith("ui") for n in inames), "")
+            check("app.tgz 含网关接入声明 ui/config", "ui/config" in inames)
+            _ui = json.loads(inner.extractfile("ui/config").read().decode("utf-8"))
+            _entry = next(iter(_ui[".url"].values()))
+            check(f"ui/config gatewaySocket={GATEWAY_SOCK}",
+                  _entry.get("gatewaySocket") == GATEWAY_SOCK,
+                  str(_entry.get("gatewaySocket")))
+            check(f"ui/config gatewayPrefix={GATEWAY_PREFIX}",
+                  _entry.get("gatewayPrefix") == GATEWAY_PREFIX,
+                  str(_entry.get("gatewayPrefix")))
+            check("ui/config 的 url 使用网关前缀",
+                  str(_entry.get("url", "")).startswith(GATEWAY_PREFIX),
+                  str(_entry.get("url")))
+            check("ui/config 不再声明 port（走网关）",
+                  "port" not in _entry, str(_entry.get("port")))
             check("app.tgz 含 www/", any(n.startswith("www") for n in inames), "")
             check("app.tgz 含 config/", any(n.startswith("config") for n in inames), "")
             launcher = inner.extractfile(f"server/{PRODUCT}").read().decode("utf-8")

@@ -6,6 +6,39 @@
 * **0.1.0** —— 社区版首个正式发布版本（改名 + 端口后移 + 画面修复已就绪）。
 * 往后的 **0.x.y** 为开发迭代版本；**1.0.0** 留给"与官方行为完全对齐且被实际使用验证"的稳定版。
 
+## 未发布
+
+### 飞牛插件改走统一网关（不再占用 5124 端口）
+
+参考 Transmission-SeedArk、deen-music-downloader、fnspacesniffer 的实现，飞牛插件
+从「独立端口 + 应用中心写死 URL」改为「应用目录下的 Unix Socket + 统一网关转发」：
+
+* **程序侧**：`aoostar/miniweb.py` 新增 `serve_unix()`（Unix Socket 监听、删残留节点、
+  0660 权限）；`url_for()` 与 `redirect()` 支持网关挂载前缀；后台服务在
+  `AOOSTAR_X_GATEWAY_SOCK` 存在时监听 Socket，否则仍监听 TCP 5124。
+* **接入声明**：`packaging/fnos/ui/config` 改用 `gatewaySocket` =
+  `AOOSTAR-X-Community.sock`、`gatewayPrefix` = `/app/AOOSTAR-X-Community`，
+  并去掉 `port` / `protocol: http`。
+* **清单**：`manifest` 不再声明 `service_port` / `checkport`——走网关的插件不占端口，
+  声明了应用中心会去探测一个不存在的端口。
+* **生命周期**：`cmd/main` 重写为 Socket 生命周期管理——启动前清残留 Socket、
+  传 `AOOSTAR_X_GATEWAY_SOCK` / `AOOSTAR_X_GATEWAY_PREFIX`、等 Socket 真正就绪
+  才报成功，超时则回滚进程并写明原因到 `TRIM_TEMP_LOGFILE`；`status` 要求
+  「进程在 + Socket 在」才算运行；PID 身份核对兼容 `exec` 之后的
+  `python3 .../server/app/main.py` 命令行。
+* **模板**：`config.html` / `custom_panel.html` 里 7 处写死路径
+  （`/custom_panel`、`/logout`、`/change_password`、`/save_custom_panels`、
+  `/import_panel`、`/export_panel/…`、`/img/…`）改为 `url_for`，
+  保证在网关前缀下不会跳到网关根目录。
+* **验证**：`src/verify.py` 新增 10 项网关断言（Socket 名、前缀、`url_for` 带/不带
+  前缀、`redirect` 补前缀、清单无端口）；`tools/check_packages.py` 新增
+  manifest、`ui/config`、`cmd/main` 的网关断言，共 99 项全过。
+
+Linux 通用包与 systemd 部署**行为不变**，仍监听 `http://<IP>:5124`。
+
+真机验证（NAS 重装后）：`/app/AOOSTAR-X-Community/` 经网关返回 200，
+5124 不再监听，登录 / 配置页 / 保存配置 / 静态资源全流程通过，重启后 Socket 自动重建。
+
 ## 0.1.0（2026-12-27）
 
 **社区版首个正式发布**：工程从 `AOOSTAR-X-project` 更名为

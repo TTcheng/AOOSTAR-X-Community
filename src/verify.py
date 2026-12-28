@@ -75,6 +75,50 @@ try:
 except OSError:
     _ver_file = ""
 
+
+# ---------------------------------------------------------- 网关接入断言辅助
+def _fnos_ui_config() -> dict:
+    """读取 fnOS 桌面入口声明（packaging/fnos/ui/config）里的 .url 条目。"""
+    import json as _json
+
+    path = os.path.join(PROJECT_ROOT, "packaging", "fnos", "ui", "config")
+    with open(path, encoding="utf-8") as fh:
+        return next(iter(_json.load(fh)[".url"].values()))
+
+
+def _fnos_manifest_has_no_service_port() -> bool:
+    """飞牛插件不应声明 service_port / checkport（走网关，不占端口）。"""
+    path = os.path.join(PROJECT_ROOT, "tools", "build_fpk.py")
+    with open(path, encoding="utf-8") as fh:
+        src = fh.read()
+    template = src.split("MANIFEST_TEMPLATE = ", 1)[1].split('"""', 2)[1]
+    return "service_port" not in template and "checkport" not in template
+
+
+def _miniweb_url_for_with_prefix(prefix: str) -> str:
+    """在指定挂载前缀下调用 url_for('static')，验证前缀是否被带上。"""
+    from aoostar.miniweb import Flask as _MiniFlask, _ctx
+
+    app = _MiniFlask("gw-check",
+                     template_folder=str(config.resource_path("static", "web")),
+                     static_folder=str(config.resource_path("static")))
+    _ctx.push({"app": app, "script_name": prefix})
+    try:
+        return app.url_for("static", filename="css/bootstrap.min.css")
+    finally:
+        _ctx.pop()
+
+
+def _miniweb_redirect_with_prefix(prefix: str, location: str) -> str:
+    """在指定挂载前缀下调用 redirect()，返回 Location 头。"""
+    from aoostar.miniweb import _ctx, redirect
+
+    _ctx.push({"script_name": prefix})
+    try:
+        return redirect(location).headers["Location"]
+    finally:
+        _ctx.pop()
+
 # 样张用固定时刻：面板里的日期元素是实时生成的，不固定的话
 # 每次渲染的 PNG 哈希都会变，"包内渲染 == 工程样张"的比对就没法做。
 render.set_fixed_now(SAMPLE_NOW)
@@ -228,7 +272,7 @@ check("Web 后端可用", getattr(web, "WEB_BACKEND", "?") in ("flask", "miniweb
       str(getattr(web, "WEB_BACKEND", "?")))
 
 # 8.2b 社区版身份与默认端口（改名 + 端口后移的回归护栏）
-check("默认端口为 5124（与官方版 5123 区分）",
+check("Linux 包默认端口为 5124（与官方版 5123 区分）",
       config.DEFAULT_WEB_PORT == 5124, str(config.DEFAULT_WEB_PORT))
 check("Web 后端默认端口跟随 DEFAULT_WEB_PORT",
       web.run_web_server.__defaults__[1] == 5124,
@@ -239,6 +283,35 @@ check("日志目录名与官方版区分",
       "community" in config.LOG_DIR_NAME, config.LOG_DIR_NAME)
 check("版本号与 VERSION 文件一致",
       _ver_module.__version__ == _ver_file, f"{_ver_module.__version__} / {_ver_file}")
+
+# 8.2d 飞牛插件走统一网关：监听应用目录下的 Unix Socket，由网关按
+#      /app/AOOSTAR-X-Community 转发并校验 NAS 登录态，不再占用 TCP 端口。
+from aoostar import miniweb as _miniweb  # noqa: E402
+
+check("网关 Socket 名与 appname 一致",
+      _fnos_ui_config()["gatewaySocket"] == "AOOSTAR-X-Community.sock",
+      _fnos_ui_config()["gatewaySocket"])
+check("网关前缀为 /app/AOOSTAR-X-Community",
+      _fnos_ui_config()["gatewayPrefix"] == "/app/AOOSTAR-X-Community",
+      _fnos_ui_config()["gatewayPrefix"])
+check("网关入口 url 使用同一前缀",
+      _fnos_ui_config()["url"].startswith("/app/AOOSTAR-X-Community"),
+      _fnos_ui_config()["url"])
+check("ui/config 不再声明端口（走网关而非 TCP）",
+      "port" not in _fnos_ui_config(), str(list(_fnos_ui_config())))
+check("manifest 不声明 service_port/checkport（走网关）",
+      _fnos_manifest_has_no_service_port(), "")
+
+# 运行时必须真的能把应用挂到前缀下：直连端口与前缀挂载共用同一份路由
+check("网关模式：url_for 生成带前缀的静态地址",
+      _miniweb_url_for_with_prefix("/app/AOOSTAR-X-Community"), "")
+check("直连模式：url_for 不带前缀（Linux 包行为不变）",
+      _miniweb_url_for_with_prefix("") == "/static/css/bootstrap.min.css", "")
+check("网关模式：redirect 给相对跳转补前缀",
+      _miniweb_redirect_with_prefix("/app/AOOSTAR-X-Community", "/config")
+      == "/app/AOOSTAR-X-Community/config", "")
+check("网关 Socket 监听实现可用（平台支持 Unix Socket）",
+      hasattr(_miniweb, "serve_unix"), "")
 
 # 8.2c 串口发现：sysfs 里 VID/PID 在 **USB 设备** 层，不在接口层
 #     副屏接在 USB Hub 后面时目录层级是

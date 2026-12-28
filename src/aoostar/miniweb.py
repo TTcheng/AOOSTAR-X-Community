@@ -36,6 +36,7 @@ import json
 import mimetypes
 import os
 import re
+import socketserver
 import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -47,7 +48,7 @@ from .config import DEFAULT_WEB_PORT
 __all__ = [
     "Flask", "Response", "flash", "get_flashed_messages", "jsonify", "redirect",
     "render_template", "request", "send_file", "send_from_directory", "session",
-    "TemplateError",
+    "serve_unix", "TemplateError",
 ]
 
 
@@ -1029,6 +1030,14 @@ class _Context(threading.local):
 _ctx = _Context()
 
 
+def _current_script_name() -> str:
+    """当前请求的挂载前缀（飞牛统一网关为 /app/<appname>；直连端口时为空串）。"""
+    frame = _ctx.current
+    if not frame:
+        return ""
+    return frame.get("script_name") or ""
+
+
 class _LocalProxy:
     """把「当前请求/会话」代理给模块级对象（对齐 flask.request / flask.session）。"""
 
@@ -1234,12 +1243,13 @@ class Flask:
             raise _HTTPError(405, "Method Not Allowed")
         raise _HTTPError(404, "Not Found")
 
-    def dispatch(self, req: Request) -> Response:
+    def dispatch(self, req: Request, script_name: str = "") -> Response:
         sess = Session()
         cookie = req.cookies.get("aoostar_community_session", "")
         if cookie:
             sess.update(self._decode_session(cookie))
-        frame = {"request": req, "session": sess, "app": self}
+        frame = {"request": req, "session": sess, "app": self,
+                 "script_name": (script_name or "").rstrip("/")}
         _ctx.push(frame)
         try:
             rule, params = self._match(req.method, req.path)
@@ -1321,9 +1331,12 @@ class Flask:
 
     # -- URL 生成 ---------------------------------------------------
     def url_for(self, endpoint: str, **values: Any) -> str:
+        # 统一网关把本应用挂在 /app/<appname> 之下，SCRIPT_NAME 决定要不要带前缀。
+        # 没挂前缀时（直接访问端口 / 测试客户端）就是空串，行为与原来完全一致。
+        prefix = _current_script_name()
         if endpoint == "static":
             filename = values.get("filename", "")
-            return f"{self.static_url_path.rstrip('/')}/{filename}"
+            return f"{prefix}{self.static_url_path.rstrip('/')}/{filename}"
         for rule in self.url_map.iter_rules():
             if rule.endpoint != endpoint:
                 continue
@@ -1333,7 +1346,7 @@ class Flask:
                 path = path.replace(f"<path:{key}>", str(value))
                 path = path.replace(f"<int:{key}>", str(value))
             if "<" not in path:
-                return path
+                return prefix + path
         raise TemplateError(f"未知的 url_for 端点: {endpoint}")
 
     # -- 静态文件 ---------------------------------------------------
@@ -1355,43 +1368,101 @@ class Flask:
     def run(self, host: str = "0.0.0.0", port: int = DEFAULT_WEB_PORT,
             debug: bool = False, threaded: bool = True,
             **_kwargs: Any) -> None:
-        app = self
-
-        class Handler(BaseHTTPRequestHandler):
-            server_version = "AOOSTAR-X-Community/1.0"
-
-            def log_message(self, fmt: str, *args: Any) -> None:  # 静默
-                pass
-
-            def _handle(self) -> None:
-                parsed = urllib.parse.urlsplit(self.path)
-                length = int(self.headers.get("Content-Length") or 0)
-                body = self.rfile.read(length) if length else b""
-                req = Request(self.command, parsed.path, dict(self.headers), body, parsed.query)
-                resp = app.dispatch(req)
-                self.send_response(resp.status_code)
-                for key, value in resp.headers.items():
-                    for line in str(value).split("\n"):
-                        self.send_header(key, line)
-                self.end_headers()
-                if self.command != "HEAD":
-                    self.wfile.write(resp.data)
-
-            do_GET = _handle
-            do_POST = _handle
-            do_PUT = _handle
-            do_DELETE = _handle
-            do_HEAD = _handle
-
-        server = ThreadingHTTPServer((host, port), Handler)
+        server = ThreadingHTTPServer((host, port), _make_handler(self, ""))
         server.daemon_threads = True
         print(f"AOOSTAR-X-Community web 服务已启动: http://{host}:{port}/")
-        try:
-            server.serve_forever()
-        except KeyboardInterrupt:
+        _serve_forever(server)
+
+
+def _make_handler(app: Flask, script_name: str):
+    """构造 HTTP 请求处理器（直连端口与网关 Socket 共用同一套逻辑）。"""
+    script_name = (script_name or "").rstrip("/")
+
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "AOOSTAR-X-Community/1.0"
+
+        def log_message(self, fmt: str, *args: Any) -> None:  # 静默
             pass
-        finally:
-            server.server_close()
+
+        def _route_path(self) -> str:
+            """去掉网关挂载前缀，得到应用内部路径。"""
+            path = urllib.parse.urlsplit(self.path).path
+            if script_name:
+                if path == script_name:
+                    return "/"
+                if path.startswith(script_name + "/"):
+                    return path[len(script_name):]
+            return path
+
+        def _handle(self) -> None:
+            parsed = urllib.parse.urlsplit(self.path)
+            length = int(self.headers.get("Content-Length") or 0)
+            body = self.rfile.read(length) if length else b""
+            req = Request(self.command, self._route_path(), dict(self.headers),
+                          body, parsed.query)
+            resp = app.dispatch(req, script_name=script_name)
+            self.send_response(resp.status_code)
+            for key, value in resp.headers.items():
+                for line in str(value).split("\n"):
+                    self.send_header(key, line)
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(resp.data)
+
+        do_GET = _handle
+        do_POST = _handle
+        do_PUT = _handle
+        do_DELETE = _handle
+        do_HEAD = _handle
+
+    return Handler
+
+
+def _serve_forever(server: Any) -> None:
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+def serve_unix(app: Flask, sock_path: str, script_name: str = "") -> None:
+    """在 Unix Socket 上提供服务（飞牛统一网关）。
+
+    网关以 root 连接该 Socket，并在应用目录下按 ``ui/config`` 的
+    ``gatewaySocket`` 找到它；应用本身不监听任何 TCP 端口。
+    """
+    if not hasattr(socketserver, "UnixStreamServer"):
+        raise RuntimeError("当前平台不支持 Unix Socket 监听")
+
+    class _Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+        daemon_threads = True
+
+        def server_bind(self) -> None:
+            # 上次异常退出可能留下残留节点，先清掉再绑定，否则 bind 会 EADDRINUSE
+            path = str(self.server_address)
+            try:
+                if os.path.exists(path):
+                    os.unlink(path)
+            except OSError:
+                pass
+            socketserver.UnixStreamServer.server_bind(self)
+            try:
+                os.chmod(path, 0o660)   # 只允许网关/应用用户组连接
+            except OSError:
+                pass
+
+    server = _Server(sock_path, _make_handler(app, script_name))
+    print(f"AOOSTAR-X-Community web 服务已启动: unix:{sock_path} "
+          f"(飞牛统一网关，前缀 {script_name or '/'})")
+    try:
+        _serve_forever(server)
+    finally:
+        try:
+            os.unlink(sock_path)
+        except OSError:
+            pass
 
 
 class _HTTPError(Exception):
@@ -1461,6 +1532,11 @@ def jsonify(obj: Any) -> Response:
 
 
 def redirect(location: str, code: int = 302) -> Response:
+    # 相对跳转（"/config"、"config"）要带上网关前缀，否则浏览器会跳到网关根目录。
+    if location.startswith("/"):
+        prefix = _current_script_name()
+        if prefix and not location.startswith(prefix + "/") and location != prefix:
+            location = prefix + location
     resp = Response("", status=code)
     resp.headers["Location"] = location
     return resp

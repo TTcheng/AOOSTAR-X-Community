@@ -213,8 +213,15 @@ def main() -> None:
 def _run_web() -> None:
     from .web import run_web_server
 
-    # 端口默认 5124（社区版与官方版的 5123 区分开，可同时运行）；
-    # AOOSTAR_WEB_PORT 供离线自检时避开占用端口，或显式改回 5123。
+    # 飞牛插件：走统一网关的 Unix Socket，由网关按 /app/AOOSTAR-X-Community
+    # 转发并校验 NAS 登录态，不再占用 TCP 端口。
+    # Linux 包 / systemd / 手动试跑：仍监听 5124（可用 AOOSTAR_WEB_PORT 覆盖，
+    # 离线自检时用来避开已占用端口，或显式改回官方版的 5123）。
+    sock = os.environ.get("AOOSTAR_X_GATEWAY_SOCK") or ""
+    prefix = os.environ.get("AOOSTAR_X_GATEWAY_PREFIX") or ""
+    if sock:
+        run_web_server(unix_socket=sock, script_name=prefix)
+        return
     port = int(os.environ.get("AOOSTAR_WEB_PORT", str(DEFAULT_WEB_PORT)))
     try:
         run_web_server(port=port)

@@ -17,7 +17,7 @@
 | 项 | 官方 1.3.6 | 社区版 0.1.0 |
 |---|---|---|
 | 应用名 | `AOOSTAR-X` | `AOOSTAR-X-Community` |
-| 后台端口 | 5123 | **5124** |
+| 后台端口 | 5123 | **5124**（Linux 包）；飞牛插件**不占端口**，走统一网关 |
 | 安装目录 | `/var/apps/AOOSTAR-X/` | `/var/apps/AOOSTAR-X-Community/` |
 | 负载目录 | `/usr/local/apps/@appcenter/AOOSTAR-X/` | `/usr/local/apps/@appcenter/AOOSTAR-X-Community/` |
 | systemd 服务 | `aoostar-x.service` | `aoostar-x-community.service` |
@@ -27,7 +27,8 @@
 | 字体 | 内嵌 HarmonyOS（约 114 MiB） | Noto Sans CJK SC Bold + DejaVu 兜底 |
 
 两个版本可在同一台 fnOS 上同时安装，互不抢端口、互不覆盖配置。
-需要改回官方端口时设 `AOOSTAR_WEB_PORT=5123`；配置目录用 `CONFIG_PATH` 指定。
+飞牛插件经**飞牛统一网关**访问（`/app/AOOSTAR-X-Community/`），不监听任何 TCP 端口；
+Linux 包仍在 5124 监听，需要改端口时设 `AOOSTAR_WEB_PORT`。配置目录用 `CONFIG_PATH` 指定。
 
 配置目录随部署方式不同：**Linux 包 / systemd** 用 `/etc/aoostar-x-community/`，
 **fnOS 插件**用 `/usr/local/apps/@appconf/AOOSTAR-X-Community/`（由 `cmd/main` 传入）。
@@ -36,7 +37,7 @@
 
 副屏是 USB CDC-ACM 串口设备（VID `0x0416` / PID `0x90A1`，1500000 baud 8N1），
 画面固定 **960×376**、RGB565 小端，按 **47 字节/块** 共 **15 360 块**下发。
-后台管理界面监听 **5124** 端口，提供 12 条 Web 路由与三语文案。
+后台管理界面提供 12 条 Web 路由与三语文案：飞牛插件由统一网关代理（应用目录下的 Unix Socket），Linux 包监听 **5124** 端口。
 
 ## 目录结构
 
@@ -134,7 +135,9 @@ sudo ./remove_service.sh               # 卸载服务，保留配置
 |---|---|
 | `CONFIG_PATH` | 配置目录（`Monitor3.json`） |
 | `AOOSTAR_RESOURCES` | 资源目录 |
-| `AOOSTAR_WEB_PORT` | 后台端口，默认 5124 |
+| `AOOSTAR_WEB_PORT` | 后台端口，默认 5124（仅非网关模式） |
+| `AOOSTAR_X_GATEWAY_SOCK` | 置为 Socket 路径时改为监听该 Unix Socket（飞牛插件用） |
+| `AOOSTAR_X_GATEWAY_PREFIX` | 网关挂载前缀，默认配合上面用 `/app/AOOSTAR-X-Community` |
 | `AOOSTAR_DISABLE_SERIAL` | 置 1 只开后台、不连副屏（离线自检） |
 | `AOOSTAR_PYTHON` | 指定解释器 |
 
@@ -171,6 +174,37 @@ TRIM_UNINSTALL_DELETE=1 sudo -E appcenter-cli uninstall AOOSTAR-X-Community
   `CONFIG_PATH` 指向 `/usr/local/apps/@appconf/AOOSTAR-X-Community/`。
   飞牛系统自带 Python 3.11，满足运行要求；Pillow 需随包提供。
 
+#### 访问方式：飞牛统一网关（不占端口）
+
+与 Transmission-SeedArk、deen-music-downloader、fnspacesniffer 等插件同一套做法：
+
+* 程序只在负载目录下创建 Unix Socket
+  `/usr/local/apps/@appcenter/AOOSTAR-X-Community/AOOSTAR-X-Community.sock`，
+  **不监听任何 TCP 端口**；
+* `ui/config` 用 `gatewaySocket` / `gatewayPrefix` 声明这条 Socket 与挂载前缀，
+  网关据此按 **`/app/AOOSTAR-X-Community/`** 转发，并校验 NAS 登录态后注入
+  `X-Trim-Userid` / `X-Trim-Username` / `X-Trim-Isadmin`；
+* 桌面图标直接打开 `<NAS 地址>/app/AOOSTAR-X-Community/`，不需要记端口。
+
+因此 `manifest` 里**不再声明 `service_port` / `checkport`**——声明了应用中心会去
+探测一个并不存在的端口。`cmd/main` 启动前后会清理残留 Socket、等 Socket 真正
+就绪才报成功（只看 PID 存活不够，Socket 没绑上等于网关 502）。
+
+排障对照：
+
+```bash
+# Socket 是否在
+ls -l /usr/local/apps/@appcenter/AOOSTAR-X-Community/*.sock
+# 启动日志（含 socket ready / 回滚原因）
+sudo tail -50 /usr/local/apps/@appdata/AOOSTAR-X-Community/info.log
+# 本机直连 Socket（绕过网关，验证应用本身活着；未登录时网关才有鉴权）
+curl --unix-socket /usr/local/apps/@appcenter/AOOSTAR-X-Community/AOOSTAR-X-Community.sock http://localhost/app/AOOSTAR-X-Community/
+# 经网关（需已登录 NAS，否则返回 invalid token）
+curl -k https://<NAS>:5667/app/AOOSTAR-X-Community/
+```
+
+Linux 包 / systemd 不受影响，仍是 `http://<IP>:5124`。
+
 ## 验证
 
 ```bash
@@ -197,7 +231,8 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:15124/    # 200
 ## 已知限制
 
 1. 后台口令明文存储与比对（沿袭官方）；
-2. Web 后台监听 `0.0.0.0:5124`，无 TLS / CSRF；
+2. Web 后台自身无 TLS / CSRF：飞牛插件由统一网关转发并校验 NAS 登录态；
+   Linux 包直连 `0.0.0.0:5124`，无网关保护，请勿直接暴露到公网；
 3. 进程需 root：`/dev/ttyACM0` 是 `root:dialout 640`，读硬盘温度用的 `smartctl`
    也要 root。非 root 试跑需把用户加入 `dialout` 组，且硬盘温度会缺失；
 4. 首帧与全屏变化时按 15 360 次 write 下发（已按块增量刷新，但未做批量写合并）。
