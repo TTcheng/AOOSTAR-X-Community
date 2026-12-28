@@ -18,11 +18,19 @@ concurrency:
 jobs:
   verify:
     name: 实现验证 (Python ${{ matrix.python }})
-    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.9", "3.11", "3.13"]
+        # 3.9 只有在 ubuntu-24.04 上有预编译包；ubuntu-latest 已到 26.04，
+        # setup-python 在 26.04 上找不到 3.9（"not found for Ubuntu 26.04"）。
+        include:
+          - python: "3.9"
+            os: ubuntu-24.04
+          - python: "3.11"
+            os: ubuntu-latest
+          - python: "3.13"
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
