@@ -74,6 +74,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      # 没有 vendor/ 时 make check 里那两条 vendor/PIL 断言会直接跳过，
+      # CI 会「假绿」——包其实缺 Pillow，在 fnOS 上会 import 失败。
+      - name: 收集随包依赖（vendor）
+        run: |
+          make vendor
+          ls -d vendor/PIL vendor/pillow.libs
+
       - name: 构建三个包
         run: make dist
 

@@ -1,0 +1,105 @@
+name: Release
+
+# 打 tag（v*）时由流水线构建三个包，校验后直接挂到 Release 上。
+#
+# 原则：谁发布谁构建。不在本地构建再手动上传——外网慢，几十 MB 传一次要很久，
+# 而且本地产物与 CI 产物可能不一致，出问题时分不清是谁构建的。
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "已有 tag（如 v0.2.0）；填了就在该 tag 上补挂产物，留空则用当前 ref"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: 构建三包并校验
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # CI 里没有 vendor/，而飞牛插件以 root 运行，看不到用户的 site-packages，
+      # Pillow 必须随包提供。make vendor 从当前解释器收集，不入库。
+      - name: 收集随包依赖（vendor）
+        run: |
+          make vendor
+          ls -d vendor/PIL vendor/pillow.libs
+
+      - name: 构建三个包
+        run: make dist
+
+      - name: 校验包结构 + manifest
+        run: make check
+
+      - name: 校验包内渲染与样张逐字节一致
+        run: make check-render
+
+      # 只有全部校验通过才有资格挂到 Release，避免半成品被下载
+      - name: 校验摘要写入 job summary
+        run: |
+          {
+            echo "### 发布产物校验"
+            echo
+            echo "- \`make check\`：通过"
+            echo "- \`make check-render\`：包内渲染与工程样张 sha256 一致"
+            echo
+            echo '```'
+            ls -lh dist/
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 留存产物（先存进构建，便于事后取证）
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-packages
+          path: |
+            dist/*.tar.gz
+            dist/*.fpk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 挂到 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          # tag 未推送过时先建；已存在则复用
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --generate-notes
+          fi
+          # 上传前先删同名资产，避免重复上传报 422
+          for f in dist/*.tar.gz dist/*.fpk; do
+            base=$(basename "$f")
+            gh release delete-asset "$TAG" "$base" --yes 2>/dev/null || true
+          done
+          gh release upload "$TAG" dist/*.tar.gz dist/*.fpk --clobber
+          {
+            echo
+            echo "### Release 资产"
+            echo
+            gh release view "$TAG" --json assets \
+              --jq '.assets[] | "- '"'"'`'"'"'\(.name)'"'"'`'"'"' — \(.size / 1048576 * 10 | floor / 10) MiB"'
+          } >> "$GITHUB_STEP_SUMMARY"

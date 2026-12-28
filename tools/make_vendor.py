@@ -34,14 +34,41 @@ PILLOW_ITEMS = ("PIL", "pillow.libs")
 
 
 def _find_site_packages() -> list:
-    """探测本机可能存在的 site-packages 目录。"""
-    candidates = [
+    """探测可能存在的 site-packages 目录（当前解释器优先）。"""
+    candidates = []
+    # 当前解释器自己的 site-packages：venv、GitHub Actions 的 hostedtoolcache
+    # 都装在这里，硬编码 /usr/lib 那几条会漏掉
+    try:
+        import site as _site
+
+        for p in _site.getsitepackages():
+            candidates.append(Path(p))
+        user_site = _site.getusersitepackages()
+        if user_site:
+            candidates.append(Path(user_site))
+    except Exception:
+        pass
+    try:
+        import sysconfig
+
+        purelib = sysconfig.get_paths().get("purelib")
+        if purelib:
+            candidates.append(Path(purelib))
+    except Exception:
+        pass
+    candidates += [
         Path.home() / ".local/lib/python3.11/site-packages",
         Path("/usr/lib/python3/dist-packages"),
         Path("/usr/local/lib/python3.11/site-packages"),
         Path("/usr/local/lib/python3.12/site-packages"),
     ]
-    return [c for c in candidates if c.exists()]
+    seen = set()
+    unique = []
+    for c in candidates:
+        if c.exists() and str(c) not in seen:
+            seen.add(str(c))
+            unique.append(c)
+    return unique
 
 
 def _copy_pillow(site_packages: Path) -> int:
