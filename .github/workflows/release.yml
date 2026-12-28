@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "已有 tag（如 v0.2.0）；填了就在该 tag 上补挂产物，留空则用当前 ref"
+        description: "已有 tag（如 v0.2.1）；填了就在该 tag 上补挂产物，留空则用当前 ref"
         required: false
 
 permissions:
@@ -86,20 +86,77 @@ jobs:
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
-          # tag 未推送过时先建；已存在则复用
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "$TAG" --generate-notes
           fi
-          # 上传前先删同名资产，避免重复上传报 422
+
+          # 上传前先删同名资产，重复跑不会 422
+          for f in dist/*.tar.gz dist/*.fpk; do
+            gh release delete-asset "$TAG" "$(basename "$f")" --yes 2>/dev/null || true
+          done
+
+          # 用 GitHub API 上传而不是 gh release upload：gh 会把含非 ASCII 的
+          # 文件名截断（"…-x86-飞牛专用.fpk" 变成 "…-x86-.fpk"），
+          # API 走 URL 编码，中文原样保留。
+          python3 - <<'PY'
+          import glob, json, os, sys, urllib.parse, urllib.request
+
+          tag = os.environ["TAG"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+          api = "https://api.github.com"
+
+          def req(url, method="GET", data=None, headers=None):
+              h = {"Authorization": f"Bearer {token}",
+                   "Accept": "application/vnd.github+json",
+                   "X-GitHub-Api-Version": "2022-11-28"}
+              h.update(headers or {})
+              r = urllib.request.Request(url, data=data, headers=h, method=method)
+              with urllib.request.urlopen(r, timeout=300) as resp:
+                  body = resp.read()
+                  return json.loads(body) if body else None
+
+          rel = req(f"{api}/repos/{repo}/releases/tags/{urllib.parse.quote(tag)}")
+          upload_url = rel["upload_url"].split("{")[0]
+
+          files = sorted(glob.glob("dist/*.tar.gz") + glob.glob("dist/*.fpk"))
+          if not files:
+              sys.exit("dist/ 里没有产物")
+
+          for path in files:
+              name = os.path.basename(path)
+              with open(path, "rb") as fh:
+                  blob = fh.read()
+              url = f"{upload_url}?name={urllib.parse.quote(name)}"
+              req(url, method="POST", data=blob,
+                  headers={"Content-Type": "application/octet-stream"})
+              print(f"已上传 {name} ({len(blob)} 字节)")
+
+          print()
+          for a in req(f"{api}/repos/{repo}/releases/tags/"
+                       f"{urllib.parse.quote(tag)}")["assets"]:
+              print(f"- {a['name']} — {a['size'] / 1048576:.1f} MiB")
+          PY
+
+      - name: 校验资产名字没被截断
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --json assets --jq '.assets[].name' > /tmp/assets.txt
+          cat /tmp/assets.txt
+          # 本地产物的文件名必须与远端资产一一对应；漏了或改名了就失败
           for f in dist/*.tar.gz dist/*.fpk; do
             base=$(basename "$f")
-            gh release delete-asset "$TAG" "$base" --yes 2>/dev/null || true
+            grep -qxF "$base" /tmp/assets.txt || {
+              echo "::error::Release 缺资产或文件名被改写: $base"
+              exit 1
+            }
           done
-          gh release upload "$TAG" dist/*.tar.gz dist/*.fpk --clobber
           {
             echo
             echo "### Release 资产"
             echo
-            gh release view "$TAG" --json assets \
-              --jq '.assets[] | "- '"'"'`'"'"'\(.name)'"'"'`'"'"' — \(.size / 1048576 * 10 | floor / 10) MiB"'
+            sed 's/^/- /' /tmp/assets.txt
           } >> "$GITHUB_STEP_SUMMARY"
