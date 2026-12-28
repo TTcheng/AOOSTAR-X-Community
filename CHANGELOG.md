@@ -5,27 +5,63 @@
 
 * **0.1.0** —— 社区版首个正式发布版本（改名 + 端口后移 + 画面修复已就绪）。
 * **0.2.0** —— 飞牛插件改走统一网关（不再占用 5124 端口）。
+* **0.2.1** —— 首个公开发布版本（MIT 开源 + 流水线出制品）。
 * 往后的 **0.x.y** 为开发迭代版本；**1.0.0** 留给"与官方行为完全对齐且被实际使用验证"的稳定版。
 
-## 未发布 —— 开源准备
+## 0.2.1（2026-12-28）
 
-第一个公开的 MIT 版本（代码仍是 0.2.0，本次只动仓库外层，**不影响安装包行为**）：
+首个公开版本（MIT）。**运行行为与 0.2.0 完全一致**，本版只动仓库外层与流水线。
 
-* **许可**：新增 [`LICENSE`](LICENSE)（MIT，仅覆盖自写代码）与
+### 开源
+
+* **许可**：新增 [`LICENSE`](LICENSE)（MIT，纯文本，GitHub 可识别）与
   [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)——逐项登记官方素材、
   Bootstrap 5.3.5、Noto/DejaVu 字体与运行时依赖的版权与许可，并说明
   HarmonyOS 字体为何不再随包分发。
 * **社区**：新增 `CONTRIBUTING.md`、`CODE_OF_CONDUCT.md`、`SECURITY.md`，
-  以及 issue（Bug / 功能）与 PR 模板；`config.yml` 把安全问题与部署求助
-  引导到正确的渠道。
-* **CI**：新增 `.github/workflows/ci.yml`（Python 3.9 / 3.11 / 3.13 跑
-  `make verify` + 离线渲染；另一 job 跑 `make dist && make check && make check-render`
-  并留存三包产物）、`codeql.yml`、`dependabot.yml`。
+  以及 issue（Bug / 功能）与 PR 模板；模板的 `config.yml` 把安全问题与
+  部署求助引导到私密渠道与 Discussions。
 * **元数据**：`pyproject.toml` 补 `[project.urls]`、`dev` extras、
   License 与 Python 版本 classifier。
-* **隐私**：清掉 `spec/` 与本机工作目录路径、示例配置里的真实内网 / 公网 IP，
-  换成 RFC 5737 保留地址（`192.0.2.0/24`、`203.0.113.0/24`）；
-  `make verify` 仍 75 项全绿。
+
+### 流水线出制品
+
+* 新增 `.github/workflows/release.yml`：打 `v*` tag 时由流水线
+  `make vendor → make dist → make check → make check-render`，
+  全绿后把三个包挂到 Release。**不再在本地构建再手动上传**——
+  本机到 GitHub 只有 ~34 KiB/s，三个包 70 MB 要传很久，
+  本地产物与 CI 产物也无法互相印证。
+* 新增 `.github/workflows/ci.yml`、`codeql.yml`、`dependabot.yml`。
+
+### 修掉两个"假绿"
+
+1. **CI 里包的 `vendor/` 是空的**。`check_packages.py` 的 `vendor/PIL` 断言是
+   「有 vendor 才查」，于是 CI 一路绿，但产出的包在 fnOS 上（以 root 运行、
+   看不到用户 site-packages）会 `ModuleNotFoundError: No module named 'PIL'`。
+   CI 与 Release 现在都先 `make vendor` 再构建。
+2. **`make_vendor.py` 只探测硬编码路径**（`/usr/lib`、`~/.local/lib/python3.11`），
+   GitHub Actions 的 hostedtoolcache 和 venv 都不在里面，于是只打一行警告、
+   退出码仍为 0。改为优先用当前解释器的 site-packages
+   （`site.getsitepackages` / `sysconfig` purelib），再退回原有路径。
+
+### 顺带修掉的真 Bug
+
+* `src/aoostar/i18n.py` 缺 `from __future__ import annotations`，
+  函数签名里的 `int | str` 在 Python 3.9 下模块体求值就抛
+  `TypeError: unsupported operand type(s) for |: 'type' and 'type'`。
+  `web.py` 在 import 阶段就 import i18n，所以 3.9 上后台根本起不来——
+  而 `pyproject.toml` 声明的是 `requires-python = ">=3.9"`。
+  这是 3.9 矩阵项真正跑起来之后才暴露的。
+
+### 隐私
+
+* 清掉 `spec/` 里的本机工作目录路径、示例配置里的真实内网 / 公网 IP，
+  换成 RFC 5737 保留地址（`192.0.2.0/24`、`203.0.113.0/24`）。
+
+### 校验
+
+`make verify` 75 项、`make check` 107 项、`make check-render` 7 项全通过；
+CI 在 Python 3.9 / 3.11 / 3.13 与 CodeQL 上全绿。
 
 ## 0.2.0（2026-12-28）
 
