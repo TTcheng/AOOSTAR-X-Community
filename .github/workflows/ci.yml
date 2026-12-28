@@ -52,7 +52,7 @@ jobs:
 
       - name: 上传渲染样张
         if: matrix.python == '3.11'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rendered-panel
           path: /tmp/panel.png
@@ -84,7 +84,7 @@ jobs:
         run: make check-render
 
       - name: 上传产物
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist-packages
           path: |
