@@ -54,6 +54,15 @@ for (const m of ['Page.enable','Runtime.enable','Network.enable']) await send(ws
 await send(ws,'Emulation.setDeviceMetricsOverride',
   { width: W, height: H, deviceScaleFactor: 2, mobile: true }, sessionId);
 await send(ws,'Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5},sessionId);
+// 非登录页需要先登录
+if (PAGE !== '/') {
+  const rr = await fetch(BASE+'/',{method:'POST',redirect:'manual',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({username:'admin',password:'123456'})});
+  const pr = (rr.headers.get('set-cookie')||'').split(';')[0];
+  const eq = pr.indexOf('=');
+  if (eq > 0) await send(ws,'Network.setCookie',{name:pr.slice(0,eq),value:pr.slice(eq+1),domain:new URL(BASE).hostname,path:'/'},sessionId);
+}
 await send(ws,'Page.navigate',{url:BASE+PAGE},sessionId);
 await sleep(2200);
 

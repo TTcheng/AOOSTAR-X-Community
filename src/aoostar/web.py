@@ -198,8 +198,17 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
         cfg = _cfg()
         if request.method == "POST":
             settings = cfg.setdefault("setup", {})
-            for key in ("type", "offDisplay", "controlParams", "controlDiskTemp",
-                        "customPanel", "operationMode", "theme", "refresh"):
+            # 复选框未勾选时表单里根本没有这个字段，必须显式写 False，
+            # 否则“取消勾选 → 保存”不会生效（原程序在这里也有同样的坑）。
+            for key in ("offDisplay", "controlParams", "controlDiskTemp", "customPanel"):
+                settings[key] = key in request.form
+            # 数值项统一存成 int：模板里有 `type == 1`、`language_options[language]`
+            # 这类按下标取值的地方，存成字符串会静默失配。
+            for key, default in (("type", 1), ("operationMode", 0),
+                                 ("theme", 0), ("language", 0)):
+                if key in request.form:
+                    settings[key] = _int_or(request.form.get(key), default)
+            for key in ("switchTime", "diskUpdate", "ha_url", "ha_token", "refresh"):
                 if key in request.form:
                     settings[key] = request.form.get(key)
             for key in ("switchTime", "diskUpdate", "ha_url", "ha_token", "language"):
@@ -217,6 +226,10 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
             translations=translations,
             language=lang,
             language_options=LANGUAGES,
+            # 机器型号（1=WTR MAX / 2=GEM12）。之前漏传，模板里 type 是未定义值，
+            # `'WTR MAX' if type == 1 else 'GEM12'` 恒走 else 分支，
+            # 于是不管配置里是什么，页面上永远显示 GEM12。
+            type=_int_or(setup.get("type", 1), 1),
             theme_options=translations.get("theme_options") or THEME_NAMES,
             mode_options=translations.get("mode_options") or MODE_NAMES,
             switchTime=setup.get("switchTime", "30"),
@@ -296,6 +309,18 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
         return send_from_directory(str(resource_path("static", "images")), "icon.ico")
 
     return app
+
+
+def _int_or(value: Any, default: int) -> int:
+    """把配置里的值稳妥地转成 int。
+
+    ``setup`` 里的开关与型号既可能是数字也可能是字符串（表单回写与老配置
+    混用），不统一转换的话模板里 ``type == 1`` 这类比较会失效。
+    """
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
 
 
 def _available_fonts() -> List[str]:

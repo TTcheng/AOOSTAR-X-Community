@@ -77,8 +77,13 @@
                  内框上横线   y ≈ 93.3% .. 94.3%
                  内框下横线   y ≈ 96.0% .. 96.9%
                内容一律限制在 92.5% 以内，给横线留出余量。 */
-            --head-h: 13%;     /* LOGO 行占卡片高度的比例 */
-            --foot-h: 13%;     /* 底部避开内框横线（93.3%）的留白，留 6% 余量 */
+            /* back.png 实测（1500×1200）：
+                 LOGO           5%  – 14%
+                 顶部装饰线      19.7% – 23%
+                 内框上横线      93.3% – 94.3%
+               头部必须放进 LOGO 行并避开装饰线，所以留到 23%。 */
+            --head-h: 23%;
+            --foot-h: 13%;     /* 底部避开内框横线（93.3%），留 6% 余量 */
         }
 
         .card-header {
@@ -86,14 +91,17 @@
             font-size: 1.35rem;
             text-align: right;
             width: 100%;
-            /* 与背景图里的 LOGO 同一行（y≈7.5%..13%）：
-               用 flex-basis 精确占掉这一段高度（% 相对卡片高度） */
+            /* 这一段要同时容纳「LOGO 行 + LOGO 下方装饰线」，
+               所以不能只按文字高度撑（文字会把 13% 撑到 17%）。
+               固定 flex-basis，文字贴到 LOGO 同一水平线 */
             flex: 0 0 var(--head-h);
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: flex-end;
-            padding: 0 12% 0 0;
+            /* 顶部留白让标题与 LOGO 视觉对齐（LOGO 5%~14%） */
+            padding: 6% 12% 0 0;
             box-sizing: border-box;
+            overflow: hidden;
             background-color: transparent;
             border: none;
         }

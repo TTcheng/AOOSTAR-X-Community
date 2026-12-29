@@ -243,6 +243,15 @@ check("POST / 正确口令可登录", r.status_code in (301, 302), str(r.status_
 r = client.get("/config")
 check("登录后可打开 /config", r.status_code == 200, str(r.status_code))
 
+# 型号必须真的传到模板：漏传时 `'WTR MAX' if type == 1 else 'GEM12'`
+# 恒走 else 分支，页面上永远显示 GEM12（0.2.3 之前的实际 bug）。
+_cfg_html = r.get_data(as_text=True)
+check("配置页拿到 type 并显示正确型号（不是永远是 GEM12）",
+      'id="modelDropdown"' in _cfg_html
+      and ("WTR MAX" in _cfg_html.split('id="modelDropdown"')[1].split("</button>")[0]),
+      "")
+
+
 # ---------------------------------------------------------- 6b. i18n 文案表
 from aoostar.i18n import TRANSLATIONS  # noqa: E402
 check("三语文案表齐全", set(TRANSLATIONS) == {"中文", "English", "日本語"},
@@ -286,6 +295,19 @@ def _read_tpl(name: str) -> str:
 _login_tpl = _read_tpl("login.html")
 _config_tpl = _read_tpl("config.html")
 _panel_tpl = _read_tpl("custom_panel.html")
+
+# 复选框：input 必须是 label 的兄弟（CSS 用 `:checked + label::after` 画选中方块）。
+# 原版把 input 嵌在 label 里，选择器永不匹配，勾选后没有任何视觉反馈。
+_cfg_css = re.sub(r"/\*.*?\*/", "", _config_tpl.split("<script>")[0], flags=re.S)
+check("配置页 checkbox 是 label 的兄弟（:checked + label 选择器才生效）",
+      'class="form-check-input"' in _config_tpl
+      and '<label class="setting-label form-check-label" for="offDisplay">' in _config_tpl
+      and _config_tpl.index('id="offDisplay"') < _config_tpl.index('for="offDisplay"'), "")
+check("配置页复选框本体可命中（不再 pointer-events:none）",
+      "pointer-events: none" not in _cfg_css.split(".form-check-input {")[1].split("}")[0], "")
+check("配置页表单锁在背景内框横线之上（--head-h / --foot-h）",
+      "--head-h" in _config_tpl and "--foot-h" in _config_tpl
+      and "margin-bottom: var(--foot-h)" in _config_tpl, "")
 
 check("登录页声明 viewport（否则手机上按 980px 排版）",
       'name="viewport"' in _login_tpl, "")

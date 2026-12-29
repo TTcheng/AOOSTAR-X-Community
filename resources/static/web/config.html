@@ -118,16 +118,20 @@
 
         /* ---------------- 主体 ---------------- */
         .config-card {
-            /* 原来是 width:500px 死尺寸 */
+            /* back.png 是 1500×1200，图里自带 LOGO 与外框。
+               实测可用区（相对卡片高度）：
+                 LOGO 行      7.5% – 13%
+                 表单可用区   16%  – 92.5%
+                 内框上横线   93.3% – 94.3%
+                 内框下横线   96.0% – 96.9%
+               原版 min-height:380px + 靠内容撑高，手机上内容最低点会到
+               94.7%，正好压在内框上横线上 → 看起来「表单超出框线」。 */
             width: 100%;
             max-width: 520px;
-            min-height: 380px;
             border-radius: 15px;
-            padding: 18px 24px;
+            padding: 0;
             background-image: url("{{ url_for('static', filename='images/back.png') }}");
-            /* back.png 是 1500×1200，图里的 LOGO 与绿色边框贴着图边。
-               用 cover 时卡片比例一变就会从左右裁掉边缘（手机上 LOGO
-               和左右框线都会被切）。改成整张图完整铺满。 */
+            /* 整张图完整铺满，不裁切（cover 会切掉 LOGO 与左右框线） */
             background-size: 100% 100%;
             background-position: center;
             background-repeat: no-repeat;
@@ -135,7 +139,10 @@
             margin: 0 auto;
             box-sizing: border-box;
             display: flex;
-            align-items: center;
+            flex-direction: column;
+            /* 内容一律限制在 92.5% 以内，给内框横线留余量 */
+            --head-h: 15%;
+            --foot-h: 11%;
         }
 
         .config-main {
@@ -148,13 +155,23 @@
         }
 
         .config-card .card-body {
-            /* 原来是 padding-top:100px，是靠背景图留白对齐的，
-               小屏上会把表单顶到看不见的地方 */
-            padding: 12px 4px;
+            /* 表单区吃掉 LOGO 行与底部留白之间的高度，内容在里面垂直居中，
+               这样无论卡片多高，底部都不会越过 --foot-h 的边界 */
+            flex: 1 1 auto;
+            min-height: 0;
+            margin-top: var(--head-h);
+            margin-bottom: var(--foot-h);
+            padding: 0 8%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-sizing: border-box;
+            overflow-y: auto;
         }
 
         /* 每个设置行：复选框 + 标签在左，选项按钮在右；窄屏改上下堆叠 */
         .setting-row {
+            position: relative;
             display: flex;
             align-items: center;
             gap: 12px;
@@ -183,15 +200,21 @@
         }
 
         .form-check-input {
-            /* 视觉隐藏但保留可点区域，原样保留自定义方块样式 */
-            position: absolute !important;
-            opacity: 0 !important;
-            width: 1px !important;
-            height: 1px !important;
-            margin: -1px !important;
-            overflow: hidden !important;
-            clip: rect(0, 0, 0, 0) !important;
-            pointer-events: none !important;
+            /* 视觉隐藏，但**必须仍可点击**：
+               原版用了 clip + pointer-events:none，等于把输入框彻底废掉，
+               只能靠 label 转发点击；而 label 又包着 input，转发关系混乱。
+               这里用 opacity:0 覆盖在 label 的方块位置上，本体就能被命中。 */
+            position: absolute;
+            left: 0;
+            /* 对齐 .form-check-label 左侧 20px 的方块（2px 边框） */
+            top: 50%;
+            transform: translateY(-50%);
+            width: 24px;
+            height: 24px;
+            margin: 0;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 2;
         }
 
         .form-check-label {
@@ -448,8 +471,8 @@
                 <form method="POST">
                     <!-- 启用屏幕 -->
                     <div class="setting-row">
+                        <input class="form-check-input" type="checkbox" id="offDisplay" name="offDisplay" value="True" {% if offDisplay %}checked{% endif %}>
                         <label class="setting-label form-check-label" for="offDisplay">
-                            <input class="form-check-input" type="checkbox" id="offDisplay" name="offDisplay" value="True" {% if offDisplay %}checked{% endif %}>
                             <span>{{ translations.enable_screen }}</span>
                         </label>
                         <div class="setting-option">
@@ -462,8 +485,8 @@
 
                     <!-- 控制电脑参数 -->
                     <div class="setting-row">
+                        <input class="form-check-input" type="checkbox" id="controlParams" name="controlParams" value="True" {% if controlParams %}checked{% endif %}>
                         <label class="setting-label form-check-label" for="controlParams">
-                            <input class="form-check-input" type="checkbox" id="controlParams" name="controlParams" value="True" {% if controlParams %}checked{% endif %}>
                             <span>{{ translations.monitor_params }}</span>
                         </label>
                         <div class="setting-option">
@@ -476,8 +499,8 @@
 
                     <!-- 控制硬盘温度 -->
                     <div class="setting-row">
+                        <input class="form-check-input" type="checkbox" id="controlDiskTemp" name="controlDiskTemp" value="True" {% if controlDiskTemp %}checked{% endif %}>
                         <label class="setting-label form-check-label" for="controlDiskTemp">
-                            <input class="form-check-input" type="checkbox" id="controlDiskTemp" name="controlDiskTemp" value="True" {% if controlDiskTemp %}checked{% endif %}>
                             <span>{{ translations.monitor_disk_temp }}</span>
                         </label>
                         <div class="setting-option">
@@ -490,8 +513,8 @@
 
                     <!-- 自定义面板 / 电源管理 -->
                     <div class="setting-row">
+                        <input class="form-check-input" type="checkbox" id="customPanel" name="customPanel" value="True" {% if customPanel %}checked{% endif %}>
                         <label class="setting-label form-check-label" for="customPanel">
-                            <input class="form-check-input" type="checkbox" id="customPanel" name="customPanel" value="True" {% if customPanel %}checked{% endif %}>
                             <span>{{ translations.custom_panel }}</span>
                         </label>
                         <div class="setting-option">
