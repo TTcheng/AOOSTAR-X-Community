@@ -280,6 +280,38 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:15124/    # 200
 
 运行日志写入 `<CONFIG_PATH 目录>/aoostar-x-community-logs/app.log`。
 
+## 手机 / 平板访问
+
+后台三页（登录、配置、自定义面板）都已适配移动端，用手机浏览器直接打开即可：
+
+* 卡片、表单、按钮随屏宽流式排布，**320px 起无横向滚动**；
+* 输入框字号固定不小于 16px，iOS Safari 聚焦时不会把页面放大；
+* 触控热区不小于 36px；
+* 自定义面板页的画布仍是 **960×376 逻辑尺寸**（副屏的分辨率，坐标都按它存），
+  显示时按容器宽度等比缩放；**拖拽元素时坐标会按缩放比换算回画布坐标**，
+  所以拖到哪就存到哪，不会因为在手机上操作而产生偏移；
+* 画布拖拽与列表长按排序都支持触摸（`touchstart` / `touchmove` / `touchend`），
+  原先只有鼠标事件，触屏上完全拖不动。
+
+窄屏下自定义面板页的布局是：画布优先在上，父面板列表、子面板列表依次堆叠。
+
+想自己验证移动端效果，`tools/` 下有几个基于 Chrome DevTools Protocol 的脚本
+（只依赖 Node 内置模块，需要本机有 Chrome/Chromium，用 `CHROME=/path/to/chrome` 指定）：
+
+```bash
+# 在多个视口下截图，并测量横向溢出 / 小热区 / 小字号输入
+node tools/webui-mobile-check.mjs --base http://127.0.0.1:15199 --out /tmp/shots
+
+# 打印关键元素几何信息
+W=375 PAGE=/custom_panel node tools/webui-probe.mjs
+
+# 找出把布局撑宽的元素
+W=375 node tools/webui-find-wide.mjs
+
+# 验证触摸拖拽，并检查坐标换算是否符合缩放比
+node tools/webui-touch-drag.mjs
+```
+
 ## 已知限制
 
 1. 后台口令明文存储与比对（沿袭官方）；

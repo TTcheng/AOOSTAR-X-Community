@@ -20,6 +20,7 @@
 以及社区版改名 / 端口后移的回归护栏（默认端口 5124、配置与日志目录名、版本一致）。
 """
 import os
+import re
 import shutil
 import struct
 import sys
@@ -270,6 +271,56 @@ check("模板目录存在且可定位登录页",
 # 8.2 Web 后端（Flask 优先，缺依赖时落到内置零依赖运行时）
 check("Web 后端可用", getattr(web, "WEB_BACKEND", "?") in ("flask", "miniweb"),
       str(getattr(web, "WEB_BACKEND", "?")))
+
+# 8.2a 移动端适配：这几个约束是响应式改造的底线，回归时不能丢
+_web_dir = config.resource_path("static", "web")
+
+
+def _read_tpl(name: str) -> str:
+    try:
+        return (_web_dir / name).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
+_login_tpl = _read_tpl("login.html")
+_config_tpl = _read_tpl("config.html")
+_panel_tpl = _read_tpl("custom_panel.html")
+
+check("登录页声明 viewport（否则手机上按 980px 排版）",
+      'name="viewport"' in _login_tpl, "")
+check("登录页不再写死 500px 卡片宽度",
+      "width: 500px" not in _login_tpl, "")
+check("登录页输入框字号不小于 16px（iOS 聚焦不放大）",
+      "font-size: 16px" in _login_tpl, "")
+
+check("配置页声明 viewport", 'name="viewport"' in _config_tpl, "")
+check("配置页不再写死 500px 卡片宽度",
+      "width: 500px" not in _config_tpl, "")
+check("配置页导航可换行（原版单行放不下 3 个 120px 按钮）",
+      "flex-wrap: wrap" in _config_tpl, "")
+check("配置页窄屏设置行改堆叠",
+      "@media (max-width: 576px)" in _config_tpl, "")
+
+check("自定义面板页声明 viewport", 'name="viewport"' in _panel_tpl, "")
+# 用正则匹配真正的 CSS 声明，避免注释里出现同名字样造成误判。
+# 先剥掉 CSS 注释（原版模板里就有一段注释写着 "原来是 width:1600px"）。
+_css_block = re.sub(r"/\*.*?\*/", "", _panel_tpl.split("<script>")[0], flags=re.S)
+check("自定义面板页主容器宽度不再是 1600px 死尺寸",
+      not re.search(r"(?<!max-)width:\s*1600px", _css_block), "")
+check("自定义面板页三栏改为可换行布局",
+      "panel-layout" in _panel_tpl, "")
+check("自定义面板页设置项改自适应网格（原版 flex-nowrap 26 个挤一行）",
+      "settings-grid" in _panel_tpl
+      and not re.search(r"flex-wrap:\s*nowrap", _css_block), "")
+check("画布按容器缩放（960×376 逻辑尺寸不变）",
+      "fitPreview" in _panel_tpl and "transform: scale(" in _panel_tpl, "")
+check("缩放后拖拽按比例换算坐标",
+      "currentPreviewScale()" in _panel_tpl, "")
+check("画布拖拽支持触摸事件",
+      "'touchstart'" in _panel_tpl and "'touchmove'" in _panel_tpl, "")
+check("列表长按排序支持触摸事件",
+      _panel_tpl.count("addEventListener('touchstart'") >= 2, "")
 
 # 8.2b 社区版身份与默认端口（改名 + 端口后移的回归护栏）
 check("Linux 包默认端口为 5124（与官方版 5123 区分）",

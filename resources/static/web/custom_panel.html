@@ -11,8 +11,10 @@
             background: #2d2d2d;
             border: 2px solid #33ff00;
             border-radius: 8px;
-            width: 1600px !important; /* 调整容器宽度 */
-            max-width: 95vw;
+            /* 原来是 width:1600px，小屏直接横向溢出；
+               改成随可用宽度伸缩，桌面端仍有上限 */
+            width: 100%;
+            max-width: 1600px;
         }
 
         /* 新增card-body相对定位 */
@@ -40,8 +42,11 @@
             min-height: 0; /* 重要：允许内容收缩 */
         }
         .preview-panel {
+            /* 画布逻辑尺寸固定 960×376（与副屏一致），但显示宽度跟随容器；
+               缩放由 JS 写 transform，见 fitPreview() */
             width: 960px;
             height: 376px;
+            transform-origin: top left;
             overflow: hidden;
             background: #1a1a1a;
             border: 0px solid #33ff00;
@@ -388,18 +393,6 @@
             text-overflow: ellipsis;
         }
 
-        /* 调整类型选择框和监控选择框的排列 */
-        #styleSettingsForm > .d-flex {
-            display: flex;
-            flex-wrap: nowrap;
-            gap: 6px;
-        }
-
-        /* 调整第二行元素间距 */
-        #styleSettingsForm > .d-flex:last-child {
-            margin-top: 4px;
-        }
-
         /* 统一输入框宽度 */
         #url {
             width: 200px !important;       /* 加宽输入框 */
@@ -536,8 +529,14 @@
             color: #33ff00 !important;
             padding: 8px 16px;
             min-width: 120px;
-            height: 30px;
-            line-height: 10px;
+            /* 原来是 height:30px + line-height:10px，触控热区太小；
+               改成 min-height 并居中，桌面端外观基本不变 */
+            min-height: 38px;
+            height: auto;
+            line-height: 1.2;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             font-weight: bold;
             transition: all 0.3s ease;
         }
@@ -558,8 +557,9 @@
             color: #33ff00 !important;
             padding: 8px 16px;
             min-width: 135px;
-            height: 30px;
-            line-height: 10px;
+            min-height: 38px;
+            height: auto;
+            line-height: 1.2;
             font-weight: bold;        /* 字体加粗 */
             font-size: 14px !important; /* 新增字体大小 */
             transition: all 0.3s ease;
@@ -752,6 +752,203 @@
             margin-left: 8px;  /* 保持原有间距 */
         }
 
+        /* ==========================================================
+           响应式改造
+           ----------------------------------------------------------
+           原版是给 1600px 桌面设计的：主容器 1600px、预览区固定
+           960px、三栏横排、设置面板 26 个 form-group 全都挤在
+           不换行的 flex 行里。窄屏下它不会“挤”，而是直接把布局宽度
+           撑到 976px，于是整页横向滚动。
+
+           这里的做法：
+           1) 画布逻辑尺寸保持 960×376 不变（副屏就是这么大），
+              显示层用 transform: scale() 缩到容器宽度，见 fitPreview()；
+           2) 三栏在 <992px 时堆叠，设置面板改自适应网格；
+           3) 触控热区不小于 36px，输入框字号不小于 16px。
+           ========================================================== */
+
+        /* 画布外框：宽度由 JS 写入的 --preview-w 决定 */
+        .preview-frame {
+            width: 100%;
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        .preview-shell {
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+            border-radius: 8px;
+            /* 高度由 fitPreview() 按缩放比写入 */
+            min-height: 120px;
+        }
+
+        /* 关键：面板是固定 960×376 的“画布”，缩放后视觉变小但仍参与
+           布局，会把父容器撑到 960px。用绝对定位让它脱离布局流，
+           宽度完全交给外壳，外壳高度由 JS 按缩放比设定。 */
+        .preview-shell > .preview-panel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            margin: 0;
+        }
+
+        /* 设置面板：原来两行 flex-nowrap，现改为自适应网格 */
+        #styleSettingsForm {
+            display: block;
+        }
+
+        #styleSettingsForm .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px 14px;
+            align-items: end;
+        }
+
+        /* 只有被 JS 打开（display:flex）的 form-group 才占位；
+           未使用的类型（角度/数值/轴心/URL…）保持隐藏 */
+        #styleSettingsForm .form-group {
+            min-width: 0;
+            margin: 0 !important;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 2px;
+        }
+
+        #styleSettingsForm .form-group label {
+            font-size: 12px !important;
+            min-width: 0;
+            text-align: left;
+            color: #b3b3b3;
+        }
+
+        #styleSettingsForm .form-group > input,
+        #styleSettingsForm .form-group > select {
+            width: 100% !important;
+            min-width: 0 !important;
+            /* 触摸端字号 >= 16px，否则 iOS 聚焦会放大整页 */
+            font-size: 16px !important;
+            height: 40px !important;
+            box-sizing: border-box;
+        }
+
+        /* 颜色选择器保持方形，但仍要够大 */
+        #styleSettingsForm .form-group > input[type="color"] {
+            width: 44px !important;
+            height: 40px !important;
+            padding: 2px !important;
+        }
+
+        /* 三栏布局：窄屏堆叠 */
+        .panel-layout {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .panel-layout .list-panel {
+            width: 200px !important;
+            flex: 0 0 200px;
+            height: 376px;
+        }
+
+        .panel-layout .list-panel.ms-4 {
+            margin-left: 0 !important;
+        }
+
+        .panel-layout .preview-col {
+            flex: 1 1 480px;
+            min-width: 0;
+        }
+
+        /* 动作条：手机上换行、按钮平分 */
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+
+        .action-bar .action-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        @media (max-width: 991px) {
+            .panel-layout {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .panel-layout .list-panel {
+                width: 100% !important;
+                flex: 0 0 auto;
+                /* 竖排后列表不再和画布等高，降低高度避免整屏都是列表 */
+                height: 190px;
+            }
+
+            .panel-layout .preview-col {
+                width: 100%;
+                flex: 0 0 auto;
+                order: -1;   /* 画布优先展示 */
+            }
+
+            .config-card {
+                max-width: 100%;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .action-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .action-bar .action-group {
+                width: 100%;
+            }
+
+            .action-bar .action-group > * {
+                flex: 1 1 0;
+                min-width: 0 !important;
+            }
+
+            #childSettingsPanel {
+                padding: 10px !important;
+            }
+
+            #styleSettingsForm .settings-grid {
+                grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            }
+
+            /* 触控热区达标 */
+            .btn,
+            .list-group-item,
+            .delete-btn {
+                min-height: 36px;
+            }
+
+            .delete-btn {
+                min-height: 28px !important;
+                min-width: 32px !important;
+            }
+        }
+
+        /* 触摸设备上不要靠 hover 才能点 */
+        @media (hover: none) {
+            .list-group-item:hover {
+                background: #333;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; }
+        }
+
     </style>
 </head>
 <body class="bg-dark text-light">
@@ -769,7 +966,7 @@
                         </h6>
                         <!-- 修改后的表单结构 -->
                         <form id="styleSettingsForm">
-                            <div class="d-flex flex-nowrap gap-2 mb-2">
+                            <div class="settings-grid mb-2">
                                 <div class="form-group">
                                     <label>{{ translations.type }}</label>
                                     <select class="form-select" id="typeSelect">
@@ -889,7 +1086,7 @@
                                 </div>
                             </div>
 
-                            <div class="d-flex flex-nowrap gap-2">
+                            <div class="settings-grid">
 
                                 <!-- 其他设置组 -->
                                 <div class="form-group">
@@ -949,9 +1146,9 @@
 
                     <!-- 保持原有card-body内容不变 -->
                     <div class="card-body">
-                        <div class="row g-4">
+                        <div class="panel-layout">
                             <!-- 修改左侧列表结构 -->
-                            <div class="col list-panel">
+                            <div class="list-panel">
                                 <div class="list-group" id="parentPanelList">
                                     <!-- 修改列表项中的span元素添加title属性 -->
                                     {% for item in custom_panels %}
@@ -981,20 +1178,21 @@
                             </div>
 
                             <!-- 修改后的预览区域结构 -->
-                            <div class="position-relative" style="width: 960px;"> <!-- 新增外层容器 -->
-                                <!-- 提示文字移到预览区域外部 -->
-                                <p class="text-muted position-absolute" style="bottom: -40px; right: 0; font-size: 12px;">
-                                    {{ translations.preview_area_hint }}
-                                </p>
-                                <div class="preview-panel p-3 position-relative" id="previewPanel">
-                                    <div id="previewContent">
-                                        <!-- 动态预览内容将通过JS生成 -->
+                            <div class="preview-col">
+                                <div class="preview-shell" id="previewShell">
+                                    <div class="preview-panel p-3 position-relative" id="previewPanel">
+                                        <div id="previewContent">
+                                            <!-- 动态预览内容将通过JS生成 -->
+                                        </div>
                                     </div>
                                 </div>
+                                <p class="text-muted text-end mt-2 mb-0" style="font-size: 12px;">
+                                    {{ translations.preview_area_hint }}
+                                </p>
                             </div>
 
                             <!-- 右侧子面板结构调整 -->
-                            <div class="col list-panel ms-4">
+                            <div class="list-panel ms-4">
                                 <div class="list-group" id="childPanelList"></div>
                                 <div class="mt-2" id="childPanelControls" style="display: none;">
                                     <div class="input-group">
@@ -1007,9 +1205,9 @@
                         </div>
 
                         <!-- 修改操作按钮部分 -->
-                        <div class="d-flex justify-content-between align-items-center mt-4">
+                        <div class="action-bar">
                             <!-- 左侧导入导出按钮组 -->
-                            <div class="d-flex">
+                            <div class="action-group">
                                 <button id="importBtn" class="btn btn-success me-2">
                                     <i class="bi bi-upload"></i> {{ translations.import }}
                                 </button>
@@ -1019,7 +1217,7 @@
                             </div>
 
                             <!-- 右侧按钮组 -->
-                            <div class="d-flex">
+                            <div class="action-group">
                                 <!-- 新增返回按钮 -->
                                 <a href="{{ url_for('config_view') }}" class="btn me-2"
                                     style="
@@ -1029,8 +1227,8 @@
                                         color: #33ff00;
                                         padding: 8px 16px;
                                         min-width: 135px;
-                                        height: 30px;
-                                        line-height: 10px;
+                                        min-height: 38px;
+                                        line-height: 1.2;
                                         font-weight: bold;
                                         transition: all 0.3s ease;
                                         text-decoration: none;
@@ -1053,6 +1251,45 @@
     </div>
     <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
     <script>
+        /* ==========================================================
+           画布缩放
+           ----------------------------------------------------------
+           #previewPanel 的逻辑尺寸必须是 960×376（副屏分辨率，所有
+           坐标都按它存）。屏幕放不下时用 transform: scale() 缩显示，
+           同时把外壳高度改成 376*scale，避免留下空白。
+
+           缩放后鼠标/手指的偏移量是屏幕像素，要除以 scale 才能换算成
+           画布坐标——拖拽与箭头微调都依赖这点。
+           ========================================================== */
+        window.__previewScale = 1;
+
+        function currentPreviewScale() {
+            return window.__previewScale || 1;
+        }
+
+        function fitPreview() {
+            const shell = document.getElementById('previewShell');
+            const panel = document.getElementById('previewPanel');
+            if (!shell || !panel) return;
+
+            // 面板本身是 fixed 960px，先量外壳可用宽度
+            const avail = shell.clientWidth || shell.getBoundingClientRect().width;
+            if (!avail) return;
+
+            const logicalW = panel.offsetWidth || 960;
+            const scale = Math.min(1, avail / logicalW);
+            window.__previewScale = scale;
+
+            panel.style.transform = `scale(${scale})`;
+            // 外壳高度跟着缩放，否则会空出 376px 的一半还多
+            shell.style.height = `${panel.offsetHeight * scale}px`;
+        }
+
+        // 屏幕坐标 -> 画布坐标
+        function toCanvasDelta(dxScreen) {
+            return dxScreen / currentPreviewScale();
+        }
+
         let selectedParentId = null;
         // 新增全局变量记录拖动状态
         let draggedItem = null;
@@ -1590,8 +1827,9 @@
             // 新增对齐
             previewItem.style.textAlign = childData.textAlign || 'left';
 
-            // 添加拖动事件
+            // 添加拖动事件（鼠标 + 触摸）
             previewItem.addEventListener('mousedown', startDrag);
+            previewItem.addEventListener('touchstart', startDrag, { passive: false });
             document.addEventListener('mousemove', onDrag);
             document.addEventListener('mouseup', stopDrag);
 
@@ -2319,9 +2557,18 @@
 
         // 修复拖动功能
         function startDrag(e) {
+            // 触摸事件没有 button，且 touchmove 需要 preventDefault 才能阻止页面滚动
+            const isTouch = e.type === 'touchstart';
+            const src = isTouch ? (e.touches[0] || e.changedTouches[0]) : e;
+
             if (e.target.classList.contains('preview-item')) {
-                e.preventDefault();  // 新增：阻止默认行为
-                e.stopPropagation(); // 新增：阻止事件冒泡
+                if (isTouch) {
+                    // 触摸时阻止滚动，否则手指一拖整页跟着走
+                    e.preventDefault();
+                } else {
+                    e.preventDefault();
+                }
+                e.stopPropagation();
 
                 // 保持原有选中逻辑
                 selectPreviewItem(e.target);
@@ -2330,27 +2577,41 @@
                 draggedItem = e.target;
                 const rect = draggedItem.getBoundingClientRect();
                 const panelRect = previewPanel.getBoundingClientRect();
-                startX = e.clientX;
-                startY = e.clientY;
-                startLeft = rect.left - panelRect.left;
-                startTop = rect.top - panelRect.top;
+                startX = src.clientX;
+                startY = src.clientY;
+                // rect 是缩放后的屏幕尺寸，除以缩放比回到画布坐标
+                const scale = currentPreviewScale();
+                startLeft = (rect.left - panelRect.left) / scale;
+                startTop = (rect.top - panelRect.top) / scale;
 
-                // 添加更精确的移动监听
+                // 添加更精确的移动监听（鼠标 + 触摸）
                 document.addEventListener('mousemove', onDrag);
                 document.addEventListener('mouseup', stopDrag);
+                document.addEventListener('touchmove', onDrag, { passive: false });
+                document.addEventListener('touchend', stopDrag);
+                document.addEventListener('touchcancel', stopDrag);
             }
         }
 
         function onDrag(e) {
             if (!draggedItem) return;
 
-            const panelRect = previewPanel.getBoundingClientRect();
-            const newX = startLeft + (e.clientX - startX);
-            const newY = startTop + (e.clientY - startY);
+            // 触摸事件在 touchmove 时要点在 touches 里取
+            const src = e.type.startsWith('touch')
+                ? (e.touches[0] || e.changedTouches[0])
+                : e;
+            if (!src) return;
+            if (e.type === 'touchmove') e.preventDefault();
 
-            // 限制在面板范围内
-            const maxX = panelRect.width - draggedItem.offsetWidth;
-            const maxY = panelRect.height - draggedItem.offsetHeight;
+            const panelRect = previewPanel.getBoundingClientRect();
+            // 画布被 scale 缩过，屏幕位移要除以缩放比才是画布位移
+            const scale = currentPreviewScale();
+            const newX = startLeft + (src.clientX - startX) / scale;
+            const newY = startTop + (src.clientY - startY) / scale;
+
+            // 限制在面板范围内（这里用逻辑尺寸，不受缩放影响）
+            const maxX = previewPanel.offsetWidth - draggedItem.offsetWidth;
+            const maxY = previewPanel.offsetHeight - draggedItem.offsetHeight;
 
             const finalX = Math.min(Math.max(0, newX), maxX).toFixed(2);
             const finalY = Math.min(Math.max(0, newY), maxY).toFixed(2);
@@ -2407,6 +2668,9 @@
         }
 
         function stopDrag() {
+            document.removeEventListener('touchmove', onDrag);
+            document.removeEventListener('touchend', stopDrag);
+            document.removeEventListener('touchcancel', stopDrag);
             if (!draggedItem) return;
 
             // 更新数据存储
@@ -2898,12 +3162,17 @@
             const childItem = e.target.closest('.child-item');
             if (!parentItem && !childItem) return;
 
-            e.preventDefault();
+            // 触摸事件没有 clientX/Y，取第一个触点；同时**不能**
+            // preventDefault——那会把列表的纵向滚动也锁死
+            const isTouch = e.type === 'touchstart';
+            const src = isTouch ? (e.touches[0] || e.changedTouches[0]) : e;
+            if (!src) return;
+            if (!isTouch) e.preventDefault();
 
             // 保存初始事件信息
             dragSort.initialEvent = {
-                clientX: e.clientX,
-                clientY: e.clientY
+                clientX: src.clientX,
+                clientY: src.clientY
             };
 
             dragSort.item = parentItem || childItem;
@@ -2926,12 +3195,19 @@
 
             document.addEventListener('mousemove', trackMousePosition);
             document.addEventListener('mouseup', cancelLongPress);
+            document.addEventListener('touchmove', trackMousePosition, { passive: true });
+            document.addEventListener('touchend', cancelLongPress);
+            document.addEventListener('touchcancel', cancelLongPress);
         }
 
         // 新增：实时追踪鼠标位置
         function trackMousePosition(e) {
-            dragSort.currentX = e.clientX;
-            dragSort.currentY = e.clientY;
+            const src = e.type && e.type.startsWith('touch')
+                ? (e.touches[0] || e.changedTouches[0])
+                : e;
+            if (!src) return;
+            dragSort.currentX = src.clientX;
+            dragSort.currentY = src.clientY;
         }
 
 
@@ -2940,6 +3216,9 @@
             // 清理事件监听
             document.removeEventListener('mousemove', trackMousePosition);
             document.removeEventListener('mouseup', cancelLongPress);
+            document.removeEventListener('touchmove', trackMousePosition);
+            document.removeEventListener('touchend', cancelLongPress);
+            document.removeEventListener('touchcancel', cancelLongPress);
 
             if (dragSort.timer) {
                 clearTimeout(dragSort.timer);
@@ -2972,9 +3251,12 @@
                 dragSort.parentElement = document.querySelector(`[data-id="${selectedParentId}"]`);
             }
 
-            // 添加事件监听
+            // 添加事件监听（鼠标 + 触摸）
             document.addEventListener('mousemove', onDragSortMove);
             document.addEventListener('mouseup', stopDragSort);
+            document.addEventListener('touchmove', onDragSortMove, { passive: true });
+            document.addEventListener('touchend', stopDragSort);
+            document.addEventListener('touchcancel', stopDragSort);
         }
 
         // 修改后的拖动处理
@@ -3052,6 +3334,21 @@
         // 初始化事件监听（替换原来的mousedown监听）
         document.getElementById('parentPanelList').addEventListener('mousedown', startLongPress);
         document.getElementById('childPanelList').addEventListener('mousedown', startLongPress);
+        // 触摸屏没有长按=mousedown，单独接一套
+        document.getElementById('parentPanelList').addEventListener('touchstart', startLongPress, { passive: true });
+        document.getElementById('childPanelList').addEventListener('touchstart', startLongPress, { passive: true });
+
+        // 首次布局完成后缩放画布，并在视口变化时重新计算
+        window.addEventListener('load', fitPreview);
+        window.addEventListener('resize', fitPreview);
+        window.addEventListener('orientationchange', function () {
+            setTimeout(fitPreview, 300);
+        });
+        if (typeof ResizeObserver !== 'undefined') {
+            const shellEl = document.getElementById('previewShell');
+            if (shellEl) new ResizeObserver(fitPreview).observe(shellEl);
+        }
+        fitPreview();
 
         // 修改selectChildItem函数
         function selectChildItem(childElement) {

@@ -11,3 +11,6 @@ vendor/
 # 构建产物：安装包保留在磁盘上，但不纳入版本跟踪
 # （需要时用 make dist 重新生成，或直接拷贝 dist/ 目录）
 dist/
+
+# 移动端检查临时截图（tools/webui-mobile-check.mjs 的产物）
+.webui-check/
