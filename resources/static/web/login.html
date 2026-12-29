@@ -50,14 +50,15 @@
         }
 
         .login-card {
-            /* 卡片宽度：屏宽减去 body 的左右内边距（各 12px） */
+            /* 卡片宽度：屏宽减去 body 左右内边距（各 12px） */
             width: 100%;
             max-width: 460px;
-            /* 关键：贴近背景图 1500:1200 = 1.25 的比例，
-               这样整张图几乎不拉伸就铺满卡片 */
+            /* 卡片高度锁定背景图比例 1500:1200 = 5/4。
+               内容用 --head-h / --foot-h 锁在安全区内，所以比例不会被撑破；
+               万一某档字号下内容仍然偏高，min-height 会兜住，最多卡片变高，
+               而内容位置仍按比例分配，不会压到背景图的内框横线。 */
             aspect-ratio: 5 / 4;
-            /* 原图里的 LOGO 与边框是贴着图边的，卡片不留内边距，
-               否则文字会压到绿框上 */
+            min-height: 280px;
             padding: 0;
             border-radius: 15px;
             background-image: url("{{ url_for('static', filename='images/back.png') }}");
@@ -70,9 +71,14 @@
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
-            /* 内容区落在背景图的“内框”里：图里上下留白较多，
-               这里用百分比把表单推到中间偏下的位置 */
-            justify-content: flex-start;
+            /* 背景图实测坐标（back.png 1500×1200）：
+                 LOGO 区      y ≈ 7.5%  .. 13%
+                 表单可用区   y ≈ 16%   .. 92.5%
+                 内框上横线   y ≈ 93.3% .. 94.3%
+                 内框下横线   y ≈ 96.0% .. 96.9%
+               内容一律限制在 92.5% 以内，给横线留出余量。 */
+            --head-h: 13%;     /* LOGO 行占卡片高度的比例 */
+            --foot-h: 13%;     /* 底部避开内框横线（93.3%）的留白，留 6% 余量 */
         }
 
         .card-header {
@@ -80,8 +86,13 @@
             font-size: 1.35rem;
             text-align: right;
             width: 100%;
-            /* 避开右上角的装饰线，并留出与 LOGO 同排的空间 */
-            padding: 9% 12% 0 0;
+            /* 与背景图里的 LOGO 同一行（y≈7.5%..13%）：
+               用 flex-basis 精确占掉这一段高度（% 相对卡片高度） */
+            flex: 0 0 var(--head-h);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 0 12% 0 0;
             box-sizing: border-box;
             background-color: transparent;
             border: none;
@@ -93,11 +104,19 @@
         }
 
         .login-body {
-            /* 表单区落在图中的内框里；左右与图里的绿框保持距离 */
-            padding: 4% 14% 0 14%;
+            /* 表单区严格落在背景图的表单可用区内：
+               上边距顶到 LOGO 行下方，下边距避开内框横线 */
+            /* 表单区吃掉 LOGO 行与底部留白之间剩下的高度（≈79%），
+               内容在里面垂直居中。这样无论卡片多高，底部都不会越过
+               --foot-h 的边界，也就不会压到内框横线。 */
+            flex: 1 1 auto;
+            min-height: 0;
+            padding: 0 14% 0 14%;
+            margin-bottom: var(--foot-h);
             display: flex;
             flex-direction: column;
-            gap: 2px;
+            justify-content: center;
+            box-sizing: border-box;
         }
 
         .form-label {

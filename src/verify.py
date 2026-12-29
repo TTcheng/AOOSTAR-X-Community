@@ -303,6 +303,13 @@ check("登录页背景整图铺满（cover 会裁掉 LOGO 与左右框线）",
       and "background-size: cover" not in _login_css, "")
 check("登录页卡片锁定 5/4 比例（贴合背景图 1500×1200）",
       "aspect-ratio: 5 / 4" in _login_css, "")
+# back.png 的内框横线在 93.3%~94.3% 与 96.0%~96.9%（实测）。
+# 内容必须锁在它上面，否则按钮会压在横线上（0.2.1 就是这样）。
+check("登录页内容锁在背景内框横线之上（--head-h / --foot-h 安全区）",
+      "--head-h" in _login_css and "--foot-h" in _login_css
+      and "margin-bottom: var(--foot-h)" in _login_css, "")
+check("登录页表单区用 flex 占剩余高度（不靠 padding 百分比，那按宽度算）",
+      "flex: 1 1 auto" in _login_css and "min-height: 0" in _login_css, "")
 
 _config_css = re.sub(r"/\*.*?\*/", "", _config_tpl.split("<script>")[0], flags=re.S)
 check("配置页背景整图铺满（与登录页同一个 back.png）",
