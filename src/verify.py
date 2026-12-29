@@ -294,6 +294,21 @@ check("登录页不再写死 500px 卡片宽度",
 check("登录页输入框字号不小于 16px（iOS 聚焦不放大）",
       "font-size: 16px" in _login_tpl, "")
 
+# 背景图 back.png 是 1500×1200（1.25），LOGO 与左右绿框贴着图边。
+# 用 cover 会按高度放大再从左右裁切，手机上 LOGO 和左右框线都会被切掉，
+# 所以必须整图铺满，并且卡片贴近图片比例。
+_login_css = re.sub(r"/\*.*?\*/", "", _login_tpl.split("<script>")[0], flags=re.S)
+check("登录页背景整图铺满（cover 会裁掉 LOGO 与左右框线）",
+      "background-size: 100% 100%" in _login_css
+      and "background-size: cover" not in _login_css, "")
+check("登录页卡片锁定 5/4 比例（贴合背景图 1500×1200）",
+      "aspect-ratio: 5 / 4" in _login_css, "")
+
+_config_css = re.sub(r"/\*.*?\*/", "", _config_tpl.split("<script>")[0], flags=re.S)
+check("配置页背景整图铺满（与登录页同一个 back.png）",
+      "background-size: 100% 100%" in _config_css
+      and "background-size: cover" not in _config_css, "")
+
 check("配置页声明 viewport", 'name="viewport"' in _config_tpl, "")
 check("配置页不再写死 500px 卡片宽度",
       "width: 500px" not in _config_tpl, "")

@@ -14,3 +14,5 @@ dist/
 
 # 移动端检查临时截图（tools/webui-mobile-check.mjs 的产物）
 .webui-check/
+# 移动端验证截图输出
+.webui-shots/

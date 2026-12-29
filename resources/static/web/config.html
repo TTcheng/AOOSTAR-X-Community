@@ -121,15 +121,21 @@
             /* 原来是 width:500px 死尺寸 */
             width: 100%;
             max-width: 520px;
+            min-height: 380px;
             border-radius: 15px;
-            padding: 20px;
+            padding: 18px 24px;
             background-image: url("{{ url_for('static', filename='images/back.png') }}");
-            background-size: cover;
+            /* back.png 是 1500×1200，图里的 LOGO 与绿色边框贴着图边。
+               用 cover 时卡片比例一变就会从左右裁掉边缘（手机上 LOGO
+               和左右框线都会被切）。改成整张图完整铺满。 */
+            background-size: 100% 100%;
             background-position: center;
             background-repeat: no-repeat;
             border: none;
             margin: 0 auto;
             box-sizing: border-box;
+            display: flex;
+            align-items: center;
         }
 
         .config-main {
