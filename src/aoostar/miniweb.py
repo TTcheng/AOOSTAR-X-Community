@@ -1018,7 +1018,12 @@ class Response:
 
 
 class FileStorage:
-    """``request.files`` 里的一项（够用即可）。"""
+    """``request.files`` 里的一项（够用即可）。
+
+    对齐 werkzeug 的 FileStorage：zipfile / json 之类的库会用到
+    ``tell`` / ``readable`` / ``writable`` / ``seekable``，少了会直接抛
+    AttributeError（之前导入面板就是这么坏的）。
+    """
 
     def __init__(self, stream: Any, filename: str, content_type: str = "") -> None:
         self._stream = stream
@@ -1030,6 +1035,18 @@ class FileStorage:
 
     def seek(self, *args: Any) -> Any:
         return self._stream.seek(*args)
+
+    def tell(self) -> int:
+        return self._stream.tell()
+
+    def readable(self) -> bool:
+        return True
+
+    def writable(self) -> bool:
+        return False
+
+    def seekable(self) -> bool:
+        return True
 
     def close(self) -> None:
         try:
@@ -1592,6 +1609,37 @@ class _HTTPError(Exception):
         self.reason = reason
 
 
+def _has_file_tuple(data: Any) -> bool:
+    """表单里是否含 ``(bytes, filename)`` 形式的文件项。"""
+    if not isinstance(data, dict):
+        return False
+    for value in data.values():
+        if isinstance(value, tuple) and len(value) >= 2 and isinstance(value[0], (bytes, bytearray)):
+            return True
+    return False
+
+
+def _encode_multipart(data: Dict[str, Any]) -> tuple:
+    """把含文件项的表单编成 multipart/form-data。返回 (body, boundary)。"""
+    boundary = "----aoxBoundary7MA4YWxkTrZu0gW"
+    parts = []
+    for name, value in data.items():
+        if isinstance(value, tuple) and len(value) >= 2 and isinstance(value[0], (bytes, bytearray)):
+            filename = value[1]
+            content = bytes(value[0])
+            ctype = value[2] if len(value) > 2 else "application/octet-stream"
+            parts.append(
+                ('--%s\r\nContent-Disposition: form-data; name="%s"; filename="%s"\r\n'
+                 'Content-Type: %s\r\n\r\n' % (boundary, name, filename, ctype)).encode("utf-8")
+                + content + b"\r\n")
+        else:
+            parts.append(
+                ('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n'
+                 % (boundary, name, value)).encode("utf-8"))
+    parts.append(("--%s--\r\n" % boundary).encode("utf-8"))
+    return b"".join(parts), boundary
+
+
 class TestClient:
     """Flask 风格的测试客户端（保留 Cookie）。"""
 
@@ -1608,6 +1656,12 @@ class TestClient:
         if json_data is not None:
             body = json.dumps(json_data).encode("utf-8")
             hdrs.setdefault("Content-Type", "application/json")
+        elif data and _has_file_tuple(data):
+            # 模拟 Flask 的 data={"file": (bytes, "name.zip")}：
+            # 自动编 multipart/form-data，测试才能覆盖文件上传路径。
+            body, boundary = _encode_multipart(data)
+            hdrs.setdefault("Content-Type",
+                            "multipart/form-data; boundary=%s" % boundary)
         elif data:
             body = urllib.parse.urlencode(data, doseq=True).encode("utf-8")
             hdrs.setdefault("Content-Type", "application/x-www-form-urlencoded")

@@ -528,9 +528,11 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
         """维护 setup.mianban（轮换顺序，值是从 1 开始的 diy 序号）。
 
         op=add / remove 增删轮换项；op=up / down 调整顺序。
+        前端 aox.js 传的是 ``dir``，这里两个名字都认，免得按钮点了没反应。
         """
         cfg = _cfg()
         op = request.form.get("op", "")
+        direction = request.form.get("dir", "")
         panel_id = request.form.get("id", "")
         panels = _library_panels(cfg)
         entry = next((p for p in panels if str(p["id"]) == str(panel_id)), None)
@@ -549,13 +551,17 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
             order = [x for x in order if x != slot]
             if not order:
                 return jsonify({"ok": False, "error": "至少要保留一张轮换面板"}), 400
-        elif op in ("up", "down", "dir"):
-            direction = request.form.get("dir") or op
+        elif op in ("up", "down", "dir") or direction in ("up", "down"):
+            move = direction if direction in ("up", "down") else op
             if slot in order:
                 i = order.index(slot)
-                j = i - 1 if direction == "up" else i + 1
+                j = i - 1 if move == "up" else i + 1
                 if 0 <= j < len(order):
                     order[i], order[j] = order[j], order[i]
+                else:
+                    return jsonify({"ok": False, "error": "已经在边界位置"}), 400
+            else:
+                return jsonify({"ok": False, "error": "该面板不在轮换里"}), 400
         else:
             return jsonify({"ok": False, "error": "未知操作"}), 400
 

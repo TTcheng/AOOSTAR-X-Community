@@ -323,11 +323,48 @@ check("面板库：轮换配置写回 setup.mianban（成员与原始一致）",
 _r = client.post("/panel/rotate", data={"id": "sys-1", "op": "bogus"})
 check("面板库：未知操作被拒绝", _r.status_code == 400, str(_r.status_code))
 
+# 排序按钮：前端 aox.js 发的是 dir=up/down，后端历史上只认 op。
+# 两边名字对不上时按钮点了没反应（0.3.0 部署后实测发现），这里钉住。
+_r = client.post("/panel/rotate", data={"id": "sys-1", "op": "add"})
+_rot_now = list(config.load_config().get("mianban") or [])
+_r = client.post("/panel/rotate", data={"id": "sys-1", "dir": "up"})
+_dup = json.loads(_r.get_data(as_text=True))
+check("面板库：上移按钮用的 dir 参数被接受",
+      bool(_dup.get("ok")), str(_dup))
+check("面板库：上移真的换了位置",
+      list(config.load_config().get("mianban") or []) != _rot_now,
+      "%s -> %s" % (_rot_now, config.load_config().get("mianban")))
+
+_r = client.post("/panel/rotate", data={"id": "sys-1", "dir": "up"})
+_dup2 = json.loads(_r.get_data(as_text=True))
+check("面板库：已在边界时给出提示而不是静默失败",
+      (not _dup2.get("ok")) and _dup2.get("error"),
+      str(_dup2))
+
 _r = client.post("/panel/copy", data={"id": "no-such-panel"})
 check("面板库：复制不存在的面板返回 404", _r.status_code == 404, str(_r.status_code))
 
 _r = client.post("/panel/delete", data={"id": "no-such-panel"})
 check("面板库：删除不存在的面板返回 404", _r.status_code == 404, str(_r.status_code))
+
+# 导入面板：走 multipart。之前 miniweb 的 FileStorage 少了 tell()，
+# zipfile 直接抛 AttributeError —— 零依赖后端下导入一直是坏的。
+import io as _io
+import zipfile as _zipfile
+
+_buf = _io.BytesIO()
+with _zipfile.ZipFile(_buf, "w", _zipfile.ZIP_DEFLATED) as _zf:
+    _zf.writestr("panel.json", json.dumps(
+        {"id": "imported-1", "name": "导入的面板", "checked": False,
+         "img": "", "sensor": []}, ensure_ascii=False))
+_r = client.post("/import_panel",
+                  data={"file": (_buf.getvalue(), "panel.zip")})
+_imported = json.loads(_r.get_data(as_text=True))
+check("面板库：导入 zip 成功（multipart + FileStorage）",
+      _r.status_code == 200 and _imported.get("ok") is True,
+      "%d %s" % (_r.status_code, _imported))
+_names = [p.get("id") for p in config.load_custom_panels()]
+check("面板库：导入的面板已落盘", "imported-1" in _names, str(_names))
 
 _r = client.post("/theme", data={"theme": "2"})
 check("主题卡片可一键切换（POST /theme）", _r.status_code in (301, 302),

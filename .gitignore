@@ -28,3 +28,7 @@ design/shots/
 
 # 部署前的配置备份（临时）
 .backup-tmp/
+
+# UI 逐项测试的临时产物
+.ui-shots/
+.uitest-cfg/

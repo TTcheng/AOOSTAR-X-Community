@@ -98,6 +98,51 @@ LOGO 与描边框的 `back.png` 上，窄屏必裁边、内容必压框线；配
 `sync_screen_power()`，发现与配置不一致就补发命令并更新运行期状态。
 实测日志出 `副屏熄灭` / `副屏点亮` 两行，双向即时生效。
 
+### 部署后逐项实测，又抓出四个 bug
+
+装到真机上按「先 UI 后功能」逐项测，发现的问题都出在代码审查看不出来的地方。
+
+**1. 所有图标都是黑的、看不见**
+
+`aox.js` 用 `div.innerHTML` 把图标雪碧塞进文档。HTML 解析器不认识
+`<symbol>`，会把它当未知 HTML 元素，**丢掉 viewBox / fill / stroke 这些
+SVG 属性** —— 图标退化成默认黑色描边的空路径，在深色底上等于隐形。
+
+表现是面板库的「上移 / 下移」按钮只有空框、删除按钮的 × 看不见。
+
+修法：改用 `DOMParser` 按 XML 解析后整体插入文档；雪碧里每个 symbol
+也补上自己的 `fill` / `stroke`（`<use>` 的 shadow tree 不继承外层 CSS）。
+58 个图标现在全部正常。
+
+**2. 面板库的上移 / 下移按钮是死的**
+
+前端发 `dir=up`，后端只认 `op=up`，两边名字对不上 → 点按钮返回
+「未知操作」，排序永远不变。
+
+修法：后端两个名字都认，前端两个都发；到边界时给出明确提示而不是静默失败。
+
+**3. 导入面板在零依赖后端下一直是坏的**
+
+`miniweb` 的 `FileStorage` 少了 `tell()`，`zipfile` 直接抛
+`'FileStorage' object has no attribute 'tell'`。装了 Flask 时正常，
+没装 Flask（NAS 上默认）就必然失败。
+
+修法：`FileStorage` 补齐 `tell` / `readable` / `writable` / `seekable`；
+`TestClient` 也支持 `data={"file": (bytes, "x.zip")}`，测试才能覆盖这条路径。
+
+**4. 编辑器的属性面板掉到页面最下面**
+
+设计稿是「元素列表 | 画布 | 属性面板」三栏并排，但 `#childSettingsPanel`
+在 DOM 里是 `.card-body` 的兄弟节点（原本在页面最下面）。改用 grid +
+`grid-area` 把它挪到右栏，不动 DOM 结构（那 3000 行 JS 依赖
+`getElementById('childSettingsPanel')`）。同时给属性面板固定高度 + 内部滚动，
+字段多的时候不再把整页撑高。
+
+**验证**
+
+`make verify` 126 → **131 项**：新增导入面板的 multipart 往返、上移的
+`dir` 参数、边界提示。
+
 **升级注意**
 
 登录成功后现在跳 `/overview`（原来跳 `/config`）。`/config` 仍然可用，

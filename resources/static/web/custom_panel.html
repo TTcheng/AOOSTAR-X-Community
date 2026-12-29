@@ -150,10 +150,51 @@
             height: 34px;
         }
 
-        /* ---------------- 三栏 ---------------- */
+        /* ---------------- 三栏 ----------------
+           设计稿是「元素列表 | 画布 | 属性面板」三栏并排。
+           但 #childSettingsPanel 在 DOM 里是 .card-body 的兄弟节点（原来在
+           页面最下面），这里用 grid 把它挪到右栏 —— 不动 DOM 结构，
+           那 3000 行 JS 依赖的 getElementById('childSettingsPanel') 照旧工作。
+           ---------------------------------------------------------------- */
+        /* 三栏容器只有 .config-card 一层：元素列表 | 画布 | 属性面板。
+           #childSettingsPanel 在 DOM 里是 .card-body 的兄弟节点（原本在页面
+           最下面），这里用 grid-area 挪到右栏 —— 不动 DOM 结构，
+           那 3000 行 JS 依赖的 getElementById('childSettingsPanel') 照旧工作。
+           ---------------------------------------------------------------- */
+        .config-card {
+            display: grid;
+            grid-template-columns: 168px minmax(0, 1fr) 300px;
+            grid-template-areas:
+                "left  center right"
+                "bar   bar   bar";
+            column-gap: 16px;
+            row-gap: 12px;
+            align-items: start;
+            padding: 16px;
+        }
+        /* DOM 顺序是「设置面板、card-body」，用 grid-area 重新排位 */
+        .config-card > #childSettingsPanel {
+            grid-area: right;
+            position: sticky;
+            top: 16px;
+            /* 固定高度 + 内部滚动：属性字段多的时候不要把整页撑高。
+               减 48 是给 .config-card 的上下 padding（32）与行间距留的余量。 */
+            height: calc(100vh - 56px);
+            max-height: calc(100vh - 56px);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        .config-card > .card-body {
+            grid-area: center;
+            padding: 0;
+            gap: 12px;
+            min-width: 0;
+        }
+        .config-card > .card-body > .action-bar { grid-area: bar; }
+        /* 编辑器内部：父面板列表 | 画布 | 子元素列表 */
         .panel-layout {
             display: grid;
-            grid-template-columns: 208px minmax(0, 1fr) 200px;
+            grid-template-columns: 168px minmax(0, 1fr) 140px;
             gap: 16px;
             align-items: start;
         }
@@ -350,7 +391,18 @@
         }
 
         @media (max-width: 860px) {
-            .card-body { padding: 12px; gap: 12px; }
+            .config-card {
+                display: flex;
+                flex-direction: column;
+                padding: 12px;
+                gap: 12px;
+            }
+            .config-card > .card-body { padding: 0; gap: 12px; width: 100%; }
+            #childSettingsPanel {
+                position: static;
+                max-height: none;
+                width: 100%;
+            }
             .panel-layout {
                 grid-template-columns: minmax(0, 1fr);
                 gap: 12px;

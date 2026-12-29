@@ -31,14 +31,27 @@
     var base = host.getAttribute('data-aox-icons');
     var text = spriteText(base);
     if (!text) return;
-    // 去掉外层 <svg> 包装，把 <symbol> 直接塞进文档，
-    // 这样 <use href="#i-x"> 在 file:// 与网关前缀下都能解析。
-    var inner = text.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-    var box = document.createElement('div');
-    box.innerHTML = inner;
-    box.setAttribute('aria-hidden', 'true');
-    box.style.cssText = 'display:none';
-    document.body.insertBefore(box, document.body.firstChild);
+    // 整段 <svg> 直接插进文档：<symbol> 只有在 SVG 上下文里才是 SVG 元素。
+    //
+    // 不能用 div.innerHTML 塞 —— HTML 解析器会把 <symbol> 当成未知 HTML 元素，
+    // 丢掉 viewBox / fill / stroke 这些 SVG 属性，图标就退化成一堆
+    // 黑色默认样式的空路径（深色底上完全看不见）。
+    // DOMParser 按 XML 解析则是合规的 SVG，属性一个不丢。
+    var doc = null;
+    try {
+      doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    } catch (e) {
+      doc = null;
+    }
+    if (!doc || !doc.documentElement) return;
+    var root = doc.documentElement;
+    root.setAttribute('aria-hidden', 'true');
+    root.setAttribute('style', 'position:absolute;width:0;height:0;overflow:hidden');
+    // 补上命名空间，个别浏览器解析 XML 时会丢
+    if (!root.getAttribute('xmlns')) {
+      root.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    }
+    document.body.insertBefore(root, document.body.firstChild);
   }
 
   /* ---------------------------------------------------------- 开关 */
@@ -281,9 +294,11 @@
     // 轮换顺序：上移 / 下移
     document.querySelectorAll('[data-rotate-move]').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        var dir = btn.getAttribute('data-rotate-move');
         var body = new URLSearchParams();
         body.set('id', btn.getAttribute('data-rotate-id'));
-        body.set('dir', btn.getAttribute('data-rotate-move'));
+        body.set('dir', dir);
+        body.set('op', dir);      // 两个名字都发：后端历史上只认 op
         fetch(btn.getAttribute('data-rotate-action'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
