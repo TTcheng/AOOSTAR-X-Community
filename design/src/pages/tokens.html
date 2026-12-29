@@ -1,0 +1,273 @@
+<style>
+.tk{padding:48px 56px;display:flex;flex-direction:column;gap:40px}
+.tk h1{font-size:30px;font-weight:700}
+.tk h1+p{color:var(--tx-2);margin-top:6px;max-width:900px}
+.tk h2{font-size:var(--f-lg);font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.tk h2 .num{width:24px;height:24px;border-radius:6px;background:var(--bg-4);color:var(--tx-2);font-size:12px;display:flex;align-items:center;justify-content:center;font-family:var(--mono)}
+.tk .cols{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.sw-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.sw-grid .c{border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;background:var(--bg-2)}
+.sw-grid .c .chip{height:64px;border-bottom:1px solid var(--line)}
+.sw-grid .c .m{padding:8px 10px;font-size:11px;line-height:1.6}
+.sw-grid .c .m b{display:block;font-size:var(--f-sm);color:var(--tx-1)}
+.sw-grid .c .m code{font-family:var(--mono);color:var(--tx-2)}
+.type-row{display:flex;align-items:baseline;gap:20px;padding:10px 0;border-bottom:1px solid var(--line)}
+.type-row .meta{width:190px;flex:none;font-size:11px;color:var(--tx-3);font-family:var(--mono)}
+.space-row{display:flex;align-items:center;gap:16px;padding:6px 0}
+.space-row .meta{width:120px;flex:none;font-size:11px;color:var(--tx-3);font-family:var(--mono)}
+.space-row .bar{height:14px;border-radius:3px;background:var(--ac);opacity:.75}
+.radius-row{display:flex;gap:14px}
+.radius-row .r{width:96px;height:72px;background:var(--bg-3);border:1px solid var(--line-2);display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:11px;color:var(--tx-2);font-family:var(--mono)}
+.icons{display:grid;grid-template-columns:repeat(12,1fr);gap:8px}
+.icons div{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:var(--r2);background:var(--bg-2);border:1px solid var(--line);font-size:10px;color:var(--tx-3);font-family:var(--mono)}
+.icons svg{color:var(--tx-1)}
+.comp{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:16px;border:1px solid var(--line);border-radius:var(--r2);background:var(--bg-2)}
+.comp + .comp{margin-top:12px}
+.comp .cap{width:100%;font-size:11px;color:var(--tx-3)}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rules div{padding:14px 16px;border:1px solid var(--line);border-radius:var(--r2);background:var(--bg-2);font-size:var(--f-sm);line-height:1.65;color:var(--tx-2)}
+.rules div b{display:block;color:var(--tx-1);font-size:var(--f-md);margin-bottom:4px}
+.rules div.bad{border-color:rgba(255,107,107,.3)}
+.rules div.bad b{color:var(--err)}
+.do-dont{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.dd{border:1px solid var(--line);border-radius:var(--r3);overflow:hidden}
+.dd .hd{padding:10px 14px;font-size:var(--f-sm);font-weight:700;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.dd.ok .hd{color:var(--ac)} .dd.no .hd{color:var(--err)}
+.dd .bd{padding:16px;background:var(--bg-1);display:flex;flex-direction:column;gap:12px}
+.dd .why{padding:10px 14px;font-size:var(--f-sm);color:var(--tx-2);border-top:1px solid var(--line)}
+</style>
+
+<div class="tk">
+  <div>
+    <h1>设计令牌与组件总表</h1>
+    <p>AOOSTAR-X-Community 后台 Web UI · 暗色硬件控制台方向。整套界面只由这一页的数值拼成：改这里一处，所有页面同步变化。</p>
+  </div>
+
+  <section>
+    <h2><span class="num">1</span>颜色</h2>
+    <div class="sw-grid">
+      <div class="c"><div class="chip" style="background:var(--bg-0)"></div><div class="m"><b>页面底</b><code>--bg-0 · #0B0E10</code></div></div>
+      <div class="c"><div class="chip" style="background:var(--bg-1)"></div><div class="m"><b>侧栏 / 顶栏 / 输入框</b><code>--bg-1 · #111518</code></div></div>
+      <div class="c"><div class="chip" style="background:var(--bg-2)"></div><div class="m"><b>卡片</b><code>--bg-2 · #161B1F</code></div></div>
+      <div class="c"><div class="chip" style="background:var(--bg-3)"></div><div class="m"><b>按钮 / 悬浮</b><code>--bg-3 · #1C2328</code></div></div>
+      <div class="c"><div class="chip" style="background:var(--bg-4)"></div><div class="m"><b>选中块 / 标签底</b><code>--bg-4 · #232C33</code></div></div>
+      <div class="c"><div class="chip" style="background:var(--line)"></div><div class="m"><b>常规描边</b><code>--line · #232C33</code></div></div>
+      <div class="c"><div class="chip" style="background:var(--line-2)"></div><div class="m"><b>控件描边</b><code>--line-2 · #2E3941</code></div></div>
+      <div class="c"><div class="chip" style="background:var(--ac)"></div><div class="m"><b>强调色（当前 / 主操作 / 正常）</b><code>--ac · #35E0A1</code></div></div>
+      <div class="c"><div class="chip" style="background:var(--tx-1)"></div><div class="m"><b>正文</b><code>--tx-1 · #E9EEF0</code></div></div>
+      <div class="c"><div class="chip" style="background:var(--tx-2)"></div><div class="m"><b>次要说明</b><code>--tx-2 · #9BA9B2</code></div></div>
+      <div class="c"><div class="chip" style="background:var(--tx-3)"></div><div class="m"><b>标签 / 占位 / 禁用</b><code>--tx-3 · #6C7A83</code></div></div>
+      <div class="c"><div class="chip" style="background:var(--ac-ink)"></div><div class="m"><b>压在强调色上的字</b><code>--ac-ink · #04261A</code></div></div>
+      <div class="c"><div class="chip" style="background:var(--warn)"></div><div class="m"><b>警告</b><code>--warn · #FFB454</code></div></div>
+      <div class="c"><div class="chip" style="background:var(--err)"></div><div class="m"><b>错误 / 危险</b><code>--err · #FF6B6B</code></div></div>
+      <div class="c"><div class="chip" style="background:var(--info)"></div><div class="m"><b>信息</b><code>--info · #5AB0FF</code></div></div>
+      <div class="c"><div class="chip" style="background:linear-gradient(90deg,#33ff00 50%,#121212 50%)"></div><div class="m"><b>旧版荧光绿（已弃用）</b><code>#33FF00 仅保留色相</code></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span>字号与字体</h2>
+    <div class="cols">
+      <div>
+        <div class="type-row"><span class="meta">--f-3xl · 34 / 700</span><span style="font-size:34px;font-weight:700;line-height:1.2">副屏控制台</span></div>
+        <div class="type-row"><span class="meta">--f-2xl · 26 / 700</span><span style="font-size:26px;font-weight:700">系统指标 62%</span></div>
+        <div class="type-row"><span class="meta">--f-xl · 20 / 700</span><span style="font-size:20px;font-weight:700">页面标题</span></div>
+        <div class="type-row"><span class="meta">--f-lg · 16 / 700</span><span style="font-size:16px;font-weight:700">设置项名称</span></div>
+        <div class="type-row"><span class="meta">--f-md · 14 / 400</span><span style="font-size:14px">正文与按钮</span></div>
+        <div class="type-row"><span class="meta">--f-sm · 13 / 400</span><span style="font-size:13px;color:var(--tx-2)">次要文字、列表项</span></div>
+        <div class="type-row"><span class="meta">--f-xs · 12 / 400</span><span style="font-size:12px;color:var(--tx-3)">标签、辅助说明</span></div>
+        <div class="type-row"><span class="meta">mono · 数值</span><span class="mono" style="font-size:16px;font-weight:700">12.4 MB/s · 203.0.113.7</span></div>
+      </div>
+      <div>
+        <div class="comp"><span class="cap">中文：Noto Sans CJK SC（NAS 上随包提供 Regular 与 Bold 两个字重）</span><span style="font-size:18px">副屏画面轮换间隔电源模式</span></div>
+        <div class="comp"><span class="cap">数值与路径：DejaVu Sans Mono（随包提供），等宽 + 表格数字</span><span class="mono" style="font-size:18px;font-weight:700">960 × 376 · /app/AOOSTAR-X-Community/</span></div>
+        <div class="comp"><span class="cap">只允许两个字重：400 与 700。不用 300 / 500 / 600，避免随包字体缺失时回退错位。</span>
+          <span>常规 <b>加粗</b></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span>间距与圆角</h2>
+    <div class="cols">
+      <div>
+        <div class="space-row"><span class="meta">--s1 · 4</span><i class="bar" style="width:4px"></i></div>
+        <div class="space-row"><span class="meta">--s2 · 8</span><i class="bar" style="width:8px"></i></div>
+        <div class="space-row"><span class="meta">--s3 · 12</span><i class="bar" style="width:12px"></i></div>
+        <div class="space-row"><span class="meta">--s4 · 16</span><i class="bar" style="width:16px"></i></div>
+        <div class="space-row"><span class="meta">--s5 · 20</span><i class="bar" style="width:20px"></i></div>
+        <div class="space-row"><span class="meta">--s6 · 24</span><i class="bar" style="width:24px"></i></div>
+        <div class="space-row"><span class="meta">--s7 · 32</span><i class="bar" style="width:32px"></i></div>
+        <div class="space-row"><span class="meta">--s8 · 40</span><i class="bar" style="width:40px"></i></div>
+        <div class="space-row"><span class="meta">--s9 · 56</span><i class="bar" style="width:56px"></i></div>
+      </div>
+      <div>
+        <div class="radius-row">
+          <div class="r" style="border-radius:6px">--r1 · 6</div>
+          <div class="r" style="border-radius:10px">--r2 · 10</div>
+          <div class="r" style="border-radius:14px">--r3 · 14</div>
+          <div class="r" style="border-radius:20px">--r4 · 20</div>
+        </div>
+        <div class="rules" style="margin-top:16px">
+          <div><b>卡片用 r3，控件用 r1–r2</b>只有底部抽屉和弹窗用 r4；画布内的选中框用 3px，不套圆角令牌。</div>
+          <div><b>描边优先，阴影克制</b>暗色界面里靠 1px 描边分层，阴影只给抽屉、弹窗、悬浮按钮。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span>图标</h2>
+    <p class="t2 sm" style="margin-bottom:12px">24 × 24 网格，1.7px 描边，圆头圆角，颜色跟随文字。共 58 个，全部内联在 <span class="mono">design/src/icons.svg</span>，不需要图标字体。</p>
+    <div class="icons">
+      <div><svg class="ic"><use href="#i-home"/></svg>i-home</div>
+      <div><svg class="ic"><use href="#i-grid"/></svg>i-grid</div>
+      <div><svg class="ic"><use href="#i-layers"/></svg>i-layers</div>
+      <div><svg class="ic"><use href="#i-sliders"/></svg>i-sliders</div>
+      <div><svg class="ic"><use href="#i-gear"/></svg>i-gear</div>
+      <div><svg class="ic"><use href="#i-power"/></svg>i-power</div>
+      <div><svg class="ic"><use href="#i-screen"/></svg>i-screen</div>
+      <div><svg class="ic"><use href="#i-temp"/></svg>i-temp</div>
+      <div><svg class="ic"><use href="#i-bolt"/></svg>i-bolt</div>
+      <div><svg class="ic"><use href="#i-clock"/></svg>i-clock</div>
+      <div><svg class="ic"><use href="#i-net"/></svg>i-net</div>
+      <div><svg class="ic"><use href="#i-disk"/></svg>i-disk</div>
+      <div><svg class="ic"><use href="#i-cpu"/></svg>i-cpu</div>
+      <div><svg class="ic"><use href="#i-gauge"/></svg>i-gauge</div>
+      <div><svg class="ic"><use href="#i-palette"/></svg>i-palette</div>
+      <div><svg class="ic"><use href="#i-globe"/></svg>i-globe</div>
+      <div><svg class="ic"><use href="#i-plus"/></svg>i-plus</div>
+      <div><svg class="ic"><use href="#i-minus"/></svg>i-minus</div>
+      <div><svg class="ic"><use href="#i-x"/></svg>i-x</div>
+      <div><svg class="ic"><use href="#i-check"/></svg>i-check</div>
+      <div><svg class="ic"><use href="#i-more"/></svg>i-more</div>
+      <div><svg class="ic"><use href="#i-grip"/></svg>i-grip</div>
+      <div><svg class="ic"><use href="#i-trash"/></svg>i-trash</div>
+      <div><svg class="ic"><use href="#i-upload"/></svg>i-upload</div>
+      <div><svg class="ic"><use href="#i-download"/></svg>i-download</div>
+      <div><svg class="ic"><use href="#i-save"/></svg>i-save</div>
+      <div><svg class="ic"><use href="#i-undo"/></svg>i-undo</div>
+      <div><svg class="ic"><use href="#i-redo"/></svg>i-redo</div>
+      <div><svg class="ic"><use href="#i-copy"/></svg>i-copy</div>
+      <div><svg class="ic"><use href="#i-refresh"/></svg>i-refresh</div>
+      <div><svg class="ic"><use href="#i-search"/></svg>i-search</div>
+      <div><svg class="ic"><use href="#i-eye"/></svg>i-eye</div>
+      <div><svg class="ic"><use href="#i-eye-off"/></svg>i-eye-off</div>
+      <div><svg class="ic"><use href="#i-lock"/></svg>i-lock</div>
+      <div><svg class="ic"><use href="#i-user"/></svg>i-user</div>
+      <div><svg class="ic"><use href="#i-logout"/></svg>i-logout</div>
+      <div><svg class="ic"><use href="#i-info"/></svg>i-info</div>
+      <div><svg class="ic"><use href="#i-warn"/></svg>i-warn</div>
+      <div><svg class="ic"><use href="#i-link"/></svg>i-link</div>
+      <div><svg class="ic"><use href="#i-image"/></svg>i-image</div>
+      <div><svg class="ic"><use href="#i-move"/></svg>i-move</div>
+      <div><svg class="ic"><use href="#i-arrow-l"/></svg>i-arrow-l</div>
+      <div><svg class="ic"><use href="#i-chev-r"/></svg>i-chev-r</div>
+      <div><svg class="ic"><use href="#i-chev-d"/></svg>i-chev-d</div>
+      <div><svg class="ic"><use href="#i-chev-u"/></svg>i-chev-u</div>
+      <div><svg class="ic"><use href="#i-type"/></svg>i-type</div>
+      <div><svg class="ic"><use href="#i-fan"/></svg>i-fan</div>
+      <div><svg class="ic"><use href="#i-bar"/></svg>i-bar</div>
+      <div><svg class="ic"><use href="#i-pointer"/></svg>i-pointer</div>
+      <div><svg class="ic"><use href="#i-align-l"/></svg>i-align-l</div>
+      <div><svg class="ic"><use href="#i-align-c"/></svg>i-align-c</div>
+      <div><svg class="ic"><use href="#i-align-r"/></svg>i-align-r</div>
+      <div><svg class="ic"><use href="#i-dir-lr"/></svg>i-dir-lr</div>
+      <div><svg class="ic"><use href="#i-dir-rl"/></svg>i-dir-rl</div>
+      <div><svg class="ic"><use href="#i-dir-tb"/></svg>i-dir-tb</div>
+      <div><svg class="ic"><use href="#i-dir-bt"/></svg>i-dir-bt</div>
+      <div><svg class="ic"><use href="#i-cw"/></svg>i-cw</div>
+      <div><svg class="ic"><use href="#i-ccw"/></svg>i-ccw</div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span>组件</h2>
+    <div class="comp">
+      <span class="cap">按钮：主操作（每屏最多一个）/ 次要 / 危险 / 纯图标</span>
+      <button class="btn pri"><svg class="ic sm"><use href="#i-save"/></svg>保存面板</button>
+      <button class="btn"><svg class="ic sm"><use href="#i-download"/></svg>导出</button>
+      <button class="btn ghost">放弃修改</button>
+      <button class="btn danger">恢复出厂</button>
+      <span class="ib line"><svg class="ic"><use href="#i-more"/></svg></span>
+      <span class="ib" style="opacity:.35"><svg class="ic"><use href="#i-trash"/></svg></span>
+    </div>
+    <div class="comp">
+      <span class="cap">状态：徽标 + 状态点。绿只表示「正常 / 已连接」，黄表示需要注意，红表示失败或危险。</span>
+      <span class="badge ok"><i class="dot ok"></i>副屏已连接</span>
+      <span class="badge warn"><i class="dot warn"></i>有 2 处未保存的修改</span>
+      <span class="badge err"><i class="dot err"></i>连接失败</span>
+      <span class="badge info"><i class="dot"></i>自定义</span>
+      <span class="badge">未启用</span>
+    </div>
+    <div class="comp">
+      <span class="cap">开关（44 × 26）与分段控件：二到六个互斥选项直接铺开，不弹下拉</span>
+      <span class="sw on"></span><span class="sw"></span>
+      <div class="seg"><span class="on">WTR MAX</span><span>GEM12</span></div>
+      <div class="seg"><span class="on">中文</span><span>English</span><span>日本語</span></div>
+      <div class="seg"><span class="on"><svg class="ic sm" style="margin:0 auto"><use href="#i-align-l"/></svg></span><span><svg class="ic sm" style="margin:0 auto"><use href="#i-align-c"/></svg></span><span><svg class="ic sm" style="margin:0 auto"><use href="#i-align-r"/></svg></span></div>
+    </div>
+    <div class="comp">
+      <span class="cap">输入：选择框 / 输入框 / 步进器 / 色块 / 滑块</span>
+      <div class="sel">默认主题<svg class="ic sm"><use href="#i-chev-d"/></svg></div>
+      <div class="inp" style="width:180px">homeassistant.local:8123</div>
+      <div class="step"><span class="ib"><svg class="ic sm"><use href="#i-minus"/></svg></span><span class="val">30 S</span><span class="ib"><svg class="ic sm"><use href="#i-plus"/></svg></span></div>
+      <div class="swatches"><i class="on" style="background:#ffffff"></i><i style="background:#35e0a1"></i><i style="background:#ffb454"></i><i style="background:#ff6b6b"></i><i style="background:#5ab0ff"></i></div>
+      <div class="slider" style="width:160px"><div class="trk"><i class="fill" style="width:62%"></i><i class="knob" style="left:62%"></i></div></div>
+    </div>
+    <div class="comp">
+      <span class="cap">设置行：名称 + 一句说明在左，控件在右。整行可点，控件不小于 44px（手机端）。</span>
+      <div style="width:520px;border:1px solid var(--line);border-radius:var(--r2)">
+        <div class="srow"><div class="lab"><b>开启屏幕</b><span>关掉后副屏保持黑屏，程序继续运行</span></div><div class="ctl"><span class="sw on"></span></div></div>
+      </div>
+    </div>
+    <div class="comp">
+      <span class="cap">提示条与接口标注：设计稿里出现的后端依赖用蓝色小标签标出</span>
+      <div class="toast ok"><svg class="ic"><use href="#i-check"/></svg>配置已保存</div>
+      <div class="toast err"><svg class="ic"><use href="#i-warn"/></svg>用户名或密码错误，剩余 4 次</div>
+      <span class="api">需新增 GET /api/status</span>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span>PC 与手机怎么分工</h2>
+    <div class="rules">
+      <div><b>导航</b>PC 用 236px 左侧栏（概览 / 面板库 / 面板编辑 / 设置）；手机用顶栏 + 64px 底部标签栏，四个入口一一对应。面板编辑器是全屏任务，手机上不显示标签栏。</div>
+      <div><b>画布</b>PC 上画布占中间整栏并按宽度等比缩放；手机上画布吸顶，下方是「已选元素快捷条 + 元素列表」，完整属性从底部抽屉拉起。</div>
+      <div><b>表格与列表</b>PC 面板库是 4 列卡片网格；手机改单列大卡片，操作收进「更多」菜单。</div>
+      <div><b>触控</b>手机上所有可点区域 ≥ 44 × 44，输入框字号 ≥ 16px（避免 iOS 聚焦时页面被放大），底部留出安全区。</div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">7</span>取舍：这次改了什么、为什么</h2>
+    <div class="do-dont">
+      <div class="dd ok">
+        <div class="hd"><svg class="ic"><use href="#i-check"/></svg>保留并放大</div>
+        <div class="bd">
+          <div class="srow" style="width:100%"><div class="lab"><b>监控硬盘温度</b><span>每 300 秒轮询一次</span></div><div class="ctl"><span class="sw on"></span></div></div>
+          <div class="seg"><span class="on">默认主题</span><span>赛博朋克</span><span>星际穿越</span><span>卡通像素</span></div>
+        </div>
+        <div class="why">每个设置项都能配一句说明；选项少于六个时直接铺开，一眼看全，不用点开才知道有什么。</div>
+      </div>
+      <div class="dd no">
+        <div class="hd"><svg class="ic"><use href="#i-x"/></svg>去掉</div>
+        <div class="bd">
+          <div class="row g3" style="width:100%;padding:12px;border:3px solid #33ff00;color:#33ff00;font-weight:700">后台管理 <span style="border:3px solid #fff;color:#fff;padding:4px 12px">GEM12</span> <span style="border:3px solid #33ff00;padding:4px 12px">自定义面板</span></div>
+          <div style="width:100%;height:96px;border:1px dashed var(--line-2);display:flex;align-items:center;justify-content:center;color:var(--tx-3);font-size:12px">带 LOGO 与描边框的背景图卡片</div>
+        </div>
+        <div class="why">背景图卡片是最近几版反复修的根源：窄屏被裁边、内容压到框线。换成普通卡片后，这些问题从结构上消失。3px 荧光绿描边改为 1px 细线 + 低饱和青绿。</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">8</span>实现时要补的后端能力</h2>
+    <div class="rules">
+      <div><b>GET /api/status</b>概览页的「系统指标」卡片和「副屏已连接」状态需要它。现有 12 条路由都是页面或表单，没有任何状态查询接口。</div>
+      <div><b>GET /api/panel.png</b>概览页的「副屏画面」预览需要一张当前画面的图。现有 <span class="mono">--render</span> 只能离线出图，Web 侧拿不到实时画面。</div>
+      <div><b>可选：面板改名与复制</b>面板库卡片上的复制按钮需要后端支持；其余操作（启用、排序、导入导出）现有路由已覆盖。</div>
+      <div><b>不需要动的</b>登录、配置保存、修改密码、自定义面板读写、导入导出，全部可以继续用现有路由。</div>
+    </div>
+  </section>
+</div>

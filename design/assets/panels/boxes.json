@@ -1,0 +1,2000 @@
+{
+ "t1": {
+  "name": "系统面板 1",
+  "img": "default_1_index.jpg",
+  "elements": [
+   {
+    "id": "CPU温度",
+    "name": "CPU温度",
+    "mode": 1,
+    "label": "cpu_temperature",
+    "box": [
+     124,
+     23,
+     142,
+     174
+    ]
+   },
+   {
+    "id": "CPU占用",
+    "name": "CPU占用",
+    "mode": 1,
+    "label": "cpu_percent",
+    "box": [
+     136,
+     242,
+     129,
+     87
+    ]
+   },
+   {
+    "id": "RAM占用",
+    "name": "RAM占用",
+    "mode": 1,
+    "label": "memory_usage",
+    "box": [
+     532,
+     53,
+     57,
+     35
+    ]
+   },
+   {
+    "id": "RAM温度",
+    "name": "RAM温度",
+    "mode": 1,
+    "label": "memory_Temperature",
+    "box": [
+     531,
+     114,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "tt hh:mm:ss",
+    "name": "tt hh:mm:ss",
+    "mode": 1,
+    "label": "DATE_m_d_h_m_2",
+    "box": [
+     451,
+     229,
+     127,
+     35
+    ]
+   },
+   {
+    "id": "External IP Address",
+    "name": "External IP Address",
+    "mode": 1,
+    "label": "net_ip_address",
+    "box": [
+     447,
+     290,
+     137,
+     35
+    ]
+   },
+   {
+    "id": "GPU占用",
+    "name": "GPU占用",
+    "mode": 1,
+    "label": "gpu_core",
+    "box": [
+     824,
+     53,
+     57,
+     35
+    ]
+   },
+   {
+    "id": "GPU温度",
+    "name": "GPU温度",
+    "mode": 1,
+    "label": "gpu_temperature",
+    "box": [
+     823,
+     114,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "网络上传",
+    "name": "网络上传",
+    "mode": 1,
+    "label": "net_upload_speed",
+    "box": [
+     802,
+     229,
+     100,
+     35
+    ]
+   },
+   {
+    "id": "网络下载",
+    "name": "网络下载",
+    "mode": 1,
+    "label": "net_download_speed",
+    "box": [
+     795,
+     290,
+     114,
+     35
+    ]
+   }
+  ]
+ },
+ "t2": {
+  "name": "系统面板 2",
+  "img": "default_1_hdd.jpg",
+  "elements": [
+   {
+    "id": "主板温度",
+    "name": "主板温度",
+    "mode": 1,
+    "label": "motherboard_temperature",
+    "box": [
+     182,
+     76,
+     133,
+     58
+    ]
+   },
+   {
+    "id": "固态1",
+    "name": "固态1",
+    "mode": 1,
+    "label": "storage_ssd[0]['temperature']",
+    "box": [
+     236,
+     164,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态1-进度条",
+    "name": "固态1-进度条",
+    "mode": 3,
+    "label": "storage_ssd[0]['used']",
+    "box": [
+     50,
+     157,
+     283,
+     48
+    ]
+   },
+   {
+    "id": "固态2",
+    "name": "固态2",
+    "mode": 1,
+    "label": "storage_ssd[1]['temperature']",
+    "box": [
+     236,
+     229,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态2-进度条",
+    "name": "固态2-进度条",
+    "mode": 3,
+    "label": "storage_ssd[1]['used']",
+    "box": [
+     50,
+     220,
+     283,
+     48
+    ]
+   },
+   {
+    "id": "固态3",
+    "name": "固态3",
+    "mode": 1,
+    "label": "storage_ssd[2]['temperature']",
+    "box": [
+     236,
+     289,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态3-进度条",
+    "name": "固态3-进度条",
+    "mode": 3,
+    "label": "storage_ssd[2]['used']",
+    "box": [
+     50,
+     282,
+     283,
+     48
+    ]
+   },
+   {
+    "id": "固态4",
+    "name": "固态4",
+    "mode": 1,
+    "label": "storage_ssd[3]['temperature']",
+    "box": [
+     551,
+     53,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态4-进度条",
+    "name": "固态4-进度条",
+    "mode": 3,
+    "label": "storage_ssd[3]['used']",
+    "box": [
+     400,
+     45,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "固态5",
+    "name": "固态5",
+    "mode": 1,
+    "label": "storage_ssd[4]['temperature']",
+    "box": [
+     551,
+     113,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态5-进度条",
+    "name": "固态5-进度条",
+    "mode": 3,
+    "label": "storage_ssd[4]['used']",
+    "box": [
+     400,
+     106,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘1",
+    "name": "硬盘1",
+    "mode": 1,
+    "label": "storage_hdd[0]['temperature']",
+    "box": [
+     551,
+     230,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘1-进度条",
+    "name": "硬盘1-进度条",
+    "mode": 3,
+    "label": "storage_hdd[0]['used']",
+    "box": [
+     400,
+     221,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘2",
+    "name": "硬盘2",
+    "mode": 1,
+    "label": "storage_hdd[1]['temperature']",
+    "box": [
+     551,
+     290,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘2-进度条",
+    "name": "硬盘2-进度条",
+    "mode": 3,
+    "label": "storage_hdd[1]['used']",
+    "box": [
+     400,
+     282,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘3",
+    "name": "硬盘3",
+    "mode": 1,
+    "label": "storage_hdd[2]['temperature']",
+    "box": [
+     841,
+     53,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘3-进度条",
+    "name": "硬盘3-进度条",
+    "mode": 3,
+    "label": "storage_hdd[2]['used']",
+    "box": [
+     691,
+     45,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘4",
+    "name": "硬盘4",
+    "mode": 1,
+    "label": "storage_hdd[3]['temperature']",
+    "box": [
+     841,
+     113,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘4-进度条",
+    "name": "硬盘4-进度条",
+    "mode": 3,
+    "label": "storage_hdd[3]['used']",
+    "box": [
+     691,
+     106,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘5",
+    "name": "硬盘5",
+    "mode": 1,
+    "label": "storage_hdd[4]['temperature']",
+    "box": [
+     841,
+     229,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘5-进度条",
+    "name": "硬盘5-进度条",
+    "mode": 3,
+    "label": "storage_hdd[4]['used']",
+    "box": [
+     691,
+     221,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘6",
+    "name": "硬盘6",
+    "mode": 1,
+    "label": "storage_hdd[5]['temperature']",
+    "box": [
+     841,
+     290,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘6-进度条",
+    "name": "硬盘6-进度条",
+    "mode": 3,
+    "label": "storage_hdd[5]['used']",
+    "box": [
+     691,
+     282,
+     227,
+     50
+    ]
+   }
+  ]
+ },
+ "t3": {
+  "name": "系统面板 3",
+  "img": "default_2_index.jpg",
+  "elements": [
+   {
+    "id": "CPU温度",
+    "name": "CPU温度",
+    "mode": 1,
+    "label": "cpu_temperature",
+    "box": [
+     124,
+     23,
+     142,
+     174
+    ]
+   },
+   {
+    "id": "CPU占用",
+    "name": "CPU占用",
+    "mode": 1,
+    "label": "cpu_percent",
+    "box": [
+     136,
+     242,
+     129,
+     87
+    ]
+   },
+   {
+    "id": "RAM占用",
+    "name": "RAM占用",
+    "mode": 1,
+    "label": "memory_usage",
+    "box": [
+     532,
+     53,
+     57,
+     35
+    ]
+   },
+   {
+    "id": "RAM温度",
+    "name": "RAM温度",
+    "mode": 1,
+    "label": "memory_Temperature",
+    "box": [
+     531,
+     114,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "tt hh:mm:ss",
+    "name": "tt hh:mm:ss",
+    "mode": 1,
+    "label": "DATE_m_d_h_m_2",
+    "box": [
+     451,
+     229,
+     127,
+     35
+    ]
+   },
+   {
+    "id": "External IP Address",
+    "name": "External IP Address",
+    "mode": 1,
+    "label": "net_ip_address",
+    "box": [
+     447,
+     290,
+     137,
+     35
+    ]
+   },
+   {
+    "id": "GPU占用",
+    "name": "GPU占用",
+    "mode": 1,
+    "label": "gpu_core",
+    "box": [
+     824,
+     53,
+     57,
+     35
+    ]
+   },
+   {
+    "id": "GPU温度",
+    "name": "GPU温度",
+    "mode": 1,
+    "label": "gpu_temperature",
+    "box": [
+     823,
+     114,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "网络上传",
+    "name": "网络上传",
+    "mode": 1,
+    "label": "net_upload_speed",
+    "box": [
+     802,
+     229,
+     100,
+     35
+    ]
+   },
+   {
+    "id": "网络下载",
+    "name": "网络下载",
+    "mode": 1,
+    "label": "net_download_speed",
+    "box": [
+     795,
+     290,
+     114,
+     35
+    ]
+   }
+  ]
+ },
+ "t4": {
+  "name": "系统面板 4",
+  "img": "default_2_hdd.jpg",
+  "elements": [
+   {
+    "id": "主板温度",
+    "name": "主板温度",
+    "mode": 1,
+    "label": "motherboard_temperature",
+    "box": [
+     182,
+     76,
+     133,
+     58
+    ]
+   },
+   {
+    "id": "固态1",
+    "name": "固态1",
+    "mode": 1,
+    "label": "storage_ssd[0]['temperature']",
+    "box": [
+     236,
+     164,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态1-进度条",
+    "name": "固态1-进度条",
+    "mode": 3,
+    "label": "storage_ssd[0]['used']",
+    "box": [
+     50,
+     157,
+     283,
+     48
+    ]
+   },
+   {
+    "id": "固态2",
+    "name": "固态2",
+    "mode": 1,
+    "label": "storage_ssd[1]['temperature']",
+    "box": [
+     236,
+     229,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态2-进度条",
+    "name": "固态2-进度条",
+    "mode": 3,
+    "label": "storage_ssd[1]['used']",
+    "box": [
+     50,
+     220,
+     283,
+     48
+    ]
+   },
+   {
+    "id": "固态3",
+    "name": "固态3",
+    "mode": 1,
+    "label": "storage_ssd[2]['temperature']",
+    "box": [
+     236,
+     289,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态3-进度条",
+    "name": "固态3-进度条",
+    "mode": 3,
+    "label": "storage_ssd[2]['used']",
+    "box": [
+     50,
+     282,
+     283,
+     48
+    ]
+   },
+   {
+    "id": "固态4",
+    "name": "固态4",
+    "mode": 1,
+    "label": "storage_ssd[3]['temperature']",
+    "box": [
+     551,
+     53,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态4-进度条",
+    "name": "固态4-进度条",
+    "mode": 3,
+    "label": "storage_ssd[3]['used']",
+    "box": [
+     400,
+     45,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "固态5",
+    "name": "固态5",
+    "mode": 1,
+    "label": "storage_ssd[4]['temperature']",
+    "box": [
+     551,
+     113,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态5-进度条",
+    "name": "固态5-进度条",
+    "mode": 3,
+    "label": "storage_ssd[4]['used']",
+    "box": [
+     400,
+     106,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘1",
+    "name": "硬盘1",
+    "mode": 1,
+    "label": "storage_hdd[0]['temperature']",
+    "box": [
+     551,
+     230,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘1-进度条",
+    "name": "硬盘1-进度条",
+    "mode": 3,
+    "label": "storage_hdd[0]['used']",
+    "box": [
+     400,
+     221,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘2",
+    "name": "硬盘2",
+    "mode": 1,
+    "label": "storage_hdd[1]['temperature']",
+    "box": [
+     551,
+     290,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘2-进度条",
+    "name": "硬盘2-进度条",
+    "mode": 3,
+    "label": "storage_hdd[1]['used']",
+    "box": [
+     400,
+     282,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘3",
+    "name": "硬盘3",
+    "mode": 1,
+    "label": "storage_hdd[2]['temperature']",
+    "box": [
+     841,
+     53,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘3-进度条",
+    "name": "硬盘3-进度条",
+    "mode": 3,
+    "label": "storage_hdd[2]['used']",
+    "box": [
+     691,
+     45,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘4",
+    "name": "硬盘4",
+    "mode": 1,
+    "label": "storage_hdd[3]['temperature']",
+    "box": [
+     841,
+     113,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘4-进度条",
+    "name": "硬盘4-进度条",
+    "mode": 3,
+    "label": "storage_hdd[3]['used']",
+    "box": [
+     691,
+     106,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘5",
+    "name": "硬盘5",
+    "mode": 1,
+    "label": "storage_hdd[4]['temperature']",
+    "box": [
+     841,
+     229,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘5-进度条",
+    "name": "硬盘5-进度条",
+    "mode": 3,
+    "label": "storage_hdd[4]['used']",
+    "box": [
+     691,
+     221,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘6",
+    "name": "硬盘6",
+    "mode": 1,
+    "label": "storage_hdd[5]['temperature']",
+    "box": [
+     841,
+     290,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘6-进度条",
+    "name": "硬盘6-进度条",
+    "mode": 3,
+    "label": "storage_hdd[5]['used']",
+    "box": [
+     691,
+     282,
+     227,
+     50
+    ]
+   }
+  ]
+ },
+ "t5": {
+  "name": "系统面板 5",
+  "img": "default_3_index.jpg",
+  "elements": [
+   {
+    "id": "CPU温度",
+    "name": "CPU温度",
+    "mode": 1,
+    "label": "cpu_temperature",
+    "box": [
+     124,
+     23,
+     142,
+     174
+    ]
+   },
+   {
+    "id": "CPU占用",
+    "name": "CPU占用",
+    "mode": 1,
+    "label": "cpu_percent",
+    "box": [
+     136,
+     242,
+     129,
+     87
+    ]
+   },
+   {
+    "id": "RAM占用",
+    "name": "RAM占用",
+    "mode": 1,
+    "label": "memory_usage",
+    "box": [
+     532,
+     53,
+     57,
+     35
+    ]
+   },
+   {
+    "id": "RAM温度",
+    "name": "RAM温度",
+    "mode": 1,
+    "label": "memory_Temperature",
+    "box": [
+     531,
+     114,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "tt hh:mm:ss",
+    "name": "tt hh:mm:ss",
+    "mode": 1,
+    "label": "DATE_m_d_h_m_2",
+    "box": [
+     451,
+     229,
+     127,
+     35
+    ]
+   },
+   {
+    "id": "External IP Address",
+    "name": "External IP Address",
+    "mode": 1,
+    "label": "net_ip_address",
+    "box": [
+     447,
+     290,
+     137,
+     35
+    ]
+   },
+   {
+    "id": "GPU占用",
+    "name": "GPU占用",
+    "mode": 1,
+    "label": "gpu_core",
+    "box": [
+     824,
+     53,
+     57,
+     35
+    ]
+   },
+   {
+    "id": "GPU温度",
+    "name": "GPU温度",
+    "mode": 1,
+    "label": "gpu_temperature",
+    "box": [
+     823,
+     114,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "网络上传",
+    "name": "网络上传",
+    "mode": 1,
+    "label": "net_upload_speed",
+    "box": [
+     802,
+     229,
+     100,
+     35
+    ]
+   },
+   {
+    "id": "网络下载",
+    "name": "网络下载",
+    "mode": 1,
+    "label": "net_download_speed",
+    "box": [
+     795,
+     290,
+     114,
+     35
+    ]
+   }
+  ]
+ },
+ "t6": {
+  "name": "系统面板 6",
+  "img": "default_3_hdd.jpg",
+  "elements": [
+   {
+    "id": "主板温度",
+    "name": "主板温度",
+    "mode": 1,
+    "label": "motherboard_temperature",
+    "box": [
+     182,
+     76,
+     133,
+     58
+    ]
+   },
+   {
+    "id": "固态1",
+    "name": "固态1",
+    "mode": 1,
+    "label": "storage_ssd[0]['temperature']",
+    "box": [
+     236,
+     164,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态1-进度条",
+    "name": "固态1-进度条",
+    "mode": 3,
+    "label": "storage_ssd[0]['used']",
+    "box": [
+     50,
+     157,
+     283,
+     48
+    ]
+   },
+   {
+    "id": "固态2",
+    "name": "固态2",
+    "mode": 1,
+    "label": "storage_ssd[1]['temperature']",
+    "box": [
+     236,
+     229,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态2-进度条",
+    "name": "固态2-进度条",
+    "mode": 3,
+    "label": "storage_ssd[1]['used']",
+    "box": [
+     50,
+     220,
+     283,
+     48
+    ]
+   },
+   {
+    "id": "固态3",
+    "name": "固态3",
+    "mode": 1,
+    "label": "storage_ssd[2]['temperature']",
+    "box": [
+     236,
+     289,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态3-进度条",
+    "name": "固态3-进度条",
+    "mode": 3,
+    "label": "storage_ssd[2]['used']",
+    "box": [
+     50,
+     282,
+     283,
+     48
+    ]
+   },
+   {
+    "id": "固态4",
+    "name": "固态4",
+    "mode": 1,
+    "label": "storage_ssd[3]['temperature']",
+    "box": [
+     551,
+     53,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态4-进度条",
+    "name": "固态4-进度条",
+    "mode": 3,
+    "label": "storage_ssd[3]['used']",
+    "box": [
+     400,
+     45,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "固态5",
+    "name": "固态5",
+    "mode": 1,
+    "label": "storage_ssd[4]['temperature']",
+    "box": [
+     551,
+     113,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态5-进度条",
+    "name": "固态5-进度条",
+    "mode": 3,
+    "label": "storage_ssd[4]['used']",
+    "box": [
+     400,
+     106,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘1",
+    "name": "硬盘1",
+    "mode": 1,
+    "label": "storage_hdd[0]['temperature']",
+    "box": [
+     551,
+     230,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘1-进度条",
+    "name": "硬盘1-进度条",
+    "mode": 3,
+    "label": "storage_hdd[0]['used']",
+    "box": [
+     400,
+     221,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘2",
+    "name": "硬盘2",
+    "mode": 1,
+    "label": "storage_hdd[1]['temperature']",
+    "box": [
+     551,
+     290,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘2-进度条",
+    "name": "硬盘2-进度条",
+    "mode": 3,
+    "label": "storage_hdd[1]['used']",
+    "box": [
+     400,
+     282,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘3",
+    "name": "硬盘3",
+    "mode": 1,
+    "label": "storage_hdd[2]['temperature']",
+    "box": [
+     841,
+     53,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘3-进度条",
+    "name": "硬盘3-进度条",
+    "mode": 3,
+    "label": "storage_hdd[2]['used']",
+    "box": [
+     691,
+     45,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘4",
+    "name": "硬盘4",
+    "mode": 1,
+    "label": "storage_hdd[3]['temperature']",
+    "box": [
+     841,
+     113,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘4-进度条",
+    "name": "硬盘4-进度条",
+    "mode": 3,
+    "label": "storage_hdd[3]['used']",
+    "box": [
+     691,
+     106,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘5",
+    "name": "硬盘5",
+    "mode": 1,
+    "label": "storage_hdd[4]['temperature']",
+    "box": [
+     841,
+     229,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘5-进度条",
+    "name": "硬盘5-进度条",
+    "mode": 3,
+    "label": "storage_hdd[4]['used']",
+    "box": [
+     691,
+     221,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘6",
+    "name": "硬盘6",
+    "mode": 1,
+    "label": "storage_hdd[5]['temperature']",
+    "box": [
+     841,
+     290,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘6-进度条",
+    "name": "硬盘6-进度条",
+    "mode": 3,
+    "label": "storage_hdd[5]['used']",
+    "box": [
+     691,
+     282,
+     227,
+     50
+    ]
+   }
+  ]
+ },
+ "t7": {
+  "name": "系统面板 7",
+  "img": "default_4_index.jpg",
+  "elements": [
+   {
+    "id": "CPU温度",
+    "name": "CPU温度",
+    "mode": 1,
+    "label": "cpu_temperature",
+    "box": [
+     124,
+     23,
+     142,
+     174
+    ]
+   },
+   {
+    "id": "CPU占用",
+    "name": "CPU占用",
+    "mode": 1,
+    "label": "cpu_percent",
+    "box": [
+     136,
+     242,
+     129,
+     87
+    ]
+   },
+   {
+    "id": "RAM占用",
+    "name": "RAM占用",
+    "mode": 1,
+    "label": "memory_usage",
+    "box": [
+     532,
+     53,
+     57,
+     35
+    ]
+   },
+   {
+    "id": "RAM温度",
+    "name": "RAM温度",
+    "mode": 1,
+    "label": "memory_Temperature",
+    "box": [
+     531,
+     114,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "tt hh:mm:ss",
+    "name": "tt hh:mm:ss",
+    "mode": 1,
+    "label": "DATE_m_d_h_m_2",
+    "box": [
+     451,
+     229,
+     127,
+     35
+    ]
+   },
+   {
+    "id": "External IP Address",
+    "name": "External IP Address",
+    "mode": 1,
+    "label": "net_ip_address",
+    "box": [
+     447,
+     290,
+     137,
+     35
+    ]
+   },
+   {
+    "id": "GPU占用",
+    "name": "GPU占用",
+    "mode": 1,
+    "label": "gpu_core",
+    "box": [
+     824,
+     53,
+     57,
+     35
+    ]
+   },
+   {
+    "id": "GPU温度",
+    "name": "GPU温度",
+    "mode": 1,
+    "label": "gpu_temperature",
+    "box": [
+     823,
+     114,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "网络上传",
+    "name": "网络上传",
+    "mode": 1,
+    "label": "net_upload_speed",
+    "box": [
+     802,
+     229,
+     100,
+     35
+    ]
+   },
+   {
+    "id": "网络下载",
+    "name": "网络下载",
+    "mode": 1,
+    "label": "net_download_speed",
+    "box": [
+     795,
+     290,
+     114,
+     35
+    ]
+   }
+  ]
+ },
+ "t8": {
+  "name": "系统面板 8",
+  "img": "default_4_hdd.jpg",
+  "elements": [
+   {
+    "id": "主板温度",
+    "name": "主板温度",
+    "mode": 1,
+    "label": "motherboard_temperature",
+    "box": [
+     182,
+     76,
+     133,
+     58
+    ]
+   },
+   {
+    "id": "固态1",
+    "name": "固态1",
+    "mode": 1,
+    "label": "storage_ssd[0]['temperature']",
+    "box": [
+     236,
+     164,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态1-进度条",
+    "name": "固态1-进度条",
+    "mode": 3,
+    "label": "storage_ssd[0]['used']",
+    "box": [
+     50,
+     157,
+     283,
+     48
+    ]
+   },
+   {
+    "id": "固态2",
+    "name": "固态2",
+    "mode": 1,
+    "label": "storage_ssd[1]['temperature']",
+    "box": [
+     236,
+     229,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态2-进度条",
+    "name": "固态2-进度条",
+    "mode": 3,
+    "label": "storage_ssd[1]['used']",
+    "box": [
+     50,
+     220,
+     283,
+     48
+    ]
+   },
+   {
+    "id": "固态3",
+    "name": "固态3",
+    "mode": 1,
+    "label": "storage_ssd[2]['temperature']",
+    "box": [
+     236,
+     289,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态3-进度条",
+    "name": "固态3-进度条",
+    "mode": 3,
+    "label": "storage_ssd[2]['used']",
+    "box": [
+     50,
+     282,
+     283,
+     48
+    ]
+   },
+   {
+    "id": "固态4",
+    "name": "固态4",
+    "mode": 1,
+    "label": "storage_ssd[3]['temperature']",
+    "box": [
+     551,
+     53,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态4-进度条",
+    "name": "固态4-进度条",
+    "mode": 3,
+    "label": "storage_ssd[3]['used']",
+    "box": [
+     400,
+     45,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "固态5",
+    "name": "固态5",
+    "mode": 1,
+    "label": "storage_ssd[4]['temperature']",
+    "box": [
+     551,
+     113,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "固态5-进度条",
+    "name": "固态5-进度条",
+    "mode": 3,
+    "label": "storage_ssd[4]['used']",
+    "box": [
+     400,
+     106,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘1",
+    "name": "硬盘1",
+    "mode": 1,
+    "label": "storage_hdd[0]['temperature']",
+    "box": [
+     551,
+     230,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘1-进度条",
+    "name": "硬盘1-进度条",
+    "mode": 3,
+    "label": "storage_hdd[0]['used']",
+    "box": [
+     400,
+     221,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘2",
+    "name": "硬盘2",
+    "mode": 1,
+    "label": "storage_hdd[1]['temperature']",
+    "box": [
+     551,
+     290,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘2-进度条",
+    "name": "硬盘2-进度条",
+    "mode": 3,
+    "label": "storage_hdd[1]['used']",
+    "box": [
+     400,
+     282,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘3",
+    "name": "硬盘3",
+    "mode": 1,
+    "label": "storage_hdd[2]['temperature']",
+    "box": [
+     841,
+     53,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘3-进度条",
+    "name": "硬盘3-进度条",
+    "mode": 3,
+    "label": "storage_hdd[2]['used']",
+    "box": [
+     691,
+     45,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘4",
+    "name": "硬盘4",
+    "mode": 1,
+    "label": "storage_hdd[3]['temperature']",
+    "box": [
+     841,
+     113,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘4-进度条",
+    "name": "硬盘4-进度条",
+    "mode": 3,
+    "label": "storage_hdd[3]['used']",
+    "box": [
+     691,
+     106,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘5",
+    "name": "硬盘5",
+    "mode": 1,
+    "label": "storage_hdd[4]['temperature']",
+    "box": [
+     841,
+     229,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘5-进度条",
+    "name": "硬盘5-进度条",
+    "mode": 3,
+    "label": "storage_hdd[4]['used']",
+    "box": [
+     691,
+     221,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘6",
+    "name": "硬盘6",
+    "mode": 1,
+    "label": "storage_hdd[5]['temperature']",
+    "box": [
+     841,
+     290,
+     58,
+     35
+    ]
+   },
+   {
+    "id": "硬盘6-进度条",
+    "name": "硬盘6-进度条",
+    "mode": 3,
+    "label": "storage_hdd[5]['used']",
+    "box": [
+     691,
+     282,
+     227,
+     50
+    ]
+   }
+  ]
+ },
+ "c1-minimal": {
+  "name": "极简监控",
+  "img": "bg-custom.jpg",
+  "elements": [
+   {
+    "id": "CPU 温度",
+    "name": "CPU 温度",
+    "mode": 1,
+    "label": "cpu_temperature",
+    "box": [
+     172,
+     54,
+     156,
+     191
+    ]
+   },
+   {
+    "id": "CPU 占用",
+    "name": "CPU 占用",
+    "mode": 1,
+    "label": "cpu_percent",
+    "box": [
+     203,
+     258,
+     94,
+     64
+    ]
+   },
+   {
+    "id": "内存占用",
+    "name": "内存占用",
+    "mode": 1,
+    "label": "memory_usage",
+    "box": [
+     653,
+     78,
+     94,
+     64
+    ]
+   },
+   {
+    "id": "时间",
+    "name": "时间",
+    "mode": 1,
+    "label": "DATE_m_d_h_m_2",
+    "box": [
+     594,
+     171,
+     212,
+     58
+    ]
+   },
+   {
+    "id": "下行",
+    "name": "下行",
+    "mode": 1,
+    "label": "net_download_speed",
+    "box": [
+     624,
+     267,
+     152,
+     46
+    ]
+   }
+  ]
+ },
+ "c2-gauge": {
+  "name": "仪表盘",
+  "img": "bg-custom.jpg",
+  "elements": [
+   {
+    "id": "CPU 温度表",
+    "name": "CPU 温度表",
+    "mode": 2,
+    "label": "cpu_temperature",
+    "box": [
+     60,
+     70,
+     260,
+     260
+    ]
+   },
+   {
+    "id": "CPU 温度值",
+    "name": "CPU 温度值",
+    "mode": 1,
+    "label": "cpu_temperature",
+    "box": [
+     157,
+     173,
+     66,
+     81
+    ]
+   },
+   {
+    "id": "CPU 温度标签",
+    "name": "CPU 温度标签",
+    "mode": 1,
+    "label": "cpu_temperature",
+    "box": [
+     166,
+     46,
+     48,
+     32
+    ]
+   },
+   {
+    "id": "CPU 占用指针",
+    "name": "CPU 占用指针",
+    "mode": 4,
+    "label": "cpu_percent",
+    "box": [
+     420,
+     120,
+     160,
+     160
+    ]
+   },
+   {
+    "id": "CPU 占用值",
+    "name": "CPU 占用值",
+    "mode": 1,
+    "label": "cpu_percent",
+    "box": [
+     453,
+     218,
+     94,
+     64
+    ]
+   },
+   {
+    "id": "CPU 占用标签",
+    "name": "CPU 占用标签",
+    "mode": 1,
+    "label": "cpu_percent",
+    "box": [
+     487,
+     46,
+     26,
+     32
+    ]
+   },
+   {
+    "id": "内存占用条",
+    "name": "内存占用条",
+    "mode": 3,
+    "label": "memory_usage",
+    "box": [
+     690,
+     150,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "内存占用值",
+    "name": "内存占用值",
+    "mode": 1,
+    "label": "memory_usage",
+    "box": [
+     766,
+     87,
+     69,
+     46
+    ]
+   },
+   {
+    "id": "内存标签",
+    "name": "内存标签",
+    "mode": 1,
+    "label": "memory_usage",
+    "box": [
+     690,
+     94,
+     26,
+     32
+    ]
+   },
+   {
+    "id": "时间",
+    "name": "时间",
+    "mode": 1,
+    "label": "DATE_m_d_h_m_2",
+    "box": [
+     721,
+     248,
+     159,
+     43
+    ]
+   }
+  ]
+ },
+ "c3-storage": {
+  "name": "存储占用",
+  "img": "bg-custom.jpg",
+  "elements": [
+   {
+    "id": "标题",
+    "name": "标题",
+    "mode": 1,
+    "label": "DATE_m_d_h_m_2",
+    "box": [
+     126,
+     30,
+     148,
+     41
+    ]
+   },
+   {
+    "id": "固态1 占用",
+    "name": "固态1 占用",
+    "mode": 3,
+    "label": "storage_ssd[0]['used']",
+    "box": [
+     80,
+     120,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "固态1 温度",
+    "name": "固态1 温度",
+    "mode": 1,
+    "label": "storage_ssd[0]['temperature']",
+    "box": [
+     312,
+     109,
+     57,
+     38
+    ]
+   },
+   {
+    "id": "固态2 占用",
+    "name": "固态2 占用",
+    "mode": 3,
+    "label": "storage_ssd[1]['used']",
+    "box": [
+     80,
+     180,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "固态2 温度",
+    "name": "固态2 温度",
+    "mode": 1,
+    "label": "storage_ssd[1]['temperature']",
+    "box": [
+     312,
+     169,
+     57,
+     38
+    ]
+   },
+   {
+    "id": "固态3 占用",
+    "name": "固态3 占用",
+    "mode": 3,
+    "label": "storage_ssd[2]['used']",
+    "box": [
+     80,
+     240,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "固态3 温度",
+    "name": "固态3 温度",
+    "mode": 1,
+    "label": "storage_ssd[2]['temperature']",
+    "box": [
+     312,
+     229,
+     57,
+     38
+    ]
+   },
+   {
+    "id": "硬盘1 占用",
+    "name": "硬盘1 占用",
+    "mode": 3,
+    "label": "storage_hdd[0]['used']",
+    "box": [
+     520,
+     120,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘1 温度",
+    "name": "硬盘1 温度",
+    "mode": 1,
+    "label": "storage_hdd[0]['temperature']",
+    "box": [
+     752,
+     109,
+     57,
+     38
+    ]
+   },
+   {
+    "id": "硬盘2 占用",
+    "name": "硬盘2 占用",
+    "mode": 3,
+    "label": "storage_hdd[1]['used']",
+    "box": [
+     520,
+     180,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘2 温度",
+    "name": "硬盘2 温度",
+    "mode": 1,
+    "label": "storage_hdd[1]['temperature']",
+    "box": [
+     752,
+     169,
+     57,
+     38
+    ]
+   },
+   {
+    "id": "硬盘3 占用",
+    "name": "硬盘3 占用",
+    "mode": 3,
+    "label": "storage_hdd[2]['used']",
+    "box": [
+     520,
+     240,
+     227,
+     50
+    ]
+   },
+   {
+    "id": "硬盘3 温度",
+    "name": "硬盘3 温度",
+    "mode": 1,
+    "label": "storage_hdd[2]['temperature']",
+    "box": [
+     752,
+     229,
+     57,
+     38
+    ]
+   },
+   {
+    "id": "主板温度",
+    "name": "主板温度",
+    "mode": 1,
+    "label": "motherboard_temperature",
+    "box": [
+     447,
+     298,
+     65,
+     43
+    ]
+   }
+  ]
+ }
+}

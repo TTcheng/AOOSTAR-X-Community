@@ -1,0 +1,131 @@
+<style>
+/* 手机面板库：轮换顺序横滑；面板列表改成单列大卡片，每个卡片右上有「更多」菜单。 */
+.mlib{display:flex;flex-direction:column;gap:var(--s4)}
+.mlib .card-h{padding:12px var(--s4)}
+.mlib .card-b{padding:var(--s4)}
+.mlib .order{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none}
+.mlib .order::-webkit-scrollbar{display:none}
+.mlib .slot{width:150px;flex:none;padding:8px;border-radius:var(--r2);background:var(--bg-1);border:1px solid var(--line)}
+.mlib .slot .hd{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11px;color:var(--tx-3)}
+.mlib .slot .hd b{font-family:var(--mono);color:var(--tx-2)}
+.mlib .slot .screen{border-radius:6px}
+.mlib .slot .ft{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:var(--f-sm)}
+.mlib .slot .ft b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mlib .slot .bar{height:3px;border-radius:2px;background:var(--bg-4);margin-top:6px;overflow:hidden}
+.mlib .slot .bar i{display:block;height:100%;width:40%;background:var(--ac)}
+.mlib .slot.add{border-style:dashed;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--tx-3);font-size:var(--f-sm)}
+.mlib .bar2{display:flex;align-items:center;gap:10px}
+.mlib .seg span{padding:8px 12px}
+.mlib .plist{display:flex;flex-direction:column;gap:10px}
+.mlib .pcard{display:flex;align-items:center;gap:12px;padding:10px;border-radius:var(--r3);background:var(--bg-2);border:1px solid var(--line)}
+.mlib .pcard.on{border-color:var(--ac-line)}
+.mlib .pcard .screen{width:116px;flex:none;border-radius:6px}
+.mlib .pcard .bd{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px}
+.mlib .pcard .nm{display:flex;align-items:center;gap:8px}
+.mlib .pcard .nm b{font-size:var(--f-md);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mlib .pcard .mt{font-size:11px;color:var(--tx-3);display:flex;align-items:center;gap:6px}
+.mlib .pcard .mt .mono{color:var(--tx-2)}
+.mlib .pcard .rowa{display:flex;align-items:center;gap:2px;margin:0 -8px}
+.mlib .pcard .ib{width:40px;height:40px}
+.mlib .note2{display:flex;gap:8px;align-items:flex-start;font-size:11px;color:var(--tx-3);line-height:1.5;padding:0 4px}
+.mlib .note2 svg{width:14px;height:14px;margin-top:1px}
+</style>
+
+<div class="m-top">
+  <h1>面板库</h1>
+  <span class="badge">11 张</span>
+  <span class="ib"><svg class="ic"><use href="#i-upload"/></svg></span>
+</div>
+
+<div class="m-body">
+  <div class="mlib">
+
+    <section class="card">
+      <div class="card-h">
+        <svg class="ic"><use href="#i-refresh"/></svg>
+        <h3>轮换顺序</h3>
+        <div class="sp"></div>
+        <span class="sub">每 30 秒</span>
+      </div>
+      <div class="card-b">
+        <div class="order">
+          <div class="slot">
+            <div class="hd"><svg class="ic sm"><use href="#i-grip"/></svg><b>1</b><span>显示中</span><span class="sp"></span><span class="dot ok"></span></div>
+            <div class="screen"><img src="../assets/panels/t1.png" alt=""></div>
+            <div class="ft"><b>系统面板 1</b></div>
+            <div class="bar"><i></i></div>
+          </div>
+          <div class="slot">
+            <div class="hd"><svg class="ic sm"><use href="#i-grip"/></svg><b>2</b><span>下一个</span><span class="sp"></span><span class="dot"></span></div>
+            <div class="screen"><img src="../assets/panels/t2.png" alt=""></div>
+            <div class="ft"><b>系统面板 2</b></div>
+            <div class="bar"></div>
+          </div>
+          <div class="slot add"><svg class="ic lg"><use href="#i-plus"/></svg>加入轮换</div>
+        </div>
+        <div class="note2" style="margin-top:12px"><svg class="ic"><use href="#i-info"/></svg>长按卡片拖动调整先后；向左滑可以移出轮换。</div>
+      </div>
+    </section>
+
+    <div class="bar2">
+      <div class="seg"><span class="on">全部</span><span>系统</span><span>自定义</span></div>
+      <div class="sp"></div>
+      <div class="inp" style="width:148px;height:40px;color:var(--tx-3)"><svg class="ic sm"><use href="#i-search"/></svg>搜索</div>
+    </div>
+
+    <div class="plist">
+      <div class="pcard on">
+        <div class="screen"><img src="../assets/panels/t1.png" alt=""></div>
+        <div class="bd">
+          <div class="nm"><b>系统面板 1</b><span class="sw on"></span></div>
+          <div class="mt"><svg class="ic sm"><use href="#i-lock"/></svg>系统<span class="mono">10</span>个元素</div>
+          <div class="rowa"><span class="ib"><svg class="ic sm"><use href="#i-layers"/></svg></span><span class="ib"><svg class="ic sm"><use href="#i-copy"/></svg></span><span class="ib"><svg class="ic sm"><use href="#i-download"/></svg></span><span class="sp"></span><span class="ib"><svg class="ic sm"><use href="#i-more"/></svg></span></div>
+        </div>
+      </div>
+      <div class="pcard on">
+        <div class="screen"><img src="../assets/panels/t2.png" alt=""></div>
+        <div class="bd">
+          <div class="nm"><b>系统面板 2</b><span class="sw on"></span></div>
+          <div class="mt"><svg class="ic sm"><use href="#i-lock"/></svg>系统<span class="mono">23</span>个元素</div>
+          <div class="rowa"><span class="ib"><svg class="ic sm"><use href="#i-layers"/></svg></span><span class="ib"><svg class="ic sm"><use href="#i-copy"/></svg></span><span class="ib"><svg class="ic sm"><use href="#i-download"/></svg></span><span class="sp"></span><span class="ib"><svg class="ic sm"><use href="#i-more"/></svg></span></div>
+        </div>
+      </div>
+      <div class="pcard">
+        <div class="screen"><img src="../assets/panels/c2-gauge.png" alt=""></div>
+        <div class="bd">
+          <div class="nm"><b>仪表盘</b><span class="sw"></span></div>
+          <div class="mt"><svg class="ic sm"><use href="#i-layers"/></svg>自定义<span class="mono">10</span>个元素</div>
+          <div class="rowa"><span class="ib"><svg class="ic sm"><use href="#i-layers"/></svg></span><span class="ib"><svg class="ic sm"><use href="#i-copy"/></svg></span><span class="ib"><svg class="ic sm"><use href="#i-download"/></svg></span><span class="sp"></span><span class="ib"><svg class="ic sm"><use href="#i-more"/></svg></span></div>
+        </div>
+      </div>
+      <div class="pcard">
+        <div class="screen"><img src="../assets/panels/c1-minimal.png" alt=""></div>
+        <div class="bd">
+          <div class="nm"><b>极简监控</b><span class="sw"></span></div>
+          <div class="mt"><svg class="ic sm"><use href="#i-layers"/></svg>自定义<span class="mono">5</span>个元素</div>
+          <div class="rowa"><span class="ib"><svg class="ic sm"><use href="#i-layers"/></svg></span><span class="ib"><svg class="ic sm"><use href="#i-copy"/></svg></span><span class="ib"><svg class="ic sm"><use href="#i-download"/></svg></span><span class="sp"></span><span class="ib"><svg class="ic sm"><use href="#i-more"/></svg></span></div>
+        </div>
+      </div>
+      <div class="pcard">
+        <div class="screen"><img src="../assets/panels/c3-storage.png" alt=""></div>
+        <div class="bd">
+          <div class="nm"><b>存储占用</b><span class="sw"></span></div>
+          <div class="mt"><svg class="ic sm"><use href="#i-layers"/></svg>自定义<span class="mono">14</span>个元素</div>
+          <div class="rowa"><span class="ib"><svg class="ic sm"><use href="#i-layers"/></svg></span><span class="ib"><svg class="ic sm"><use href="#i-copy"/></svg></span><span class="ib"><svg class="ic sm"><use href="#i-download"/></svg></span><span class="sp"></span><span class="ib"><svg class="ic sm"><use href="#i-more"/></svg></span></div>
+        </div>
+      </div>
+      <div class="pcard">
+        <div class="screen"><img src="../assets/panels/t3.png" alt=""></div>
+        <div class="bd">
+          <div class="nm"><b>系统面板 3</b><span class="sw"></span></div>
+          <div class="mt"><svg class="ic sm"><use href="#i-lock"/></svg>系统<span class="mono">10</span>个元素 · 赛博朋克</div>
+          <div class="rowa"><span class="ib"><svg class="ic sm"><use href="#i-layers"/></svg></span><span class="ib"><svg class="ic sm"><use href="#i-copy"/></svg></span><span class="ib"><svg class="ic sm"><use href="#i-download"/></svg></span><span class="sp"></span><span class="ib"><svg class="ic sm"><use href="#i-more"/></svg></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note2"><svg class="ic"><use href="#i-info"/></svg>自定义面板要在「设置 → 使用自定义面板」里打开开关才会显示在副屏上。</div>
+  </div>
+</div>
+
+<span class="m-fab"><svg class="ic lg"><use href="#i-plus"/></svg></span>

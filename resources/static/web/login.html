@@ -1,306 +1,91 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>系统登录</title>
-    <link rel="shortcut icon" href="{{ url_for('static', filename='images/icon.ico') }}">
-    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
-    <style>
-        /* 登录页
-           ------------------------------------------------------------
-           背景图 back.png 是 1500×1200（宽高比 1.25），图里自带
-           LOGO、绿色边框和底部装饰，内容铺满整张图。
-
-           原版用 background-size: cover：卡片是 500×390 时比例接近，
-           看不出问题；但卡片一旦变成接近正方形（手机上 343×341），
-           cover 会按高度把图放大到 427×341，左右各裁掉 42px——
-           LOGO 从原图 2.5% 处开始，左边的绿色框线在 4.3% 处，
-           于是两者都被裁掉了。
-
-           所以这里改用 background-size: 100% 100% 把整张图完整铺进卡片，
-           并让卡片贴近图片本身的 1.25 宽高比，尽量不变形。
-           ============================================================ */
-        :root {
-            --aox-green: #33cc33;
-            --aox-green-bright: #33ff00;
-            --aox-bg: #121212;
-        }
-
-        html, body {
-            height: 100%;
-        }
-
-        body {
-            background-color: var(--aox-bg);
-            color: white;
-            font-family: Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin: 0;
-            /* 移动端浏览器地址栏会吃掉高度，用 dvh；旧浏览器回落到 vh */
-            min-height: 100vh;
-            min-height: 100dvh;
-            padding: max(12px, env(safe-area-inset-top))
-                     max(12px, env(safe-area-inset-right))
-                     max(12px, env(safe-area-inset-bottom))
-                     max(12px, env(safe-area-inset-left));
-            box-sizing: border-box;
-        }
-
-        .login-card {
-            /* 卡片宽度：屏宽减去 body 左右内边距（各 12px） */
-            width: 100%;
-            max-width: 460px;
-            /* 卡片高度锁定背景图比例 1500:1200 = 5/4。
-               内容用 --head-h / --foot-h 锁在安全区内，所以比例不会被撑破；
-               万一某档字号下内容仍然偏高，min-height 会兜住，最多卡片变高，
-               而内容位置仍按比例分配，不会压到背景图的内框横线。 */
-            aspect-ratio: 5 / 4;
-            min-height: 280px;
-            padding: 0;
-            border-radius: 15px;
-            background-image: url("{{ url_for('static', filename='images/back.png') }}");
-            /* 整张图完整铺满，不裁切、不重复 */
-            background-size: 100% 100%;
-            background-position: center;
-            background-repeat: no-repeat;
-            margin: 0 auto;
-            border: none;
-            box-sizing: border-box;
-            display: flex;
-            flex-direction: column;
-            /* 背景图实测坐标（back.png 1500×1200）：
-                 LOGO 区      y ≈ 7.5%  .. 13%
-                 表单可用区   y ≈ 16%   .. 92.5%
-                 内框上横线   y ≈ 93.3% .. 94.3%
-                 内框下横线   y ≈ 96.0% .. 96.9%
-               内容一律限制在 92.5% 以内，给横线留出余量。 */
-            /* back.png 实测（1500×1200）：
-                 LOGO           5%  – 14%
-                 顶部装饰线      19.7% – 23%
-                 内框上横线      93.3% – 94.3%
-               头部必须放进 LOGO 行并避开装饰线，所以留到 23%。 */
-            --head-h: 23%;
-            --foot-h: 13%;     /* 底部避开内框横线（93.3%），留 6% 余量 */
-        }
-
-        .card-header {
-            color: var(--aox-green);
-            font-size: 1.35rem;
-            text-align: right;
-            width: 100%;
-            /* 这一段要同时容纳「LOGO 行 + LOGO 下方装饰线」，
-               所以不能只按文字高度撑（文字会把 13% 撑到 17%）。
-               固定 flex-basis，文字贴到 LOGO 同一水平线 */
-            flex: 0 0 var(--head-h);
-            display: flex;
-            align-items: flex-start;
-            justify-content: flex-end;
-            /* 顶部留白让标题与 LOGO 视觉对齐（LOGO 5%~14%） */
-            padding: 6% 12% 0 0;
-            box-sizing: border-box;
-            overflow: hidden;
-            background-color: transparent;
-            border: none;
-        }
-
-        .card-header h3 {
-            font-size: 1.35rem;
-            margin: 0;
-        }
-
-        .login-body {
-            /* 表单区严格落在背景图的表单可用区内：
-               上边距顶到 LOGO 行下方，下边距避开内框横线 */
-            /* 表单区吃掉 LOGO 行与底部留白之间剩下的高度（≈79%），
-               内容在里面垂直居中。这样无论卡片多高，底部都不会越过
-               --foot-h 的边界，也就不会压到内框横线。 */
-            flex: 1 1 auto;
-            min-height: 0;
-            padding: 0 14% 0 14%;
-            margin-bottom: var(--foot-h);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            box-sizing: border-box;
-        }
-
-        .form-label {
-            color: var(--aox-green);
-            font-size: 0.9rem;
-            margin-bottom: 4px;
-        }
-
-        .form-control {
-            background-color: #d3d3d3;
-            border: 1px solid #444;
-            color: #111;
-            width: 100%;
-            /* 字号 < 16px 时 iOS Safari 聚焦会自动放大整页 */
-            font-size: 16px;
-            height: 40px;
-            box-sizing: border-box;
-        }
-
-        .form-control:focus {
-            background-color: #e8e8e8;
-            border-color: var(--aox-green);
-            box-shadow: 0 0 0 0.25rem rgba(51, 204, 51, 0.25);
-        }
-
-        .btn-login {
-            background-color: transparent;
-            border: 3px solid var(--aox-green-bright);
-            border-radius: 0;
-            color: var(--aox-green-bright);
-            font-weight: bold;
-            width: 100%;
-            height: 42px;
-            margin-top: 10px;
-            font-size: 16px;
-            transition: all 0.3s ease;
-        }
-
-        .btn-login:hover,
-        .btn-login:active {
-            border-color: var(--aox-green-bright);
-            color: #121212;
-            background-color: var(--aox-green-bright) !important;
-        }
-
-        /* 提示消息：贴顶满宽，不盖住卡片 */
-        #alertContainer {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 9999;
-            padding: max(8px, env(safe-area-inset-top)) 12px 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            pointer-events: none;
-        }
-
-        .alert-message {
-            padding: 12px 18px;
-            margin-bottom: 10px;
-            border: 3px solid;
-            border-radius: 0;
-            color: white;
-            font-weight: bold;
-            background-color: rgba(0, 0, 0, 0.88);
-            max-width: 560px;
-            width: 100%;
-            box-sizing: border-box;
-            animation: slideIn 0.3s ease-out;
-        }
-
-        .alert-success { border-color: #33ff00 !important; }
-        .alert-error { border-color: #ff3333 !important; }
-
-        @keyframes slideIn {
-            from { transform: translateY(-16px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-
-        /* 窄屏：字号与内边距同步收一点，避免文字压到背景装饰 */
-        @media (max-width: 400px) {
-            .card-header { font-size: 1.15rem; padding: 8% 10% 0 0; }
-            .card-header h3 { font-size: 1.15rem; }
-            .login-body { padding: 3% 11% 0 11%; }
-            .form-label { font-size: 0.82rem; }
-            .form-control { height: 38px; }
-            .btn-login { height: 40px; margin-top: 8px; }
-        }
-
-        /* 极窄屏（320px 一类）再收一档。
-           这里必须压住内容高度：卡片用 aspect-ratio 5/4 锁了个正方形偏宽的
-           比例，内容一旦超出，比例会被撑破、背景图随之拉伸。
-           320px 屏上卡宽约 296px，可用高度约 237px，所以输入框要压到 34px。 */
-        @media (max-width: 340px) {
-            .card-header { font-size: 0.95rem; padding: 6% 8% 0 0; }
-            .card-header h3 { font-size: 0.95rem; }
-            .login-body { padding: 1% 9% 0 9%; }
-            .login-body .mb-3 { margin-bottom: 6px !important; }
-            .form-label { font-size: 0.75rem; margin-bottom: 2px; }
-            .form-control { height: 33px; font-size: 16px; }
-            .btn-login { height: 36px; margin-top: 6px; font-size: 15px; }
-        }
-
-        /* 横屏手机：卡片别超过可视高度 */
-        @media (max-height: 480px) and (orientation: landscape) {
-            body { align-items: flex-start; }
-            .login-card { max-width: min(420px, 62vw); }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .alert-message { animation: none; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>登录 · 副屏控制台</title>
+<link rel="shortcut icon" href="{{ url_for('favicon') }}">
+<link href="{{ url_for('static', filename='css/aox.css') }}" rel="stylesheet">
 </head>
-<body>
+<body class="aox-login-body">
+<div id="alertContainer"></div>
 
-    <div id="alertContainer">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert-message alert-{{ category }}">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
+<div class="aox-login">
+  <section class="aox-hero">
+    <div class="row g3">
+      <div class="logo">X</div>
+      <div class="b lg">副屏控制台</div>
     </div>
 
-    <div class="login-card">
-        <div class="card-header">
-            <h3>{{ translations['admin_panel'] }}</h3>
+    <div class="aox-device">
+      <div class="bezel">
+        <div class="aox-screen">
+          <img src="{{ hero_image }}" alt="副屏画面示意">
         </div>
-        <div class="login-body">
-            <form method="POST">
-                <div class="mb-3">
-                    <label for="username" class="form-label">{{ translations['username'] }}</label>
-                    <input type="text"
-                           class="form-control"
-                           id="username"
-                           name="username"
-                           autocomplete="username"
-                           autocapitalize="none"
-                           autocorrect="off"
-                           spellcheck="false"
-                           required
-                           placeholder="{{ translations['username_placeholder'] }}">
-                </div>
-
-                <div class="mb-3">
-                    <label for="password" class="form-label">{{ translations['password'] }}</label>
-                    <input type="password"
-                           class="form-control"
-                           id="password"
-                           name="password"
-                           autocomplete="current-password"
-                           required
-                           placeholder="{{ translations['password_placeholder'] }}">
-                </div>
-
-                <button type="submit" class="btn btn-login">{{ translations['login'] }}</button>
-            </form>
-        </div>
+        <span class="led"></span>
+      </div>
+      <div class="base"></div>
+      <div class="glow"></div>
     </div>
 
-    <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+    <h2>给副屏换个画面，<br>不用再进命令行。</h2>
+    <p>在浏览器里开关副屏、切主题、调电源模式，也可以自己拖出一个面板。</p>
+    <div class="facts">
+      <div><b>960×376</b>副屏分辨率</div>
+      <div><b>4</b>套内置主题</div>
+      <div><b>4</b>种绘制元素</div>
+      <div><b>30s</b>默认轮换间隔</div>
+    </div>
+  </section>
 
-    <script>
-    // 统一提示处理
-    document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('.alert-message').forEach(function (alert) {
-            if (alert.textContent.trim().length > 0) {
-                alert.style.display = 'block';
-                setTimeout(function () { alert.style.display = 'none'; }, 2000);
-            }
-        });
-    });
-    </script>
+  <section class="aox-form-wrap">
+    <h1>登录</h1>
+    <div class="sub">使用副屏服务的账号进入后台</div>
+
+    <form method="POST" action="">
+      <div class="aox-field">
+        <label for="username">用户名</label>
+        <input class="aox-inp" id="username" name="username" type="text"
+               autocomplete="username" value="admin" required>
+      </div>
+      <div class="aox-field">
+        <label for="password">密码</label>
+        <div class="aox-pw">
+          <input class="aox-inp" id="password" name="password" type="password"
+                 autocomplete="current-password" required>
+          <button class="aox-ib" type="button" data-aox-pw="password" aria-label="显示密码">
+            <svg class="ic"><use href="#i-eye"/></svg>
+          </button>
+        </div>
+      </div>
+
+      {% if error %}
+      <div class="aox-hint is-error">
+        <svg class="ic"><use href="#i-warn"/></svg>
+        <div>{{ error }}</div>
+      </div>
+      {% endif %}
+
+      <button class="aox-btn is-primary is-lg is-block" type="submit">登 录</button>
+
+      {% if show_default_hint %}
+      <div class="aox-hint">
+        <svg class="ic"><use href="#i-warn"/></svg>
+        <div>默认账号是 <b class="mono">admin / 123456</b>。这台设备还在用默认密码，
+          登录后请到「设置 → 账号安全」换掉。</div>
+      </div>
+      {% endif %}
+    </form>
+
+    <div class="aox-form-foot">
+      连续 5 次输错会锁定 5 分钟；30 分钟无操作自动退出。<br>
+      AOOSTAR-X-Community {{ app_version }} · 非官方社区版
+    </div>
+  </section>
+</div>
+
+<script data-aox-icons-src="{{ url_for('static', filename='images/') }}"
+        src="{{ url_for('static', filename='js/aox.js') }}"></script>
 </body>
 </html>

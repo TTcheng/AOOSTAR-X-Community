@@ -1,0 +1,3 @@
+{#- 图标雪碧：由 aox.js 在启动时内联进文档。
+    放在 img 里会被浏览器当图片加载（白屏一闪），所以用隐藏的 div 承载。 -#}
+<div data-aox-icons="{{ url_for('static', filename='images/') }}" hidden></div>

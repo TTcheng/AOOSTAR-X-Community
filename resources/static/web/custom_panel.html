@@ -4,965 +4,388 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ translations.custom_panel }}</title>
-    <link rel="shortcut icon" href="{{ url_for('static', filename='images/icon.ico') }}">
-    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+    <link rel="shortcut icon" href="{{ url_for('favicon') }}">
+    <link href="{{ url_for('static', filename='css/aox.css') }}" rel="stylesheet">
     <style>
+        /* ============================================================
+           面板编辑器
+           ------------------------------------------------------------
+           结构没动（30 多个字段 + 三栏 + 3000 行 JS 都依赖这些类名），
+           只把关卡换到新的设计令牌上：
+             · 去掉 #33ff00 荧光绿描边与 2px 硬边框
+             · 三栏改为「数据源 / 画布 / 属性」的暗色面板
+             · 手机端字段两列变一列，画布吸顶
+           类名保持不变：panel-layout / list-panel / preview-col /
+           preview-shell / preview-panel / settings-grid / form-group /
+           parent-item / preview-item / action-bar / btn-custom
+           ============================================================ */
+
+        body {
+            background: var(--bg-0);
+            color: var(--tx-1);
+            font-family: var(--font);
+            padding-bottom: 0;
+        }
+
+        .container-fluid { padding: 0 !important; }
+
+        /* 原页面用到的 bootstrap 工具类（不再加载 bootstrap-utilities，
+           因为它的 body{background:...!important} 会盖掉设计令牌） */
+        .d-flex { display: flex; }
+        .flex-column { flex-direction: column; }
+        .flex-grow-1 { flex-grow: 1; }
+        .align-items-center { align-items: center; }
+        .justify-content-center { justify-content: center; }
+        .position-relative { position: relative; }
+        .w-100 { width: 100%; }
+        .text-center { text-align: center; }
+        .text-end { text-align: right; }
+        .ms-2 { margin-left: 8px; }
+        .ms-4 { margin-left: 16px; }
+        .ms-auto { margin-left: auto; }
+        .me-2 { margin-right: 8px; }
+        .mt-2 { margin-top: 8px; }
+        .mb-2 { margin-bottom: 8px; }
+        .mb-3 { margin-bottom: 12px; }
+        .mb-0 { margin-bottom: 0; }
+        .p-2 { padding: 8px; }
+        .p-3 { padding: 16px; }
+        .row { display: flex; flex-wrap: wrap; }
+        .col-12 { flex: 0 0 auto; width: 100%; }
+        .min-vh-100 { min-height: 100vh; }
+
+        /* bootstrap-grid 的 .row 带负外边距（默认 -12px 两侧），
+           在全宽布局里会把整页顶宽 24px 并出现横向滚动条。这里归零。 */
+        .row { margin-left: 0; margin-right: 0; }
+        .row > * { padding-left: 0; padding-right: 0; }
+        .min-vh-100 { min-height: 100vh; }
+
+        /* ---------------- 顶部条 ---------------- */
         .config-card {
-            background: #2d2d2d;
-            border: 2px solid #33ff00;
-            border-radius: 8px;
-            /* 原来是 width:1600px，小屏直接横向溢出；
-               改成随可用宽度伸缩，桌面端仍有上限 */
+            background: transparent;
+            border: none;
+            border-radius: 0;
             width: 100%;
-            max-width: 1600px;
-        }
-
-        /* 新增card-body相对定位 */
-        .card-body {
-            position: relative;
-        }
-
-        /* 修改容器结构 */
-        .list-panel {
-            width: 200px !important;
-            height: 376px; /* 高度与预览面板一致 */
+            max-width: none;
+            margin: 0;
+            padding: 0;
             display: flex;
             flex-direction: column;
+            min-height: 100vh;
         }
-        /* 操作按钮定位 */
-        .list-panel > .btn,
-        #childPanelControls {
-            flex-shrink: 0; /* 禁止按钮被压缩 */
-            margin-top: auto; /* 始终保持在容器底部 */
+        .card-body {
+            position: relative;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            flex: 1 1 auto;
         }
-        /* 列表主体 */
-        .list-group {
-            flex: 1;
-            overflow-y: auto; /* 自动显示滚动条 */
-            min-height: 0; /* 重要：允许内容收缩 */
+
+        /* ---------------- 左侧：元素样式设置 ---------------- */
+        #childSettingsPanel {
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            border-radius: var(--r3);
+            padding: 14px 16px 16px;
+            margin: 0;
+            order: 2;
+        }
+        #childSettingsPanel h6 {
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            color: var(--tx-2) !important;
+            text-align: left !important;
+            margin-bottom: 12px !important;
+            padding: 0 !important;
+            background: none !important;
+        }
+        #childSettingsPanel h6 span {
+            background: none !important;
+            padding: 0 !important;
+            position: static !important;
+        }
+        #childSettingsPanel h6 div { display: none; }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+            gap: 10px 12px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+            margin: 0;
+        }
+        .form-group > label {
+            font-size: 12px;
+            color: var(--tx-2);
+            margin: 0;
+        }
+        .form-control,
+        .form-select {
+            height: 34px;
+            padding: 0 10px;
+            background: var(--bg-1);
+            border: 1px solid var(--line-2);
+            border-radius: var(--r1);
+            color: var(--tx-1);
+            font-size: 13px;
+            font-family: var(--font);
+        }
+        .form-control:focus,
+        .form-select:focus {
+            background: var(--bg-1);
+            border-color: var(--ac);
+            box-shadow: 0 0 0 3px var(--ac-soft);
+            color: var(--tx-1);
+            outline: none;
+        }
+        .form-control::placeholder { color: var(--tx-3); }
+        .form-control-color {
+            width: 100%;
+            padding: 3px;
+            height: 34px;
+        }
+
+        /* ---------------- 三栏 ---------------- */
+        .panel-layout {
+            display: grid;
+            grid-template-columns: 208px minmax(0, 1fr) 200px;
+            gap: 16px;
+            align-items: start;
+        }
+        .list-panel {
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            border-radius: var(--r3);
+            padding: 10px;
+            min-width: 0;
+        }
+        .preview-col { min-width: 0; }
+
+        /* 列表项 */
+        .list-group { display: flex; flex-direction: column; gap: 4px; }
+        .list-group-item {
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: var(--r2);
+            color: var(--tx-2);
+            padding: 8px 10px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background .15s ease, border-color .15s ease;
+        }
+        .list-group-item:hover { background: var(--bg-3); color: var(--tx-1); }
+        .list-group-item.active,
+        .list-group-item.is-selected {
+            background: var(--bg-3);
+            border-color: var(--line-2);
+            color: var(--tx-1);
+        }
+        .parent-item span,
+        .child-item span { font-size: 13px; }
+        .delete-btn {
+            background: transparent;
+            border: none;
+            color: var(--tx-3);
+            font-size: 16px;
+            line-height: 1;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .delete-btn:hover { background: var(--err-soft); color: var(--err); }
+        .form-check-input {
+            background-color: transparent;
+            border: 1.5px solid var(--line-2);
+            width: 16px;
+            height: 16px;
+            margin: 0;
+        }
+        .form-check-input:checked {
+            background-color: var(--ac);
+            border-color: var(--ac);
+        }
+
+        /* ---------------- 画布 ---------------- */
+        .preview-shell {
+            background: var(--bg-1);
+            border: 1px solid var(--line);
+            border-radius: var(--r3);
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
         }
         .preview-panel {
-            /* 画布逻辑尺寸固定 960×376（与副屏一致），但显示宽度跟随容器；
-               缩放由 JS 写 transform，见 fitPreview() */
+            background: #000;
+            border: 1px solid var(--line-2);
+            border-radius: 8px;
+            padding: 0 !important;
+            position: relative;
+            overflow: hidden;
             width: 960px;
             height: 376px;
             transform-origin: top left;
-            overflow: hidden;
-            background: #1a1a1a;
-            border: 0px solid #33ff00;
-            border-radius: 8px;
-        }
-
-        /* 新增提示文字样式（可选）*/
-        .text-muted.position-absolute {
-            user-select: none;
-            pointer-events: none;
-            color: white !important; /* 修改颜色为白色 */
-        }
-        /* 新增固定列表项高度 */
-        .list-group-item {
-            box-sizing: border-box !important; /* 强制使用边框盒模型 */
-            background: #333;
-            border: 1px solid #444;
-            color: white !important; /* 强制保持白色文字 */
-            height: 40px; /* 固定高度 */
-            line-height: 38px; /* 垂直居中 */
-            flex-shrink: 0; /* 禁止项被压缩 */
-            padding: 0 12px;
-            position: relative; /* 为绝对定位删除按钮准备 */
-            border-top: 1px solid transparent; /* 预占顶部边框空间 */
-            overflow: hidden; /* 隐藏溢出文本 */
-            margin-bottom: -1px; /* 统一设置边框重叠补偿 */
-            transition:
-                background-color 0.2s,
-                border-color 0.2s !important; /* 仅保留必要过渡属性 */
-        }
-        /* 文本截断样式 */
-        .list-group-item span {
-            display: block;
-            white-space: nowrap;
-            text-overflow: ellipsis;
-            overflow: hidden;
-            max-width: calc(100% - 60px); /* 给删除按钮留出空间 */
-        }
-        /* 父项和子项共用选中样式 */
-        .parent-item.selected,
-        .child-item.selected {
-            outline: 1px solid #33ff00 !important;
-            outline-offset: -1px;
-            border-color: transparent !important;
-            background: #444 !important;
-            z-index: 2;
-        }
-        /* 修复项间距问题 */
-        .list-group-item:not(:first-child) {
-            margin-top: -1px; /* 恢复顶部负边距补偿 */
-        }
-
-        /* 将通用选择器拆分为针对父项和子项的选择器 */
-        .parent-item:first-child,
-        .child-item:first-child {
-            border-top: 1px solid #444;
-            margin-top: 0;
-        }
-
-        /* 新增对子项首项的选中处理 */
-        .parent-item:first-child.selected,
-        .child-item:first-child.selected {
-            border-top-color: #33ff00 !important;
-        }
-        /* 固定删除按钮位置 */
-        .delete-btn {
-            width: 24px;
-            height: 24px;
-            padding: 0;
-            font-size: 12px;
-            line-height: 24px;
-            position: absolute;
-            right: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            flex-shrink: 0;
-        }
-        /* 新增样式 */
-        .parent-item {
-            cursor: pointer;
-        }
-        /* 调整父面板和子列表的字体大小 */
-        .parent-item,
-        .child-item {
-            font-size: 12px;  /* 调小字体大小 */
-        }
-
-        /* 调整子项文字缩进 */
-        .parent-item span,
-        .child-item span {
-            margin-left: 8px;  /* 原为ms-2(对应0.5rem) 改为8px */
-            max-width: calc(100% - 50px); /* 根据新字体调整文本区域 */
-        }
-
-        /* 新增子项光标样式 */
-        .child-item {
-            cursor: pointer;
-        }
-
-        /* 下拉菜单样式 */
-        #systemOptions {
-            background: #333;
-            color: white;
-            border: 1px solid #33ff00;
-            border-radius: 4px;
-            padding: 6px 12px;
-        }
-
-        #systemOptions:focus {
-            box-shadow: 0 0 0 0.25rem rgba(51, 255, 0, 0.25);
-        }
-
-        .input-group {
-            gap: 8px; /* 添加元素间距 */
-        }
-        .preview-item:focus {
-            box-shadow: none !important; /* 禁用可能存在的阴影 */
-        }
-        /* 修改选中状态样式 */
-        .preview-item.selected {
-            outline: 1px solid #ff3300 !important;
-            outline-offset: -1px;
-            box-shadow: none !important;
-        }
-        .preview-item.selected::after {
-            background: rgba(255, 51, 0, 0.1);
         }
         .preview-item {
-            display: inline-block;       /* 改为行内块元素 */
-            padding: 1px 1px;            /* 添加内边距 */
-            border: 1px solid transparent; /* 初始透明边框保持布局稳定 */
-            border-radius: 3px;          /* 添加圆角 */
-            position: absolute;          /* 确保绝对定位 */
-            white-space: nowrap;         /* 防止文字换行 */
-            cursor: default; /* 强制默认光标 */
-            user-select: none; /* 可选：防止文字被选中 */
-            white-space: nowrap;
-            /* 原有样式基础上添加 */
-            overflow: hidden;
-            text-overflow: ellipsis;
-            box-sizing: border-box;
-            text-shadow: 0 0 2px rgba(0,0,0,0.5);
-            outline: none !important; /* 禁用默认焦点轮廓 */
-            background-repeat: no-repeat !important;
-            background-position: center !important;
-        }
-
-        .preview-item:hover {
-            cursor: move; /* 悬停时显示移动光标 */
-        }
-
-        /* 拖动时保持抓取光标 */
-        .preview-item:active {
-            cursor: grabbing;
-        }
-        .preview-panel {
-            position: relative; /* 新增这行 */
-            background-size: cover;
-            background-position: center;
-            transition: background-image 0.3s ease;
-            height: 376px;
-        }
-
-        /* 调整所有操作按钮字体大小 */
-        .list-panel > .btn,
-        #childPanelControls .btn,
-        #saveBtn,
-        #systemOptions {
-            font-size: 12px;
-        }
-
-        /* 调整下拉选项字体大小 */
-        #systemOptions option {
-            font-size: 12px;
-        }
-
-
-        /* 拖动排序视觉反馈 */
-        .parent-item.dragging,
-        .child-item.dragging {
-            background: #555 !important;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-            transform: scale(1.02);
-            transition: transform 0.2s;
-        }
-
-        /* 新增长按提示样式 */
-        .list-group-item.draggable {
-            cursor: grab;
-            transition: transform 0.2s, opacity 0.2s;
-        }
-        .list-group-item.draggable:active {
-            cursor: grabbing;
-        }
-        .list-group-item.long-press {
-            transform: scale(0.98);
-            opacity: 0.8;
-        }
-
-        /* 恢复默认边框设置 */
-        .list-group-item {
-            border: 1px solid #444 !important;
-            transition:
-                background-color 0.2s,
-                opacity 0.2s !important;  /* 移除影响布局的过渡属性 */
-        }
-
-        /* 确保鼠标状态恢复 */
-        .list-group-item:not(.long-press) {
-            cursor: default !important;
-        }
-
-        /* 修改.form-check容器定位方式 */
-        .form-check {
-            display: flex;
-            align-items: center;
-            min-height: 40px; /* 匹配列表项高度 */
-            margin-bottom: 0; /* 清除默认间距 */
-        }
-
-        /* 替换原有的复选框样式 */
-        .form-check-input {
-            /* 视觉隐藏但保留布局空间 */
-            position: absolute !important;
-            opacity: 0 !important;
-            width: 1px !important;
-            height: 1px !important;
-            margin: -1px !important;
-            overflow: hidden !important;
-            clip: rect(0, 0, 0, 0) !important;
-            pointer-events: none !important;
-        }
-
-        .form-check-label {
-            color: #b3b3b3;
-            position: relative;
-            cursor: pointer;
+            position: absolute;
+            cursor: move;
             user-select: none;
-            line-height: 1.2; /* 恢复默认行高 */
-            padding-left: 28px; /* 优化缩进距离 */
-            transform: translateY(1px); /* 微调像素级对齐 */
+            -webkit-user-select: none;
+            touch-action: none;
+            outline: 1px dashed transparent;
         }
-
-        /* 自定义复选框外观 */
-        .form-check-label::before {
-            content: "";
+        .preview-item:hover { outline-color: rgba(53, 224, 161, .55); }
+        .preview-item.selected,
+        .preview-item.is-selected { outline: 1.5px solid var(--ac); }
+        .preview-item.missing-image {
+            background: repeating-linear-gradient(45deg,
+                rgba(255, 107, 107, .12) 0 8px, transparent 8px 16px);
+            border: 1px dashed rgba(255, 107, 107, .5);
+        }
+        .center-dot {
             position: absolute;
-            border: 2px solid white;
-            background-color: transparent;
-            transition: all 0.3s ease;
-            margin-top: -1px; /* 微调位置 */
+            width: 8px;
+            height: 8px;
+            margin: -4px 0 0 -4px;
+            border-radius: 50%;
+            background: var(--warn);
+            box-shadow: 0 0 0 2px rgba(0, 0, 0, .6);
+            left: 50%;
             top: 50%;
-            left: 2px; /* 向右微调 */
-            transform: translateY(calc(-50% + 0.5px)); /* 添加0.5px补偿 */
-            width: 18px; /* 略微缩小尺寸 */
-            height: 18px;
         }
 
-        /* 选中状态样式 */
-        .form-check-input:checked + .form-check-label::before {
-            background-color: transparent;
-            border-color: white;
-        }
-
-        /* 选中时的绿色小方块 */
-        .form-check-input:checked + .form-check-label::after {
-            content: "";
-            position: absolute;
-            background-color: #33ff00;
-            transition: all 0.3s ease;
-            margin-top: -1px; /* 保持对齐 */
-            left: 6px; /* 向右微调 */
-            top: 50%;
-            transform: translateY(calc(-50% + 0.5px)); /* 保持相同补偿值 */
-            width: 10px;
-            height: 10px;
-        }
-
-        /* 禁用状态 */
-        .form-check-input:disabled + .form-check-label::before {
-            border-color: white !important;
-            background-color: transparent !important;
-            opacity: 1 !important;
-        }
-
-        .form-check-input:disabled:checked + .form-check-label::after {
-            background-color: #33ff00 !important;
-            left: 4px !important;
-        }
-
-        .form-check-input:disabled ~ .form-check-label {
-            opacity: 1 !important;
-        }
-
-        /* 添加Tooltip样式 */
-        .list-group-item span {
-            position: relative;
-        }
-
-        .list-group-item span:hover::after {
-            content: attr(title);
-            position: absolute;
-            left: 0;
-            bottom: 100%;
-            background: rgba(0,0,0,0.8);
-            color: #fff;
-            padding: 4px 8px;
-            border-radius: 4px;
-            white-space: nowrap;
-            font-size: 12px;
-            pointer-events: none;
-        }
-
-        /* 修改后的设置面板样式 */
-        #childSettingsPanel {
-            color: white;
-            position: fixed;          /* 改为固定定位 */
-            top: 20px;                /* 距离顶部20px */
-            left: 50%;                /* 水平居中 */
-            transform: translateX(-50%); /* 保持居中 */
-            display: none;
-            background: #333;
-            border: 1px solid #33ff00;
-            min-height: 80px;
-            min-width: unset;
-            z-index: 1000;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-<!--            max-height: 120px;-->
-            overflow-y: auto;
-            width: max-content; /* 根据内容自动调整宽度 */
-            max-width: 90vw; /* 保留最大宽度防止溢出 */
-            padding: 8px 12px !important;
-        }
-        /* 调整监控选择框的宽度 */
-        #monitorSelect {
-            width: 100px !important;  /* 增加监控项选择框宽度 */
-            min-width: 90px !important;
-        }
-        /* 下拉菜单弹出时的宽度 */
-        #monitorSelect option {
-            max-width: 300px !important;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        /* 统一输入框宽度 */
-        #url {
-            width: 200px !important;       /* 加宽输入框 */
-            min-width: 200px !important;   /* 防止被压缩 */
-        }
-        #data {
-            width: 100px !important;       /* 加宽输入框 */
-            min-width: 100px !important;   /* 防止被压缩 */
-        }
-
-        /* 如果存在通用输入框样式，需要覆盖 */
-        .form-group.url-group #url {
-            width: 200px !important;
-            min-width: 200px !important;
-        }
-
-        .form-group.data-group #data {
-            width: 100px !important;
-            min-width: 100px !important;
-        }
-
-        /* 确保在通用样式之后定义 */
-        #styleSettingsForm input[type="text"] {
-            width: auto !important; /* 覆盖之前45px的设置 */
-        }
-
-        #interval {
-            width: 100px !important;
-        }
-
-        /* 调整表单布局为横向紧凑排列 */
-        #styleSettingsForm {
+        /* ---------------- 底部操作条 ---------------- */
+        .action-bar {
             display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        /* 调整每个设置项组的样式 */
-        .form-group {
-            display: none !important;
             align-items: center;
-            gap: 4px;
-            flex: 1 1 auto; /* 允许伸缩 */
-            min-width: 0; /* 允许内容收缩 */
-            margin: 0 2px !important; /* 缩小边距 */
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 12px 16px;
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            border-radius: var(--r3);
         }
-        /* 调整原有表单组间距 */
-        #styleSettingsForm .form-group {
-            margin-bottom: 6px !important;
-        }
+        .action-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-        /* 缩小标签尺寸 */
-        #styleSettingsForm label {
-            font-size: 11px !important;  /* 缩小标签文字 */
-            min-width: 38px;            /* 固定标签宽度 */
-            text-align: right;          /* 文字右对齐 */
-        }
-
-        /* 调整输入控件大小 */
-        #styleSettingsForm input[type="color"] {
-            width: 26px !important;
-            height: 26px !important;
-            padding: 1px !important;
-            /* 新增重置样式 */
-            border: none !important;
-            outline: none !important;
-            background: transparent !important;
-            -webkit-appearance: none;
-            -moz-appearance: none;
-            appearance: none;
-        }
-
-        #styleSettingsForm input[type="number"],
-        #styleSettingsForm input[type="text"], /* 新增text类型 */
-        #styleSettingsForm select {
-            height: 26px !important;
-            width: 45px !important;       /* 统一宽度 */
-            padding: 0 4px !important;
-            font-size: 11px !important;
-            border-radius: 3px;           /* 添加圆角保持统一 */
-        }
-
-
-
-        /* 修改为 */
-        #fontFamily {
-            width: 80px !important;  /* 增加宽度到120px */
-            min-width: 80px !important; /* 防止被压缩 */
-        }
-        /* 特定元素宽度调整 */
-        #fontSize { width: 50px !important; }
-        #posX, #posY { width: 50px !important; }
-        #unit { width: 40px !important; }
-
-
-        /* 调整下拉菜单箭头位置 */
-        .form-select {
-            background-position: right 2px center;
-            padding-right: 18px !important;
-        }
-
-        /* 标题样式调整 */
-        #childSettingsPanel h6 {
-            margin-bottom: 12px !important;
-            font-size: 12px !important;
-        }
-
-        .form-control, .form-select {
-            padding: 0 3px !important; /* 减少内边距 */
-            min-width: 40px; /* 设置最小宽度 */
-        }
-
-        /* 调整类型选择框 */
-        #typeSelect {
-            width: 90px !important;  /* 从80px增加到120px */
-            min-width: 80px !important;
-        }
-
-        /* 调整方向选择框 */
-        #directionSelect {
-            width: 90px !important;  /* 新增方向选择框宽度 */
-            min-width: 80px !important;
-        }
-
-
-        /* 通用按钮样式 */
-        .btn-success,
-        .btn-primary,
-        .btn-danger,
-        #saveBtn {
-            background-color: transparent !important;
-            border: 3px solid #33ff00 !important;
-            border-radius: 0 !important;
-            color: #33ff00 !important;
-            padding: 8px 16px;
-            min-width: 120px;
-            /* 原来是 height:30px + line-height:10px，触控热区太小；
-               改成 min-height 并居中，桌面端外观基本不变 */
-            min-height: 38px;
-            height: auto;
-            line-height: 1.2;
+        .btn {
+            height: 36px;
+            padding: 0 14px;
+            border-radius: var(--r1);
+            border: 1px solid var(--line-2);
+            background: var(--bg-3);
+            color: var(--tx-1);
+            font-size: 13px;
+            font-weight: 700;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-weight: bold;
-            transition: all 0.3s ease;
-        }
-
-        /* 新增导入导出按钮样式 */
-        #importBtn,
-        #exportBtn {
-            min-width: 135px !important;  /* 比返回按钮小20px */
-            padding: 8px 12px !important; /* 减少横向填充 */
-            font-size: 14px !important;   /* 保持相同字号 */
-        }
-
-        /* 修改后的保存按钮样式 */
-        #saveBtn {
-            background-color: transparent !important;
-            border: 3px solid #33ff00 !important;
-            border-radius: 0 !important;
-            color: #33ff00 !important;
-            padding: 8px 16px;
-            min-width: 135px;
-            min-height: 38px;
-            height: auto;
-            line-height: 1.2;
-            font-weight: bold;        /* 字体加粗 */
-            font-size: 14px !important; /* 新增字体大小 */
-            transition: all 0.3s ease;
-            text-transform: none !important; /* 防止字母转大写 */
-        }
-
-        #saveBtn:hover {
-            background-color: rgba(51, 255, 0, 0.2) !important;
-            color: #33ff00 !important;
-        }
-
-        /* 悬停效果 */
-        .btn-success:hover,
-        .btn-primary:hover,
-        #saveBtn:hover,
-        a.btn[href="{{ url_for('config_view') }}"]:hover,
-        #importBtn:hover,
-        #exportBtn:hover {
-            background-color: rgba(51, 255, 0, 0.2) !important;
-            color: #33ff00 !important;
-        }
-
-        /* 危险按钮样式 */
-        .btn-danger {
-            border-color: #ff3333 !important;
-            color: #ff3333 !important;
-        }
-
-        .btn-danger:hover {
-            background-color: rgba(255, 51, 51, 0.2) !important;
-        }
-
-        /* 删除按钮特殊样式 */
-        .delete-btn {
-            width: 24px !important;
-            height: 24px !important;
-            min-width: auto !important;
-            border: 2px solid #ff3333 !important;
-            /* 修改以下属性 */
-            line-height: 1 !important;    /* 重置行高 */
-            padding: 0 !important;       /* 清除内边距 */
-            display: flex !important;     /* 使用flex布局 */
-            align-items: center;          /* 垂直居中 */
-            justify-content: center;      /* 水平居中 */
-            font-size: 18px !important;   /* 调大叉号尺寸 */
-            border-radius: 2px !important; /* 添加轻微圆角 */
-        }
-
-        /* 提示消息样式 */
-        #alertContainer {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            z-index: 9999;
-        }
-
-        .alert-message {
-            padding: 12px 24px;
-            margin-bottom: 10px;
-            border: 3px solid;
-            border-radius: 0;
-            color: white;
-            font-weight: bold;
-            animation: slideIn 0.3s ease-out;
-            background-color: rgba(0, 0, 0, 0.8);
-        }
-
-        .alert-success {
-            border-color: #33ff00 !important;
-        }
-
-        .alert-error {
-            border-color: #ff3333 !important;
-        }
-
-        @keyframes slideIn {
-            from { transform: translateX(100%); }
-            to { transform: translateX(0); }
-        }
-
-        /* 在原有样式中添加以下规则 */
-        .form-control[type="number"]::-webkit-inner-spin-button,
-        .form-control[type="number"]::-webkit-outer-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-
-        .form-control[type="number"] {
-            -moz-appearance: textfield;
-        }
-
-        /* 添加在原有样式之后 */
-        {% for font in fonts %}
-        @font-face {
-            font-family: '{{ font }}';
-            src: url("{{ url_for('serve_font', filename=font + '.ttf') }}");
-        }
-        {% endfor %}
-
-        /* 分组隐藏控制 */
-        .angle-group,
-        .value-group,
-        .axis-group {
-            display: none !important;
-        }
-
-        /* 确保表单组在显示时保持正确布局 */
-        .form-group {
-            display: none !important;
-        }
-        .form-group[style*="display: flex"] {
-            display: flex !important;
-        }
-        #monitorSelect.closest(.form-group) {
-            display: flex !important;
-        }
-        /* 在原有样式中添加 */
-        .preview-item.missing-image::before {
-            content: "!";
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            color: #ff3300;
-            font-size: 24px;
-            font-weight: bold;
-            z-index: 1;
-        }
-
-        /* 确保预览元素最小尺寸 */
-        .preview-item.fan-type {
-            width: 100%;
-            height: 100%;
-            background-size: auto;
-        }
-
-
-
-        /* 修改预览容器定位方式 */
-        #previewContent {
-<!--            position: relative;-->
-            width: 100%;
-            height: 100%;
-        }
-
-        .preview-item {
-<!--            position: absolute;-->
-<!--            transform-origin: center; /* 确保旋转基于中心点 */-->
-        }
-
-        /* 修正绿点定位 */
-        .center-dot {
-            position: absolute;
-            width: 5px;
-            height: 5px;
-            background: #00ff00;
-            border: 1px solid #000;
-            border-radius: 50%;
-            transform: translate(-50%, -50%); /* 新增：中心对齐 */
-            box-shadow: 0 0 2px rgba(0,0,0,0.5);
-            pointer-events: none;
-        }
-
-
-        /* 在原有的样式部分添加 */
-        .btn-custom {
-            background: #333 !important;
-            border: 1px solid #33ff00 !important;
-            border-radius: 4px;
-            color: #33ff00 !important;
-            padding: 4px 12px;
-            font-size: 12px;
-            height: 26px;
-            transition: all 0.3s ease;
+            gap: 6px;
             white-space: nowrap;
+            transition: background .15s ease, border-color .15s ease;
+        }
+        .btn:hover { background: var(--bg-4); border-color: #3a4750; color: var(--tx-1); }
+        .btn-success,
+        .btn-primary {
+            background: var(--ac);
+            border-color: var(--ac);
+            color: var(--ac-ink);
+        }
+        .btn-success:hover,
+        .btn-primary:hover { background: #4beead; border-color: #4beead; color: var(--ac-ink); }
+        .btn-danger {
+            background: var(--err-soft);
+            border-color: rgba(255, 107, 107, .35);
+            color: var(--err);
+        }
+        .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+        .btn-custom {
+            background: var(--bg-3);
+            border: 1px solid var(--line-2);
+            color: var(--tx-1);
         }
 
-        .btn-custom:hover {
-            background: rgba(51, 255, 0, 0.1) !important;
-            box-shadow: 0 0 4px rgba(51, 255, 0, 0.3);
-        }
-
-        .btn-custom:active {
-            transform: scale(0.98);
-        }
-
-        /* 移除原有上传按钮的特殊样式 */
-        #uploadImageGroup .btn {
-            padding: 2px 8px; /* 保持原有间距 */
-            margin-left: 8px;  /* 保持原有间距 */
-        }
-
-        /* ==========================================================
-           响应式改造
-           ----------------------------------------------------------
-           原版是给 1600px 桌面设计的：主容器 1600px、预览区固定
-           960px、三栏横排、设置面板 26 个 form-group 全都挤在
-           不换行的 flex 行里。窄屏下它不会“挤”，而是直接把布局宽度
-           撑到 976px，于是整页横向滚动。
-
-           这里的做法：
-           1) 画布逻辑尺寸保持 960×376 不变（副屏就是这么大），
-              显示层用 transform: scale() 缩到容器宽度，见 fitPreview()；
-           2) 三栏在 <992px 时堆叠，设置面板改自适应网格；
-           3) 触控热区不小于 36px，输入框字号不小于 16px。
-           ========================================================== */
-
-        /* 画布外框：宽度由 JS 写入的 --preview-w 决定 */
-        .preview-frame {
-            width: 100%;
-            max-width: 960px;
-            margin: 0 auto;
-        }
-
-        .preview-shell {
-            position: relative;
-            width: 100%;
-            overflow: hidden;
-            border-radius: 8px;
-            /* 高度由 fitPreview() 按缩放比写入 */
-            min-height: 120px;
-        }
-
-        /* 关键：面板是固定 960×376 的“画布”，缩放后视觉变小但仍参与
-           布局，会把父容器撑到 960px。用绝对定位让它脱离布局流，
-           宽度完全交给外壳，外壳高度由 JS 按缩放比设定。 */
-        .preview-shell > .preview-panel {
-            position: absolute;
-            top: 0;
-            left: 0;
-            margin: 0;
-        }
-
-        /* 设置面板：原来两行 flex-nowrap，现改为自适应网格 */
-        #styleSettingsForm {
-            display: block;
-        }
-
-        #styleSettingsForm .settings-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 10px 14px;
-            align-items: end;
-        }
-
-        /* 只有被 JS 打开（display:flex）的 form-group 才占位；
-           未使用的类型（角度/数值/轴心/URL…）保持隐藏 */
-        #styleSettingsForm .form-group {
-            min-width: 0;
-            margin: 0 !important;
-            flex-direction: column;
-            align-items: stretch;
-            gap: 2px;
-        }
-
-        #styleSettingsForm .form-group label {
-            font-size: 12px !important;
-            min-width: 0;
-            text-align: left;
-            color: #b3b3b3;
-        }
-
-        #styleSettingsForm .form-group > input,
-        #styleSettingsForm .form-group > select {
-            width: 100% !important;
-            min-width: 0 !important;
-            /* 触摸端字号 >= 16px，否则 iOS 聚焦会放大整页 */
-            font-size: 16px !important;
-            height: 40px !important;
-            box-sizing: border-box;
-        }
-
-        /* 颜色选择器保持方形，但仍要够大 */
-        #styleSettingsForm .form-group > input[type="color"] {
-            width: 44px !important;
-            height: 40px !important;
-            padding: 2px !important;
-        }
-
-        /* 三栏布局：窄屏堆叠 */
-        .panel-layout {
+        /* 提示条（页面里还有 showAlert 在用旧结构） */
+        #alertContainer { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 8px 12px 0;
+            display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+        .alert-message,
+        #alertContainer > div {
             display: flex;
-            flex-wrap: wrap;
-            gap: 16px;
-            align-items: flex-start;
-        }
-
-        .panel-layout .list-panel {
-            width: 200px !important;
-            flex: 0 0 200px;
-            height: 376px;
-        }
-
-        .panel-layout .list-panel.ms-4 {
-            margin-left: 0 !important;
-        }
-
-        .panel-layout .preview-col {
-            flex: 1 1 480px;
-            min-width: 0;
-        }
-
-        /* 动作条：手机上换行、按钮平分 */
-        .action-bar {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
             align-items: center;
-            justify-content: space-between;
-            margin-top: 20px;
+            gap: 10px;
+            padding: 10px 14px;
+            margin-bottom: 8px;
+            border-radius: var(--r2);
+            background: var(--bg-4);
+            border: 1px solid var(--line-2);
+            box-shadow: var(--sh-2);
+            font-size: 14px;
+            font-weight: 700;
+            max-width: 560px;
+            width: 100%;
+        }
+        .alert-success { border-color: var(--ac-line); }
+        .alert-error { border-color: rgba(255, 107, 107, .4); }
+
+        .text-muted { color: var(--tx-3) !important; }
+        .text-light { color: var(--tx-1) !important; }
+
+        /* 字段分组显隐由 JS 控制，这里只保证 display:flex 时布局正确 */
+        .url-group,
+        .data-group,
+        .interval-group,
+        .angle-group,
+        .axis-group,
+        .value-group { flex-direction: column; }
+
+        /* ---------------- 响应式 ---------------- */
+        @media (max-width: 1180px) {
+            .panel-layout { grid-template-columns: 180px minmax(0, 1fr); }
+            .panel-layout .list-panel:last-child { grid-column: 1 / -1; }
+            .preview-shell { padding: 12px; }
         }
 
-        .action-bar .action-group {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        @media (max-width: 991px) {
+        @media (max-width: 860px) {
+            .card-body { padding: 12px; gap: 12px; }
             .panel-layout {
-                flex-direction: column;
+                grid-template-columns: minmax(0, 1fr);
                 gap: 12px;
             }
-
-            .panel-layout .list-panel {
-                width: 100% !important;
-                flex: 0 0 auto;
-                /* 竖排后列表不再和画布等高，降低高度避免整屏都是列表 */
-                height: 190px;
-            }
-
-            .panel-layout .preview-col {
-                width: 100%;
-                flex: 0 0 auto;
-                order: -1;   /* 画布优先展示 */
-            }
-
-            .config-card {
-                max-width: 100%;
-            }
-        }
-
-        @media (max-width: 576px) {
-            .action-bar {
-                flex-direction: column;
-                align-items: stretch;
-            }
-
-            .action-bar .action-group {
-                width: 100%;
-            }
-
-            .action-bar .action-group > * {
-                flex: 1 1 0;
-                min-width: 0 !important;
-            }
-
-            #childSettingsPanel {
-                padding: 10px !important;
-            }
-
-            #styleSettingsForm .settings-grid {
-                grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-            }
-
-            /* 触控热区达标 */
-            .btn,
-            .list-group-item,
-            .delete-btn {
-                min-height: 36px;
-            }
-
-            .delete-btn {
-                min-height: 28px !important;
-                min-width: 32px !important;
-            }
-        }
-
-        /* 触摸设备上不要靠 hover 才能点 */
-        @media (hover: none) {
-            .list-group-item:hover {
-                background: #333;
-            }
+            /* 画布放到最前面：手机上先看效果再改参数 */
+            .preview-col { order: -1; }
+            .preview-shell { padding: 8px; }
+            .settings-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+            /* 手机上输入框字号 >= 16px，避免 iOS 聚焦放大页面 */
+            .form-control,
+            .form-select { height: 44px; font-size: 16px; }
+            .action-bar { position: sticky; bottom: 0; z-index: 20; }
+            .action-group { width: 100%; }
+            .action-group .btn { flex: 1 1 0; height: 44px; }
+            .settings-grid .form-group { min-width: 0; }
         }
 
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; }
         }
-
     </style>
 </head>
-<body class="bg-dark text-light">
+<body>
+    <div data-aox-icons="{{ url_for('static', filename='images/') }}" hidden></div>
     <!-- 修改容器结构 -->
     <div id="alertContainer"></div>
     <div class="container-fluid min-vh-100 d-flex flex-column">
         <div class="row justify-content-center flex-grow-1">
-            <div class="col-auto d-flex align-items-center">
+            <div class="col-12 d-flex align-items-center">
                 <div class="card config-card">
                     <!-- 新增的设置面板容器 -->
                     <div id="childSettingsPanel" class="card p-2">
                         <h6 class="text-center mb-3" style="font-size: 14px; font-weight: bold; position: relative;">
                             <span style="background: #333; padding: 0 10px; position: relative; z-index: 1;">{{ translations.style_settings }}</span>
-                            <div style="position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #33ff00; z-index: 0;"></div>
+                            <div style="position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line-2); z-index: 0;"></div>
                         </h6>
                         <!-- 修改后的表单结构 -->
                         <form id="styleSettingsForm">
@@ -1173,7 +596,7 @@
                                     {% endfor %}
                                 </div>
                                 <button class="btn btn-success w-100 mt-2" onclick="createNewParent()">
-                                    <i class="bi bi-plus-lg"></i> {{ translations.new_parent_panel }}
+                                    <svg class="ic ic-sm" style="width:14px;height:14px"><use href="#i-plus"/></svg> {{ translations.new_parent_panel }}
                                 </button>
                             </div>
 
@@ -1197,7 +620,7 @@
                                 <div class="mt-2" id="childPanelControls" style="display: none;">
                                     <div class="input-group">
                                         <button class="btn btn-success w-100" onclick="createNewChild()">
-                                            <i class="bi bi-plus-lg"></i> {{ translations.add }}
+                                            <svg class="ic ic-sm" style="width:14px;height:14px"><use href="#i-plus"/></svg> {{ translations.add }}
                                         </button>
                                     </div>
                                 </div>
@@ -1208,36 +631,25 @@
                         <div class="action-bar">
                             <!-- 左侧导入导出按钮组 -->
                             <div class="action-group">
-                                <button id="importBtn" class="btn btn-success me-2">
-                                    <i class="bi bi-upload"></i> {{ translations.import }}
+                                <button id="importBtn" class="btn">
+                                    <svg class="ic ic-sm" style="width:14px;height:14px"><use href="#i-upload"/></svg>
+                                    {{ translations.import }}
                                 </button>
-                                <button id="exportBtn" class="btn btn-success">
-                                    <i class="bi bi-download"></i> {{ translations.export }}
+                                <button id="exportBtn" class="btn">
+                                    <svg class="ic ic-sm" style="width:14px;height:14px"><use href="#i-download"/></svg>
+                                    {{ translations.export }}
                                 </button>
                             </div>
 
                             <!-- 右侧按钮组 -->
                             <div class="action-group">
-                                <!-- 新增返回按钮 -->
-                                <a href="{{ url_for('config_view') }}" class="btn me-2"
-                                    style="
-                                        background-color: transparent;
-                                        border: 3px solid #33ff00;
-                                        border-radius: 0;
-                                        color: #33ff00;
-                                        padding: 8px 16px;
-                                        min-width: 135px;
-                                        min-height: 38px;
-                                        line-height: 1.2;
-                                        font-weight: bold;
-                                        transition: all 0.3s ease;
-                                        text-decoration: none;
-                                        font-size: 14px;">
+                                <a href="{{ url_for('config_view') }}" class="btn">
                                     {{ translations.back_to_config }}
                                 </a>
                                 <!-- 原有保存按钮 -->
-                                <button id="saveBtn" class="btn">
-                                    <i class="bi bi-save"></i> {{ translations.save_config }}
+                                <button id="saveBtn" class="btn btn-success">
+                                    <svg class="ic ic-sm" style="width:14px;height:14px"><use href="#i-save"/></svg>
+                                    {{ translations.save_config }}
                                 </button>
                             </div>
                         </div>
@@ -1250,6 +662,7 @@
         </div>
     </div>
     <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/aox.js') }}"></script>
     <script>
         /* ==========================================================
            画布缩放

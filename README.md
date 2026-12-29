@@ -6,7 +6,7 @@
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
 ![Platform](https://img.shields.io/badge/platform-fnOS%20%7C%20Linux-lightgrey)
 
-天钡 **WTR MAX / GEM12** 副屏控制程序（社区重建版，v**0.2.4**）。
+天钡 **WTR MAX / GEM12** 副屏控制程序（社区重建版，v**0.3.0**）。
 
 > **非官方包。** 本工程基于官方 AOOSTAR-X 1.3.6 安装包的只读逆向分析重建：
 > 协议、资源、文案与路由表逐项还原，业务逻辑等价重写，并补齐构建、打包与验证能力。
@@ -40,7 +40,7 @@
 
 ## 与官方版的差异
 
-| 项 | 官方 1.3.6 | 社区版 0.2.4 |
+| 项 | 官方 1.3.6 | 社区版 0.3.0 |
 |---|---|---|
 | 应用名 | `AOOSTAR-X` | `AOOSTAR-X-Community` |
 | 后台端口 | 5123 | **5124**（Linux 包）；飞牛插件**不占端口**，走统一网关 |
@@ -63,7 +63,27 @@ Linux 包仍在 5124 监听，需要改端口时设 `AOOSTAR_WEB_PORT`。配置�
 
 副屏是 USB CDC-ACM 串口设备（VID `0x0416` / PID `0x90A1`，1500000 baud 8N1），
 画面固定 **960×376**、RGB565 小端，按 **47 字节/块** 共 **15 360 块**下发。
-后台管理界面提供 12 条 Web 路由与三语文案：飞牛插件由统一网关代理（应用目录下的 Unix Socket），Linux 包监听 **5124** 端口。
+后台管理界面提供 22 条 Web 路由与三语文案：飞牛插件由统一网关代理（应用目录下的 Unix Socket），Linux 包监听 **5124** 端口。
+
+## 后台界面
+
+五个入口，PC 与手机共用同一套模板（`<=860px` 自动折叠为顶栏 + 底部标签栏）：
+
+| 入口 | 做什么 |
+|---|---|
+| **概览** `/overview` | 副屏当前画面（每 5 秒刷新）、轮换进度、CPU/内存/网速、常用开关、主题一键切换 |
+| **面板库** `/library` | 卡片网格管理全部面板：加入轮换、排序、启用、复制、删除、导入导出 |
+| **面板编辑** `/custom_panel` | 960×376 画布拖拽，三栏（元素 / 画布 / 属性），手机上画布吸顶 |
+| **设置** `/config` | 电源模式、Home Assistant、账号安全、备份与重置 |
+| **登录** `/` | 左品牌区 + 右表单，不再用背景图卡片 |
+
+界面样式集中在 `resources/static/css/aox.css`（设计令牌 + 组件），图标是 58 个
+内联 SVG（`resources/static/images/icons.svg`），没有外部 CDN 依赖。
+
+状态接口：`GET /api/status`（连接状态 / 轮换位次 / 指标）、`GET /api/panel.png`
+（实时渲染的当前画面）。原有 12 条路由一条没删。
+
+设计稿（含取舍说明与令牌总表）在 [`design/`](design/README.md)。
 
 ## 目录结构
 
@@ -132,16 +152,16 @@ make dist            # 三包齐全：linux + fnos + src（推荐）
 
 | 包 | 路径 |
 |---|---|
-| Linux 通用包 | `dist/AOOSTAR-X-Community-linux-0.2.4.tar.gz` |
-| 飞牛 fnOS 插件包 | `dist/AOOSTAR-X-Community-0.2.4-x86-飞牛专用.fpk` |
-| 工程源码包 | `dist/AOOSTAR-X-Community-project-0.2.4-src.tar.gz` |
+| Linux 通用包 | `dist/AOOSTAR-X-Community-linux-0.3.0.tar.gz` |
+| 飞牛 fnOS 插件包 | `dist/AOOSTAR-X-Community-0.3.0-x86-飞牛专用.fpk` |
+| 工程源码包 | `dist/AOOSTAR-X-Community-project-0.3.0-src.tar.gz` |
 
 ### 发版
 
 **制品由流水线构建，不要本地构建再手动上传。** 打 tag 即可：
 
 ```bash
-git tag -a v0.2.4 -m "v0.2.4" && git push origin v0.2.4
+git tag -a v0.3.0 -m "v0.3.0" && git push origin v0.3.0
 ```
 
 `.github/workflows/release.yml` 会依次跑 `make vendor → make dist →
@@ -163,8 +183,8 @@ make check → make check-render`，全绿后把三个包挂到对应 Release。
 Linux 通用包解压后直接运行（后台 `http://<IP>:5124`）：
 
 ```bash
-tar xzf dist/AOOSTAR-X-Community-linux-0.2.4.tar.gz
-cd AOOSTAR-X-Community-linux-0.2.4
+tar xzf dist/AOOSTAR-X-Community-linux-0.3.0.tar.gz
+cd AOOSTAR-X-Community-linux-0.3.0
 chmod +x AOOSTAR-X-Community
 
 ./AOOSTAR-X-Community                  # 试跑，配置写入 ~/.config/AOOSTAR-X-Community/
@@ -192,14 +212,14 @@ sudo ./remove_service.sh               # 卸载服务，保留配置
 ### 飞牛 fnOS 插件包
 
 从 [Release](https://github.com/TTcheng/AOOSTAR-X-Community/releases) 下载的插件包
-叫 `AOOSTAR-X-Community-0.2.4-x86-fnos.fpk`；本地 `make fnos` 构建出来的是
+叫 `AOOSTAR-X-Community-0.3.0-x86-fnos.fpk`；本地 `make fnos` 构建出来的是
 `…-x86-飞牛专用.fpk`。两者是同一个包，只是名字不同（原因见上面「发版」）。
 
 ```bash
 # 安装 / 升级（升级前先用 uninstall 卸掉旧版）
 printf 'wizard_agree_terms=true\n' > /tmp/aox.env
 sudo appcenter-cli install-fpk -e /tmp/aox.env \
-    /path/to/AOOSTAR-X-Community-0.2.4-x86-fnos.fpk
+    /path/to/AOOSTAR-X-Community-0.3.0-x86-fnos.fpk
 
 # 启停与状态
 sudo appcenter-cli start     AOOSTAR-X-Community

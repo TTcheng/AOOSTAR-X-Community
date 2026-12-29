@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>{{ page_title }}</title>
+<link rel="shortcut icon" href="{{ url_for('favicon') }}">
+<link href="{{ url_for('static', filename='css/aox.css') }}" rel="stylesheet">
+</head>
+<body>
+{% include "_icons.html" %}
+<div id="alertContainer">
+{% for category, message in get_flashed_messages(with_categories=true) %}
+  <div class="aox-toast is-{{ category }}">
+    <svg class="ic"><use href="#{% if category == 'success' %}i-check{% elif category == 'error' %}i-warn{% else %}i-info{% endif %}"/></svg>
+    <span>{{ message }}</span>
+  </div>
+{% endfor %}
+</div>
+
+<div class="aox-shell">
+  {% include "_sidebar.html" %}
+  <div class="aox-main">
+    {#- 手机端顶栏：PC 上由 CSS 隐藏 -#}
+    <header class="aox-mtop">
+      <h1>{{ page_title }}</h1>
+{% block mtop_actions %}{% endblock %}
+    </header>
+
+    {#- PC 端页头：桌面才有，手机上看顶栏 -#}
+    <div class="aox-top">
+      <div>
+        <h1>{{ page_title }}</h1>
+{% block crumb %}{% endblock %}
+      </div>
+      <div class="sp"></div>
+{% block top_actions %}{% endblock %}
+    </div>
+
+    <div class="aox-body{% if body_narrow %} is-narrow{% endif %}">
+{% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+
+{% include "_tabbar.html" %}
+
+<script>window.__AOX_STATIC__ = "{{ url_for('static', filename='') }}";</script>
+<script src="{{ url_for('static', filename='js/aox.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

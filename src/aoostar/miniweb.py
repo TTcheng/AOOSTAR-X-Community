@@ -678,16 +678,78 @@ class _Set(_Node):
         self.expr = expr
 
 
-class Template:
-    """编译好的模板。"""
+class _Extends(_Node):
+    """``{% extends "base.html" %}``：本模板只提供 block 覆写。"""
+    __slots__ = ("name",)
 
-    def __init__(self, source: str, name: str = "<template>") -> None:
+    def __init__(self, name: str) -> None:
         self.name = name
+
+
+class _Block(_Node):
+    """``{% block name %}...{% endblock %}``：可被子模板覆写。"""
+    __slots__ = ("name", "body")
+
+    def __init__(self, name: str, body: List[_Node]) -> None:
+        self.name = name
+        self.body = body
+
+
+class _Include(_Node):
+    """``{% include "part.html" %}``：直接把子模板渲染进当前位置。"""
+    __slots__ = ("name",)
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+
+class Template:
+    """编译好的模板。
+
+    支持 Flask/Jinja2 里最常用的组合方式：
+
+    * ``{% extends "base.html" %}`` —— 子模板只写 ``{% block %}``；
+    * ``{% block name %}...{% endblock %}`` —— 可在父模板里留空位；
+    * ``{% include "part.html" %}`` —— 直接嵌入另一个模板。
+    """
+
+    def __init__(self, source: str, name: str = "<template>",
+                 loader: Optional[Callable[[str], "Template"]] = None) -> None:
+        self.name = name
+        self.loader = loader
         self.nodes = _parse_template(source, name)
+        self.parent_name: Optional[str] = None
+        self.blocks: Dict[str, List[_Node]] = {}
+        self._collect()
+        if self.parent_name is None:
+            # 没有 extends 时，block 就地渲染（与 Jinja 行为一致）
+            self.blocks = {}
+
+    def _collect(self) -> None:
+        """扫一遍顶层节点，抽出 extends / blocks（block 可以嵌套，这里只认顶层）。"""
+        for node in self.nodes:
+            if isinstance(node, _Extends):
+                self.parent_name = node.name
+            elif isinstance(node, _Block):
+                self.blocks[node.name] = node.body
+
+    def _root(self) -> "Template":
+        seen = set()
+        node: Template = self
+        while node.parent_name:
+            if node.parent_name in seen:
+                raise TemplateError(f"{node.name}: extends 出现循环")
+            seen.add(node.parent_name)
+            if node.loader is None:
+                raise TemplateError(f"{node.name}: 没有加载器，无法解析 extends")
+            node = node.loader(node.parent_name)
+        return node
 
     def render(self, ctx: Dict[str, Any]) -> str:
+        root = self._root()
         out: List[str] = []
-        _render_nodes(self.nodes, ctx, out)
+        _render_nodes(root.nodes, ctx, out, overlay=self.blocks, template=root,
+                      loader=self.loader or root.loader)
         return "".join(out)
 
 
@@ -793,8 +855,33 @@ def _parse_body(tokens: List[Tuple[str, str]], pos: int,
             nodes.append(_Set(name2.strip(), _ExprParser(value_src.strip()).parse()))
             pos += 1
             continue
+        if keyword == "extends":
+            nodes.append(_Extends(_literal_name(head, content, name)))
+            pos += 1
+            continue
+        if keyword == "include":
+            nodes.append(_Include(_literal_name(head, content, name)))
+            pos += 1
+            continue
+        if keyword == "block":
+            block_name = head[1].strip().split()[0] if len(head) > 1 else ""
+            body, pos = _parse_body(tokens, pos + 1, {"endblock"}, name)
+            pos += 1                      # 吃掉 {% endblock %}
+            nodes.append(_Block(block_name, body))
+            continue
         raise TemplateError(f"{name}: 不支持的模板标签 {content!r}")
     return nodes, pos
+
+
+def _literal_name(head: List[str], content: str, name: str) -> str:
+    """取 ``{% extends "x.html" %}`` 里的模板名（只认字符串字面量）。"""
+    if len(head) < 2:
+        raise TemplateError(f"{name}: {content!r} 缺少模板名")
+    raw = head[1].strip()
+    quote = raw[:1]
+    if quote not in ("'", '"') or raw[-1:] != quote or len(raw) < 2:
+        raise TemplateError(f"{name}: 模板名必须是字符串字面量，得到 {raw!r}")
+    return raw[1:-1]
 
 
 def _parse_assignments(src: str) -> List[Tuple[str, Any]]:
@@ -807,7 +894,10 @@ def _parse_assignments(src: str) -> List[Tuple[str, Any]]:
     return out
 
 
-def _render_nodes(nodes: List[_Node], ctx: Dict[str, Any], out: List[str]) -> None:
+def _render_nodes(nodes: List[_Node], ctx: Dict[str, Any], out: List[str],
+                  overlay: Optional[Dict[str, List[_Node]]] = None,
+                  template: Optional[Template] = None,
+                  loader: Optional[Callable[[str], Template]] = None) -> None:
     for node in nodes:
         if isinstance(node, _Text):
             out.append(node.text)
@@ -817,15 +907,20 @@ def _render_nodes(nodes: List[_Node], ctx: Dict[str, Any], out: List[str]) -> No
         elif isinstance(node, _If):
             for cond, body in node.branches:
                 if _truthy(_eval(cond, ctx)):
-                    _render_nodes(body, ctx, out)
+                    _render_nodes(body, ctx, out, overlay, template, loader)
                     break
             else:
-                _render_nodes(node.orelse, ctx, out)
+                _render_nodes(node.orelse, ctx, out, overlay, template, loader)
         elif isinstance(node, _For):
             seq = _eval(node.iter_expr, ctx)
             if isinstance(seq, Undefined):
                 seq = []
-            for item in seq:
+            try:
+                items = list(seq)
+            except TypeError:
+                items = []
+            total = len(items)
+            for index, item in enumerate(items):
                 if len(node.targets) == 1:
                     ctx[node.targets[0]] = item
                 else:
@@ -835,15 +930,39 @@ def _render_nodes(nodes: List[_Node], ctx: Dict[str, Any], out: List[str]) -> No
                         parts = [item]
                     for idx, target in enumerate(node.targets):
                         ctx[target] = parts[idx] if idx < len(parts) else UNDEFINED
-                _render_nodes(node.body, ctx, out)
+                # loop 变量（与 Jinja 同名同义）：模板里靠它做序号、
+                # 首尾判断和「当前项」高亮，少了它这些渲染全是空的。
+                ctx["loop"] = {
+                    "index": index + 1,
+                    "index0": index,
+                    "revindex": total - index,
+                    "revindex0": total - index - 1,
+                    "first": index == 0,
+                    "last": index == total - 1,
+                    "length": total,
+                }
+                _render_nodes(node.body, ctx, out, overlay, template, loader)
         elif isinstance(node, _With):
             saved = {k: ctx.get(k, UNDEFINED) for k, _ in node.assignments}
             for name, expr in node.assignments:
                 ctx[name] = _eval(expr, ctx)
-            _render_nodes(node.body, ctx, out)
+            _render_nodes(node.body, ctx, out, overlay, template, loader)
             ctx.update(saved)
         elif isinstance(node, _Set):
             ctx[node.name] = _eval(node.expr, ctx)
+        elif isinstance(node, _Block):
+            # 子模板覆写了就渲染子模板的，否则渲染父模板的默认内容
+            overridden = (overlay or {}).get(node.name)
+            body = overridden if overridden is not None else node.body
+            _render_nodes(body, ctx, out, overlay, template, loader)
+        elif isinstance(node, _Include):
+            if loader is None:
+                raise TemplateError(f"{node.name}: 没有加载器，无法 include")
+            child = loader(node.name)
+            _render_nodes(child._root().nodes if child.parent_name else child.nodes,
+                          ctx, out, child.blocks or None, child, loader)
+        elif isinstance(node, (_Extends,)):
+            continue          # 块的内容由父模板决定，这里什么都不输出
 
 
 # ======================================================================
@@ -1225,7 +1344,8 @@ class Flask:
         path = Path(self.template_folder) / name
         if not path.exists():
             raise TemplateError(f"模板不存在: {path}")
-        template = Template(path.read_text(encoding="utf-8"), name=str(path))
+        template = Template(path.read_text(encoding="utf-8"), name=str(path),
+                            loader=self.get_template)
         self._templates[name] = template
         return template
 

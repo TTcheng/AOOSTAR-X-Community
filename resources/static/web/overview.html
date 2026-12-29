@@ -1,0 +1,217 @@
+{% extends "_layout.html" %}
+{% block crumb %}<div class="crumb">{{ state.panel_count }} 张面板在轮换 · 每 {{ switchTime }} 秒切换一次</div>{% endblock %}
+
+{% block top_actions %}
+  <span class="aox-badge {% if state.serial %}is-ok{% endif %}" data-k="screen_state">
+    <i class="aox-dot {% if state.serial %}is-ok{% endif %}"></i>{% if state.serial %}副屏已连接{% else %}副屏未连接{% endif %}
+  </span>
+  <a class="aox-btn" href="{{ url_for('overview') }}">
+    <svg class="ic ic-sm"><use href="#i-refresh"/></svg>刷新
+  </a>
+{% endblock %}
+
+{% block mtop_actions %}
+  <span class="aox-badge {% if state.serial %}is-ok{% endif %}" data-k="screen_state">
+    <i class="aox-dot {% if state.serial %}is-ok{% endif %}"></i>{% if state.serial %}已连接{% else %}未连接{% endif %}
+  </span>
+{% endblock %}
+
+{% block content %}
+<div class="aox-grid-ov" data-aox-status="{{ url_for('api_status') }}"
+     data-aox-panel="{{ url_for('api_panel_image') }}">
+
+  <div class="aox-stack">
+
+    <section class="aox-card">
+      <div class="aox-card-head">
+        <svg class="ic"><use href="#i-screen"/></svg>
+        <h3>副屏画面</h3>
+        <span class="aox-sub">960 × 376 · RGB565</span>
+        <div class="sp"></div>
+        <span class="aox-badge">下一张 <b class="mono" data-k="rotate_left">{{ state.rotate_left }}s</b></span>
+      </div>
+      <div class="aox-card-body">
+        <div class="aox-screen">
+          <img id="liveScreen" src="{{ url_for('api_panel_image') }}" alt="副屏当前画面">
+        </div>
+
+        <div class="aox-rot">
+          {% for p in rotating %}
+          <div class="aox-rot-item {% if loop.index0 == state.panel_index %}is-on{% endif %}">
+            <div class="aox-screen">
+              <img src="{{ p.img_url }}" alt="{{ p.name }}" loading="lazy">
+            </div>
+            <div class="aox-rot-cap">
+              <b>{{ p.name }}</b>
+              <span class="mono">{{ loop.index }}/{{ rotating|length }}</span>
+            </div>
+            <div class="aox-rot-bar">{% if loop.index0 == state.panel_index %}<i></i>{% endif %}</div>
+          </div>
+          {% endfor %}
+          <a class="aox-rot-add" href="{{ url_for('library') }}" title="管理轮换">
+            <svg class="ic"><use href="#i-plus"/></svg>
+          </a>
+          <div class="sp"></div>
+          <div class="aox-rot-hint">
+            <span class="t3 xs">轮换顺序在「面板库」里调整</span>
+            <a class="aox-btn is-sm" href="{{ url_for('library') }}">
+              <svg class="ic ic-sm"><use href="#i-grid"/></svg>管理轮换
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="aox-card">
+      <div class="aox-card-head">
+        <svg class="ic"><use href="#i-gauge"/></svg>
+        <h3>系统指标</h3>
+        <span class="aox-sub">每 2 秒刷新</span>
+        <div class="sp"></div>
+        <span class="aox-badge is-info"><i class="aox-dot"></i>实时</span>
+      </div>
+      <div class="aox-card-body">
+        <div class="aox-mets">
+          <div class="aox-met">
+            <div class="k"><svg class="ic ic-sm"><use href="#i-cpu"/></svg>CPU 占用</div>
+            <div class="v" data-k="cpu_percent">—<small>%</small></div>
+            <div class="trk"><i data-bar="cpu_percent" style="width:0"></i></div>
+          </div>
+          <div class="aox-met">
+            <div class="k"><svg class="ic ic-sm"><use href="#i-temp"/></svg>CPU 温度</div>
+            <div class="v" data-k="cpu_temperature">—<small>℃</small></div>
+            <div class="trk"><i data-bar="cpu_temperature" style="width:0"></i></div>
+          </div>
+          <div class="aox-met">
+            <div class="k"><svg class="ic ic-sm"><use href="#i-disk"/></svg>内存占用</div>
+            <div class="v" data-k="memory_usage">—<small>%</small></div>
+            <div class="trk"><i data-bar="memory_usage" style="width:0"></i></div>
+          </div>
+          <div class="aox-met">
+            <div class="k"><svg class="ic ic-sm"><use href="#i-net"/></svg>下行速率</div>
+            <div class="v" data-k="net_download_speed">—</div>
+            <div class="trk"><i data-bar="net_download_speed" style="width:0"></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="aox-stack">
+
+    <form method="POST" action="{{ url_for('config_view') }}">
+      <section class="aox-card">
+        <div class="aox-card-head"><svg class="ic"><use href="#i-bolt"/></svg><h3>快捷操作</h3></div>
+
+        <div class="aox-srow">
+          <div class="aox-lab"><b>开启屏幕</b><span>关掉后副屏保持黑屏，程序继续运行</span></div>
+          <div class="aox-ctl">
+            <span class="aox-switch-wrap">
+              <input class="aox-switch-input" type="checkbox" id="offDisplay" name="offDisplay"
+                     value="True" {% if offDisplay %}checked{% endif %}>
+              <span class="aox-switch {% if offDisplay %}is-on{% endif %}"></span>
+            </span>
+          </div>
+        </div>
+
+        <div class="aox-srow is-stacked">
+          <div class="aox-lab"><b>电源模式</b><span>调整整机功耗墙</span></div>
+          <div class="aox-ctl">
+            <div class="aox-seg is-block" data-aox-seg="operationModeInput">
+              {% for name in mode_options %}
+              <span data-value="{{ loop.index0 }}" class="{% if loop.index0 == operationMode %}is-on{% endif %}">{{ name }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          <input type="hidden" name="operationMode" id="operationModeInput" value="{{ operationMode }}">
+        </div>
+
+        <div class="aox-srow">
+          <div class="aox-lab"><b>轮换间隔</b><span>两张面板之间停留的时间</span></div>
+          <div class="aox-ctl">
+            <div class="aox-step" data-aox-step="switchTimeInput" data-values="{{ switch_choices|join(',') }}" data-unit=" S">
+              <button type="button" class="aox-ib" data-dir="-1" aria-label="减少">
+                <svg class="ic ic-sm"><use href="#i-minus"/></svg>
+              </button>
+              <span class="aox-val">{{ switchTime }} S</span>
+              <button type="button" class="aox-ib" data-dir="1" aria-label="增加">
+                <svg class="ic ic-sm"><use href="#i-plus"/></svg>
+              </button>
+            </div>
+          </div>
+          <input type="hidden" name="switchTime" id="switchTimeInput" value="{{ switchTime }}">
+        </div>
+
+        <div class="aox-srow">
+          <div class="aox-lab"><b>监控电脑参数</b><span>CPU、内存、显卡、网络</span></div>
+          <div class="aox-ctl">
+            <span class="aox-switch-wrap">
+              <input class="aox-switch-input" type="checkbox" id="controlParams" name="controlParams"
+                     value="True" {% if controlParams %}checked{% endif %}>
+              <span class="aox-switch {% if controlParams %}is-on{% endif %}"></span>
+            </span>
+          </div>
+        </div>
+
+        <div class="aox-srow">
+          <div class="aox-lab"><b>监控硬盘温度</b><span>读取存储设备的温度与占用</span></div>
+          <div class="aox-ctl">
+            <span class="aox-switch-wrap">
+              <input class="aox-switch-input" type="checkbox" id="controlDiskTemp" name="controlDiskTemp"
+                     value="True" {% if controlDiskTemp %}checked{% endif %}>
+              <span class="aox-switch {% if controlDiskTemp %}is-on{% endif %}"></span>
+            </span>
+          </div>
+        </div>
+
+        {#- 概览页只提交这几项，其余设置字段沿用当前配置，不能丢 #}
+        <input type="hidden" name="type" value="{{ type }}">
+        <input type="hidden" name="theme" value="{{ theme }}">
+        <input type="hidden" name="language" value="{{ language }}">
+        <input type="hidden" name="customPanel" value="{% if customPanel %}True{% endif %}">
+
+        <div class="aox-card-body is-tight aox-ov-save">
+          <span class="t3 xs">改动后需要保存</span>
+          <div class="sp"></div>
+          <button class="aox-btn is-primary" type="submit">
+            <svg class="ic ic-sm"><use href="#i-save"/></svg>保存
+          </button>
+        </div>
+      </section>
+    </form>
+
+    <section class="aox-card">
+      <div class="aox-card-head">
+        <svg class="ic"><use href="#i-palette"/></svg><h3>主题</h3>
+        <div class="sp"></div><span class="aox-sub">内置 {{ themes|length }} 套</span>
+      </div>
+      <div class="aox-card-body">
+        <form method="POST" action="{{ url_for('set_theme') }}" class="aox-themes">
+          {% for t in themes %}
+          <button type="submit" name="theme" value="{{ t.index }}"
+                  class="aox-theme {% if t.index == theme %}is-on{% endif %}">
+            <span class="aox-screen"><img src="{{ t.img_url }}" alt="{{ t.name }}" loading="lazy"></span>
+            <span class="aox-theme-cap">
+              {% if t.index == theme %}<svg class="ic ic-sm"><use href="#i-check"/></svg>{% endif %}{{ t.name }}
+            </span>
+          </button>
+          {% endfor %}
+        </form>
+      </div>
+    </section>
+
+    <section class="aox-card">
+      <div class="aox-card-head"><svg class="ic"><use href="#i-info"/></svg><h3>设备</h3></div>
+      <div class="aox-card-body is-tight">
+        <div class="aox-kv"><span>型号</span><b>{% if type == 1 %}WTR MAX{% else %}GEM12{% endif %}</b></div>
+        <div class="aox-kv"><span>连接</span>
+          <b class="mono" data-k="serial_state">{% if state.serial %}已连接{% else %}未连接{% endif %}</b>
+        </div>
+        <div class="aox-kv"><span>界面语言</span><b>{{ language_options[language] }}</b></div>
+        <div class="aox-kv"><span>版本</span><b class="mono">{{ app_version }}</b></div>
+        <div class="aox-kv"><span>运行时长</span><b class="mono">{{ (state.uptime // 3600)|int }} 小时</b></div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

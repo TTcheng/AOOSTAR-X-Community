@@ -1,0 +1,93 @@
+<style>
+/* 登录页：左品牌区（副屏实物示意 + 一句话说明），右表单区。不用任何背景图。 */
+.login{display:grid;grid-template-columns:1fr 480px;height:100%}
+.hero{position:relative;overflow:hidden;padding:56px;display:flex;flex-direction:column;
+  background:radial-gradient(120% 90% at 20% 0%,#14201c 0%,#0b0e10 62%)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+  background-size:40px 40px;mask-image:linear-gradient(180deg,#000 0%,transparent 78%)}
+.hero>*{position:relative;z-index:1}
+.hero h2{font-size:34px;line-height:1.25;font-weight:700;margin-top:auto}
+.hero p{color:var(--tx-2);font-size:var(--f-lg);margin-top:12px;max-width:520px}
+.hero .facts{display:flex;gap:28px;margin-top:36px;flex-wrap:wrap}
+.hero .facts div{font-size:var(--f-xs);color:var(--tx-3)}
+.hero .facts b{display:block;font-size:var(--f-xl);color:var(--tx-1);font-family:var(--mono);font-weight:700}
+/* 副屏实物示意：机身 + 屏幕 + 底座，纯 CSS 画，不用图片 */
+.device{width:640px;margin:0 auto;position:relative}
+.device .bezel{background:#05070a;border:1px solid #2a333a;border-radius:18px;padding:14px;
+  box-shadow:0 0 0 1px #000 inset,0 40px 80px rgba(0,0,0,.6)}
+.device .bezel .screen{border-radius:8px;border:none}
+.device .base{width:220px;height:14px;margin:0 auto;background:linear-gradient(180deg,#1b2227,#0d1114);
+  border:1px solid #2a333a;border-top:none;border-radius:0 0 10px 10px}
+.device .glow{position:absolute;left:8%;right:8%;bottom:-6px;height:36px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(53,224,161,.28),transparent);filter:blur(10px)}
+.device .led{position:absolute;right:30px;bottom:30px;width:6px;height:6px;border-radius:50%;background:var(--ac);
+  box-shadow:0 0 8px var(--ac)}
+.form-wrap{display:flex;flex-direction:column;justify-content:center;padding:0 72px;background:var(--bg-1);
+  border-left:1px solid var(--line)}
+.form-wrap h1{font-size:var(--f-2xl);font-weight:700}
+.form-wrap .sub{color:var(--tx-2);margin-top:6px}
+.form-wrap form{display:flex;flex-direction:column;gap:18px;margin-top:36px}
+.form-wrap .inp{height:46px;font-size:var(--f-lg);border-radius:var(--r2);padding:0 14px}
+.form-wrap .inp.eye{padding-right:46px}
+.form-wrap .pw{position:relative}
+.form-wrap .pw .ib{position:absolute;right:5px;top:5px;width:36px;height:36px}
+.hint{display:flex;gap:10px;padding:12px 14px;border-radius:var(--r2);background:var(--warn-soft);
+  border:1px solid rgba(255,180,84,.25);color:#f3d3a4;font-size:var(--f-sm);line-height:1.55}
+.hint svg{color:var(--warn);margin-top:1px}
+.form-wrap .foot{margin-top:28px;font-size:var(--f-xs);color:var(--tx-3);line-height:1.7}
+</style>
+
+<div class="login">
+  <section class="hero">
+    <div class="row g3">
+      <div class="logo" style="width:34px;height:34px;border-radius:9px;background:var(--ac);color:var(--ac-ink);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px">X</div>
+      <div class="b lg">副屏控制台</div>
+    </div>
+
+    <div class="device" style="margin-top:64px">
+      <div class="bezel">
+        <div class="screen"><img src="../assets/panels/t1.png" alt=""></div>
+        <span class="led"></span>
+      </div>
+      <div class="base"></div>
+      <div class="glow"></div>
+    </div>
+
+    <h2>给副屏换个画面，<br>不用再进命令行。</h2>
+    <p>在浏览器里开关副屏、切主题、调电源模式，也可以自己拖出一个面板。</p>
+    <div class="facts">
+      <div><b>960×376</b>副屏分辨率</div>
+      <div><b>4</b>套内置主题</div>
+      <div><b>3</b>种绘制元素</div>
+      <div><b>30s</b>默认轮换间隔</div>
+    </div>
+  </section>
+
+  <section class="form-wrap">
+    <h1>登录</h1>
+    <div class="sub">使用副屏服务的账号进入后台</div>
+    <form>
+      <div class="field">
+        <label for="u">用户名</label>
+        <div class="inp" id="u">admin</div>
+      </div>
+      <div class="field">
+        <label for="p">密码</label>
+        <div class="pw">
+          <div class="inp eye" id="p" style="color:var(--tx-3);letter-spacing:.2em">••••••</div>
+          <span class="ib"><svg class="ic"><use href="#i-eye"/></svg></span>
+        </div>
+      </div>
+      <button class="btn pri lg w" type="button">登 录</button>
+      <div class="hint">
+        <svg class="ic"><use href="#i-warn"/></svg>
+        <div>默认账号是 <b class="mono">admin / 123456</b>。这台设备还在用默认密码，登录后请到「设置 → 修改密码」换掉。</div>
+      </div>
+    </form>
+    <div class="foot">
+      连续 5 次输错会锁定 5 分钟；30 分钟无操作自动退出。<br>
+      AOOSTAR-X-Community 0.2.4 · 非官方社区版
+    </div>
+  </section>
+</div>

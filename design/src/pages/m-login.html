@@ -1,0 +1,65 @@
+<style>
+/* 手机登录：品牌在上（副屏实物缩小）、表单在下。输入框 ≥ 16px，避免 iOS 聚焦时页面被放大。 */
+.ml{display:flex;flex-direction:column;height:100%;background:radial-gradient(120% 60% at 50% 0%,#14201c 0%,#0b0e10 60%)}
+.ml .brand{display:flex;align-items:center;gap:10px;padding:14px 20px 0}
+.ml .brand .logo{width:30px;height:30px;border-radius:8px;background:var(--ac);color:var(--ac-ink);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+.ml .hero{padding:22px 20px 0;display:flex;flex-direction:column;align-items:center}
+.ml .device{width:100%;position:relative}
+.ml .device .bezel{background:#05070a;border:1px solid #2a333a;border-radius:14px;padding:10px;box-shadow:0 24px 48px rgba(0,0,0,.55)}
+.ml .device .bezel .screen{border-radius:6px;border:none}
+.ml .device .base{width:120px;height:10px;margin:0 auto;background:linear-gradient(180deg,#1b2227,#0d1114);border:1px solid #2a333a;border-top:none;border-radius:0 0 8px 8px}
+.ml .device .led{position:absolute;right:20px;bottom:20px;width:5px;height:5px;border-radius:50%;background:var(--ac);box-shadow:0 0 8px var(--ac)}
+.ml h2{font-size:22px;line-height:1.3;font-weight:700;margin-top:20px;text-align:center}
+.ml p{color:var(--tx-2);font-size:var(--f-md);margin-top:6px;text-align:center}
+.ml .form{margin-top:auto;background:var(--bg-1);border-top:1px solid var(--line);border-radius:var(--r4) var(--r4) 0 0;
+  padding:22px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.ml .form h1{font-size:var(--f-xl);font-weight:700}
+.ml .inp{height:48px;font-size:16px;border-radius:var(--r2);padding:0 14px}
+.ml .pw{position:relative}
+.ml .pw .inp{padding-right:48px}
+.ml .pw .ib{position:absolute;right:6px;top:6px;width:36px;height:36px}
+.ml .hint{display:flex;gap:10px;padding:12px 14px;border-radius:var(--r2);background:var(--warn-soft);
+  border:1px solid rgba(255,180,84,.25);color:#f3d3a4;font-size:var(--f-sm);line-height:1.55}
+.ml .hint svg{color:var(--warn);margin-top:1px}
+.ml .foot{font-size:11px;color:var(--tx-3);text-align:center;line-height:1.6}
+</style>
+
+<div class="ml">
+  <div class="brand">
+    <div class="logo">X</div>
+    <b class="lg">副屏控制台</b>
+  </div>
+
+  <div class="hero">
+    <div class="device">
+      <div class="bezel">
+        <div class="screen"><img src="../assets/panels/t1.png" alt=""></div>
+        <span class="led"></span>
+      </div>
+      <div class="base"></div>
+    </div>
+    <h2>给副屏换个画面，<br>不用再进命令行。</h2>
+    <p>在浏览器里开关副屏、切主题，也可以自己拖出一个面板。</p>
+  </div>
+
+  <div class="form">
+    <h1>登录</h1>
+    <div class="field">
+      <label for="u">用户名</label>
+      <div class="inp" id="u">admin</div>
+    </div>
+    <div class="field">
+      <label for="p">密码</label>
+      <div class="pw">
+        <div class="inp" id="p" style="color:var(--tx-3);letter-spacing:.2em">••••••</div>
+        <span class="ib"><svg class="ic"><use href="#i-eye"/></svg></span>
+      </div>
+    </div>
+    <button class="btn pri lg w" type="button" style="height:48px">登 录</button>
+    <div class="hint">
+      <svg class="ic"><use href="#i-warn"/></svg>
+      <div>默认账号是 <b class="mono">admin / 123456</b>，登录后请到「设置 → 密码」换掉。</div>
+    </div>
+    <div class="foot">AOOSTAR-X-Community 0.2.4 · 非官方社区版</div>
+  </div>
+</div>

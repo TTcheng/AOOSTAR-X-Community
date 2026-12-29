@@ -1,0 +1,172 @@
+<style>
+.ed-top{display:flex;align-items:center;gap:var(--s3);padding:14px var(--s5);border-bottom:1px solid var(--line);flex:none}
+.ed-top .nm{display:flex;align-items:center;gap:8px;font-size:var(--f-lg);font-weight:700}
+.ed-top .nm .ib{width:28px;height:28px}
+.ed{display:grid;grid-template-columns:212px minmax(0,1fr) 316px;gap:var(--s5);padding:var(--s5);flex:1 1 auto;min-height:0}
+.ed .col-l,.ed .col-r{min-height:0;display:flex;flex-direction:column;gap:var(--s4)}
+.ed .col-c{min-width:0;display:flex;flex-direction:column;gap:var(--s3)}
+.pane{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r3);display:flex;flex-direction:column;min-height:0}
+.pane-h{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:var(--f-xs);color:var(--tx-2);font-weight:700;flex:none}
+.pane-h .sp{flex:1 1 auto}
+.pane-b{padding:8px;overflow:auto;min-height:0}
+.el{display:flex;align-items:center;gap:8px;height:34px;padding:0 8px;border-radius:var(--r1);font-size:var(--f-sm);color:var(--tx-2);border:1px solid transparent}
+.el svg{width:16px;height:16px;color:var(--tx-3)}
+.el .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.el.on{background:var(--ac-soft);border-color:var(--ac-line);color:var(--tx-1);font-weight:700}
+.el.on svg{color:var(--ac)}
+.el .grip{opacity:.5}
+.adds{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;border-top:1px solid var(--line)}
+.adds .btn{height:32px;padding:0 8px;font-size:var(--f-xs);justify-content:flex-start}
+.tools{display:flex;align-items:center;gap:var(--s2);flex:none}
+.tools .sp{flex:1 1 auto}
+.tools .sep{width:1px;height:20px;background:var(--line)}
+.stage{background:var(--bg-1);border:1px solid var(--line);border-radius:var(--r3);padding:var(--s5);display:flex;flex-direction:column;align-items:center;gap:10px}
+.stage .screen{width:100%;border-radius:8px}
+.stage .hint{display:flex;align-items:center;gap:14px;font-size:var(--f-xs);color:var(--tx-3);width:100%}
+.stage .hint .sp{flex:1 1 auto}
+.insp-h{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.insp-h .nm{flex:1 1 auto;min-width:0;font-size:var(--f-md);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec{padding:12px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:none}
+.sec>h4{font-size:var(--f-xs);color:var(--tx-2);font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.sec>h4 .sp{flex:1 1 auto}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g2 .inp,.g2 .sel{min-width:0;width:100%;height:34px}
+.seg.full{display:flex}.seg.full span{flex:1 1 0;text-align:center;padding:6px 4px}
+.seg.full span svg{width:16px;height:16px;margin:0 auto}
+</style>
+
+<div class="ed-top">
+  <span class="ib"><svg class="ic"><use href="#i-arrow-l"/></svg></span>
+  <div class="nm">仪表盘<svg class="ic sm t3"><use href="#i-chev-d"/></svg></div>
+  <span class="badge">自定义</span>
+  <span class="badge warn"><i class="dot warn"></i>有 2 处未保存的修改</span>
+  <div class="sp"></div>
+  <span class="ib" style="opacity:.35"><svg class="ic"><use href="#i-undo"/></svg></span>
+  <span class="ib"><svg class="ic"><use href="#i-redo"/></svg></span>
+  <span class="sep" style="width:1px;height:20px;background:var(--line)"></span>
+  <button class="btn"><svg class="ic sm"><use href="#i-download"/></svg>导出</button>
+  <button class="btn pri"><svg class="ic sm"><use href="#i-save"/></svg>保存面板</button>
+</div>
+
+<div class="ed">
+  <div class="col-l">
+    <div class="pane" style="flex:none">
+      <div class="pane-h">面板</div>
+      <div class="pane-b">
+        <div class="li on" style="padding:8px"><img class="thumb" src="../assets/panels/c2-gauge.png" alt=""><span class="nm">仪表盘</span><span class="meta">10</span></div>
+        <div class="li" style="padding:8px"><img class="thumb" src="../assets/panels/c1-minimal.png" alt=""><span class="nm">极简监控</span><span class="meta">5</span></div>
+        <div class="li" style="padding:8px"><img class="thumb" src="../assets/panels/c3-storage.png" alt=""><span class="nm">存储占用</span><span class="meta">14</span></div>
+      </div>
+    </div>
+    <div class="pane" style="flex:1 1 auto">
+      <div class="pane-h">元素<span class="sp"></span><span class="t3 mono">10</span></div>
+      <div class="pane-b" style="padding:6px">
+        <div class="el"><svg class="ic grip"><use href="#i-grip"/></svg><svg class="ic"><use href="#i-fan"/></svg><span class="nm">CPU 温度表</span></div>
+        <div class="el on"><svg class="ic grip"><use href="#i-grip"/></svg><svg class="ic"><use href="#i-type"/></svg><span class="nm">CPU 温度值</span></div>
+        <div class="el"><svg class="ic grip"><use href="#i-grip"/></svg><svg class="ic"><use href="#i-type"/></svg><span class="nm">CPU 温度标签</span></div>
+        <div class="el"><svg class="ic grip"><use href="#i-grip"/></svg><svg class="ic"><use href="#i-pointer"/></svg><span class="nm">CPU 占用指针</span></div>
+        <div class="el"><svg class="ic grip"><use href="#i-grip"/></svg><svg class="ic"><use href="#i-type"/></svg><span class="nm">CPU 占用值</span></div>
+        <div class="el"><svg class="ic grip"><use href="#i-grip"/></svg><svg class="ic"><use href="#i-type"/></svg><span class="nm">CPU 占用标签</span></div>
+        <div class="el"><svg class="ic grip"><use href="#i-grip"/></svg><svg class="ic"><use href="#i-bar"/></svg><span class="nm">内存占用条</span></div>
+        <div class="el"><svg class="ic grip"><use href="#i-grip"/></svg><svg class="ic"><use href="#i-type"/></svg><span class="nm">内存占用值</span></div>
+        <div class="el"><svg class="ic grip"><use href="#i-grip"/></svg><svg class="ic"><use href="#i-type"/></svg><span class="nm">内存标签</span></div>
+        <div class="el"><svg class="ic grip"><use href="#i-grip"/></svg><svg class="ic"><use href="#i-type"/></svg><span class="nm">时间</span></div>
+      </div>
+      <div class="adds">
+        <button class="btn"><svg class="ic sm"><use href="#i-type"/></svg>文本</button>
+        <button class="btn"><svg class="ic sm"><use href="#i-fan"/></svg>扇形</button>
+        <button class="btn"><svg class="ic sm"><use href="#i-bar"/></svg>进度条</button>
+        <button class="btn"><svg class="ic sm"><use href="#i-pointer"/></svg>指针</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-c">
+    <div class="tools">
+      <div class="seg"><span class="on">选择</span><span>预览实时数据</span></div>
+      <span class="sep"></span>
+      <span class="ib" title="吸附网格"><svg class="ic"><use href="#i-grid"/></svg></span>
+      <span class="ib" title="显示标尺"><svg class="ic"><use href="#i-move"/></svg></span>
+      <span class="sp"></span>
+      <span class="note">缩放 62% · 画布 960 × 376</span>
+      <button class="btn sm"><svg class="ic sm"><use href="#i-image"/></svg>更换背景图</button>
+    </div>
+
+    <div class="stage">
+      <div class="screen">
+        <img src="../assets/panels/c2-gauge.png" alt="">
+        <i class="guide v" style="left:19.79%"></i>
+        <i class="guide h" style="top:56.65%"></i>
+        <span class="selbox" style="left:16.35%;top:45.99%;width:6.88%;height:21.54%"><span class="tag">CPU 温度值</span></span>
+      </div>
+      <div class="hint">
+        <svg class="ic sm"><use href="#i-move"/></svg>拖动元素调整位置，方向键微调 1 像素
+        <span class="sp"></span>
+        <span class="mono">X 157 · Y 173 · W 66 · H 81</span>
+      </div>
+    </div>
+
+    <div class="card" style="padding:12px 14px;display:flex;align-items:center;gap:12px">
+      <svg class="ic" style="color:var(--info)"><use href="#i-info"/></svg>
+      <div class="sm t2" style="flex:1 1 auto">背景图必须是 <b class="mono" style="color:var(--tx-1)">960 × 376</b>。双击画布空白处可直接上传，上传后尺寸不符会提示。</div>
+      <span class="badge info">当前：bg-custom.jpg</span>
+    </div>
+  </div>
+
+  <div class="col-r">
+    <div class="pane" style="flex:1 1 auto">
+      <div class="insp-h">
+        <svg class="ic" style="color:var(--ac)"><use href="#i-type"/></svg>
+        <span class="nm">CPU 温度值</span>
+        <span class="ib" style="width:28px;height:28px"><svg class="ic sm"><use href="#i-copy"/></svg></span>
+        <span class="ib" style="width:28px;height:28px;color:var(--err)"><svg class="ic sm"><use href="#i-trash"/></svg></span>
+      </div>
+
+      <div class="sec">
+        <h4>绘制类型</h4>
+        <div class="seg full"><span class="on">文本</span><span>扇形</span><span>进度条</span><span>指针</span></div>
+      </div>
+
+      <div class="sec">
+        <h4>数据源</h4>
+        <div class="col" style="gap:10px">
+          <div class="field"><label>监控参数</label><div class="sel">CPU 温度 · cpu_temperature<svg class="ic sm"><use href="#i-chev-d"/></svg></div></div>
+          <div class="g2">
+            <div class="field"><label>单位</label><div class="inp">℃</div></div>
+            <div class="field"><label>小数位</label><div class="sel">0 位<svg class="ic sm"><use href="#i-chev-d"/></svg></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h4>位置与尺寸<span class="sp"></span><span class="t3" style="font-weight:400">单位：像素</span></h4>
+        <div class="g2">
+          <div class="field"><label>X</label><div class="inp mono">157</div></div>
+          <div class="field"><label>Y</label><div class="inp mono">173</div></div>
+          <div class="field"><label>宽</label><div class="inp mono">66</div></div>
+          <div class="field"><label>高</label><div class="inp mono">81</div></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h4>文字</h4>
+        <div class="col" style="gap:10px">
+          <div class="field"><label>颜色</label>
+            <div class="row g2">
+              <div class="swatches"><i class="on" style="background:#ffffff"></i><i style="background:#35e0a1"></i><i style="background:#ffb454"></i><i style="background:#ff6b6b"></i><i style="background:#5ab0ff"></i><i style="background:linear-gradient(135deg,#fff 50%,#000 50%)" title="自定义"></i></div>
+            </div>
+          </div>
+          <div class="g2">
+            <div class="field"><label>字号</label><div class="step" style="height:34px;width:100%"><span class="ib"><svg class="ic sm"><use href="#i-minus"/></svg></span><span class="val" style="min-width:0;flex:1 1 auto">56</span><span class="ib"><svg class="ic sm"><use href="#i-plus"/></svg></span></div></div>
+            <div class="field"><label>字体</label><div class="sel">Noto Sans CJK<svg class="ic sm"><use href="#i-chev-d"/></svg></div></div>
+          </div>
+          <div class="g2">
+            <div class="field"><label>粗细</label><div class="seg full"><span>普通</span><span class="on">加粗</span></div></div>
+            <div class="field"><label>对齐</label><div class="seg full"><span><svg class="ic"><use href="#i-align-l"/></svg></span><span class="on"><svg class="ic"><use href="#i-align-c"/></svg></span><span><svg class="ic"><use href="#i-align-r"/></svg></span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

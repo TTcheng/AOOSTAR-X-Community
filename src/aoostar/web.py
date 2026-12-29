@@ -65,6 +65,7 @@ except ImportError:  # 没有 Flask 时落到内置的零依赖运行时（stdli
     WEB_BACKEND = "miniweb"
 
 from .config import (
+    DEFAULT_SETUP,
     DEFAULT_WEB_PORT,
     load_config,
     load_custom_panels,
@@ -73,6 +74,7 @@ from .config import (
     save_custom_panels,
 )
 from .i18n import LANGUAGES, get_translations
+from . import runtime
 
 DEFAULT_USER = "admin"
 DEFAULT_PASSWORD = "123456"
@@ -83,6 +85,13 @@ LOCK_SECONDS = 300
 #: 可选主题 / 电源模式的中文名（与原程序 theme_options / mode_options 对应）
 THEME_NAMES = ["默认主题", "赛博朋克", "星际穿越", "卡通像素"]
 MODE_NAMES = ["平衡模式", "性能模式", "节能模式", "30W", "20W", "10W"]
+
+#: 轮换间隔的可选值（秒）。界面上是步进器，值来自这里，
+#: 避免用户填一个 0 或负数让副屏不刷新。
+SWITCH_TIME_CHOICES = ["5", "10", "30", "60", "120"]
+
+#: 面板库页面里「系统面板」的分组键：diy 段按主题两两成对
+SYSTEM_PANEL_NAMES = ["系统面板 %d" % i for i in range(1, 9)]
 
 
 def create_app(config: Dict[str, Any] | None = None) -> Flask:
@@ -96,6 +105,25 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
         "locked_until": 0.0,
         "last_activity": time.time(),
     }
+
+    def _version() -> str:
+        from . import __version__
+
+        return __version__
+
+    def _ctx(nav: str, title: str, **extra: Any) -> Dict[str, Any]:
+        """页面级公共上下文：导航高亮、页头标题、版本号。
+
+        每个视图都自己拼这些变量太啰嗦，也容易漏（漏了模板里就是空白标题）。
+        """
+        data: Dict[str, Any] = {
+            "nav_active": nav,
+            "page_title": title,
+            "app_version": _version(),
+        }
+        data.update(extra)
+        return data
+
 
     def _cfg() -> Dict[str, Any]:
         return config if config is not None else load_config()
@@ -143,6 +171,22 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
 
     # ---------------------------------------------------------- 登录
 
+    def _login_context(**extra: Any) -> Dict[str, Any]:
+        """登录页共用的上下文（错误提示、默认口令提示、品牌画面）。"""
+        cfg = _cfg()
+        creds = _credentials()
+        panels = _library_panels(cfg)
+        hero = next((p["img_url"] for p in panels if p["kind"] == "system"), "")
+        ctx: Dict[str, Any] = {
+            "page_title": "登录",
+            "app_version": _version(),
+            "hero_image": hero,
+            # 还在用初始口令就明说，别让用户以为已经安全了
+            "show_default_hint": creds["password"] == DEFAULT_PASSWORD,
+        }
+        ctx.update(extra)
+        return ctx
+
     @app.route("/", methods=["GET", "POST"])
     def index():
         """GET 显示登录页，POST 校验账号密码。"""
@@ -150,23 +194,21 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
             username = request.form.get("username", "")
             password = request.form.get("password", "")
             if state["locked_until"] > time.time():
-                return render_template("login.html",
-                                       translations=get_translations(_lang()),
-                                       error="登录失败次数过多，请稍后再试"), 429
+                return render_template("login.html", **_login_context(
+                    error="登录失败次数过多，请稍后再试")), 429
             if verify_credentials(username, password):
                 state["failed_attempts"] = 0
                 state["locked_until"] = 0.0
                 session["logged_in"] = True
                 session["username"] = username
                 state["last_activity"] = time.time()
-                return redirect("/config")
+                return redirect("/overview")
             state["failed_attempts"] += 1
             if state["failed_attempts"] >= MAX_FAILED_ATTEMPTS:
                 state["locked_until"] = time.time() + LOCK_SECONDS
-            return render_template("login.html",
-                                   translations=get_translations(_lang()),
-                                   error="用户名或密码错误"), 401
-        return render_template("login.html", translations=get_translations(_lang()))
+            return render_template("login.html", **_login_context(
+                error="用户名或密码错误")), 401
+        return render_template("login.html", **_login_context())
 
     @app.route("/logout")
     def logout():
@@ -221,25 +263,48 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
         setup = cfg.get("setup") or {}
         lang = _lang()
         translations = get_translations(lang)
+        lang_value = _int_or(setup.get("language", 0), 0)
+        if lang_value < 0 or lang_value >= len(LANGUAGES):
+            lang_value = 0
         return render_template(
             "config.html",
-            translations=translations,
-            language=lang,
-            language_options=LANGUAGES,
-            # 机器型号（1=WTR MAX / 2=GEM12）。之前漏传，模板里 type 是未定义值，
-            # `'WTR MAX' if type == 1 else 'GEM12'` 恒走 else 分支，
-            # 于是不管配置里是什么，页面上永远显示 GEM12。
-            type=_int_or(setup.get("type", 1), 1),
-            theme_options=translations.get("theme_options") or THEME_NAMES,
-            mode_options=translations.get("mode_options") or MODE_NAMES,
-            switchTime=setup.get("switchTime", "30"),
-            operationMode=setup.get("operationMode", 0),
-            theme=setup.get("theme", 0),
-            offDisplay=setup.get("offDisplay", True),
-            controlParams=setup.get("controlParams", True),
-            controlDiskTemp=setup.get("controlDiskTemp", True),
-            customPanel=setup.get("customPanel", False),
+            **_ctx("settings", "设置",
+                   translations=translations,
+                   language=lang_value,
+                   language_options=LANGUAGES,
+                   # 机器型号（1=WTR MAX / 2=GEM12）。之前漏传，模板里 type 是未定义值，
+                   # `'WTR MAX' if type == 1 else 'GEM12'` 恒走 else 分支，
+                   # 于是不管配置里是什么，页面上永远显示 GEM12。
+                   type=_int_or(setup.get("type", 1), 1),
+                   theme_options=translations.get("theme_options") or THEME_NAMES,
+                   mode_options=translations.get("mode_options") or MODE_NAMES,
+                   switchTime=str(setup.get("switchTime", "30")),
+                   switch_choices=SWITCH_TIME_CHOICES,
+                   operationMode=_int_or(setup.get("operationMode", 0), 0),
+                   theme=_int_or(setup.get("theme", 0), 0),
+                   offDisplay=bool(setup.get("offDisplay", True)),
+                   controlParams=bool(setup.get("controlParams", True)),
+                   controlDiskTemp=bool(setup.get("controlDiskTemp", True)),
+                   customPanel=bool(setup.get("customPanel", False)),
+                   diskUpdate=setup.get("diskUpdate", 300),
+                   ha_url=setup.get("ha_url", ""),
+                   ha_token=setup.get("ha_token", ""),
+                   state=runtime.snapshot(),
+                   auto_logout_minutes=AUTO_LOGOUT_SECONDS // 60)
         )
+
+    @app.route("/settings/reset", methods=["POST"])
+    def reset_settings():
+        """恢复默认设置。自定义面板与账号密码都不动 —— 那属于用户数据。"""
+        cfg = _cfg()
+        defaults = dict(DEFAULT_SETUP)
+        # 语言是用户明确选过的偏好，重置时保留
+        defaults["language"] = _int_or((cfg.get("setup") or {}).get("language", 0), 0)
+        cfg["setup"] = defaults
+        cfg["mianban"] = [1, 2]
+        save_config(cfg)
+        flash("设置已恢复默认值", "success")
+        return redirect("/config")
 
     # ---------------------------------------------------------- 自定义面板
 
@@ -258,10 +323,15 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
     def custom_panel():
         return render_template(
             "custom_panel.html",
-            translations=get_translations(_lang()),
-            custom_panels=load_custom_panels(),
-            fonts=_available_fonts(),
-            system_options=_system_options(),
+            **_ctx("editor", "面板编辑",
+                   translations=get_translations(_lang()),
+                   language=_lang(),
+                   language_options=LANGUAGES,
+                   custom_panels=load_custom_panels(),
+                   fonts=_available_fonts(),
+                   system_options=_system_options(),
+                   system_count=len(_cfg().get("diy") or []),
+                   state=runtime.snapshot())
         )
 
     @app.route("/export_panel/<panel_id>")
@@ -294,6 +364,194 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
         save_custom_panels(panels)
         return jsonify({"ok": True})
 
+    # ---------------------------------------------------------- 概览 / 面板库
+
+    @app.route("/overview")
+    def overview():
+        cfg = _cfg()
+        setup = cfg.get("setup") or {}
+        panels = _library_panels(cfg)
+        rotating = [p for p in panels if p["in_rotation"]]
+        snap = runtime.snapshot()
+        tr = get_translations(_lang())
+        return render_template(
+            "overview.html",
+            **_ctx("overview", "概览",
+                   translations=tr,
+                   language=_lang(),
+                   language_options=LANGUAGES,
+                   theme_options=tr.get("theme_options") or THEME_NAMES,
+                   mode_options=tr.get("mode_options") or MODE_NAMES,
+                   setup=setup,
+                   type=_int_or(setup.get("type", 1), 1),
+                   theme=_int_or(setup.get("theme", 0), 0),
+                   operationMode=_int_or(setup.get("operationMode", 0), 0),
+                   offDisplay=bool(setup.get("offDisplay", True)),
+                   controlParams=bool(setup.get("controlParams", True)),
+                   controlDiskTemp=bool(setup.get("controlDiskTemp", True)),
+                   customPanel=bool(setup.get("customPanel", False)),
+                   switchTime=str(setup.get("switchTime", "30")),
+                   switch_choices=SWITCH_TIME_CHOICES,
+                   themes=_theme_cards(panels),
+                   panels=panels,
+                   rotating=rotating,
+                   state=snap))
+
+    @app.route("/library")
+    def library():
+        cfg = _cfg()
+        panels = _library_panels(cfg)
+        return render_template(
+            "library.html",
+            **_ctx("library", "面板库",
+                   translations=get_translations(_lang()),
+                   panels=panels,
+                   rotating=[p for p in panels if p["in_rotation"]],
+                   system_count=sum(1 for p in panels if p["kind"] == "system"),
+                   custom_count=sum(1 for p in panels if p["kind"] == "custom"),
+                   customPanel=bool((cfg.get("setup") or {}).get("customPanel", False))))
+
+    @app.route("/theme", methods=["POST"])
+    def set_theme():
+        """主题卡片：概览页上一键切换（比进设置页翻下拉快得多）。"""
+        try:
+            index = int(request.form.get("theme", "0"))
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": "参数不正确"}), 400
+        cfg = _cfg()
+        setup = cfg.setdefault("setup", {})
+        setup["theme"] = max(0, min(len(THEME_NAMES) - 1, index))
+        # 主题和轮换位次是绑定的：切主题要把轮换重置到这个主题的整机面板，
+        # 否则会出现「主题选了赛博朋克、画面还是默认主题」的错位。
+        setup["refresh"] = 1
+        cfg["mianban"] = [setup["theme"] * 2 + 1, setup["theme"] * 2 + 2]
+        save_config(cfg)
+        return redirect("/overview")
+
+    # ---------------------------------------------------------- 状态接口
+
+    @app.route("/api/status")
+    def api_status():
+        """概览页轮询用：副屏状态 + 几个关键指标。
+
+        指标采集在 NAS 上是毫秒级（读 /proc、跑一次 psutil），
+        但仍然按 1 秒缓存，避免多个标签页同时开着时把 CPU 拉满。
+        """
+        metrics = _cached_metrics(_cfg())
+        snap = runtime.snapshot()
+        return jsonify({
+            "ok": True,
+            "serial": snap["serial"],
+            "screen_on": snap["screen_on"],
+            "panel_index": snap["panel_index"],
+            "panel_count": snap["panel_count"],
+            "panel_name": snap["panel_name"],
+            "rotate_left": snap["rotate_left"],
+            "switch_time": snap["switch_time"],
+            "uptime": round(snap["uptime"], 1),
+            "frames": snap["frames"],
+            "last_error": snap["last_error"],
+            "metrics": metrics,
+        })
+
+    @app.route("/api/panel.png")
+    def api_panel_image():
+        """当前副屏画面（实时渲染）。给概览页的预览用。"""
+        cfg = _cfg()
+        image = _render_current(cfg)
+        if image is None:
+            return Response("no panel", status=404)
+        buf = io.BytesIO()
+        image.convert("RGB").save(buf, format="PNG")
+        buf.seek(0)
+        return send_file(buf, mimetype="image/png")
+
+    # ---------------------------------------------------------- 面板库操作
+
+    @app.route("/panel/toggle", methods=["POST"])
+    def panel_toggle():
+        """勾选 / 取消自定义面板（对应 setup.customPanel 生效时的 checked 字段）。"""
+        panel_id = request.form.get("id", "")
+        checked = request.form.get("checked", "0") in ("1", "true", "True", "on")
+        panels = load_custom_panels()
+        hit = False
+        for panel in panels:
+            if str(panel.get("id")) == str(panel_id):
+                panel["checked"] = checked
+                hit = True
+        if not hit:
+            return jsonify({"ok": False, "error": "面板不存在"}), 404
+        save_custom_panels(panels)
+        return jsonify({"ok": True})
+
+    @app.route("/panel/delete", methods=["POST"])
+    def panel_delete():
+        panel_id = request.form.get("id", "")
+        panels = load_custom_panels()
+        remain = [p for p in panels if str(p.get("id")) != str(panel_id)]
+        if len(remain) == len(panels):
+            return jsonify({"ok": False, "error": "面板不存在"}), 404
+        save_custom_panels(remain)
+        _drop_from_rotation(panel_id)
+        return jsonify({"ok": True})
+
+    @app.route("/panel/copy", methods=["POST"])
+    def panel_copy():
+        panel_id = request.form.get("id", "")
+        panels = load_custom_panels()
+        source = next((p for p in panels if str(p.get("id")) == str(panel_id)), None)
+        if source is None:
+            return jsonify({"ok": False, "error": "面板不存在"}), 404
+        clone = json.loads(json.dumps(source, ensure_ascii=False))
+        new_id = _unique_panel_id(panels)
+        base_name = str(source.get("name") or "面板")
+        clone["id"] = new_id
+        clone["name"] = _unique_panel_name(panels, base_name + " 副本")
+        clone["checked"] = False
+        panels.append(clone)
+        save_custom_panels(panels)
+        return jsonify({"ok": True, "id": new_id, "name": clone["name"]})
+
+    @app.route("/panel/rotate", methods=["POST"])
+    def panel_rotate():
+        """维护 setup.mianban（轮换顺序，值是从 1 开始的 diy 序号）。
+
+        op=add / remove 增删轮换项；op=up / down 调整顺序。
+        """
+        cfg = _cfg()
+        op = request.form.get("op", "")
+        panel_id = request.form.get("id", "")
+        panels = _library_panels(cfg)
+        entry = next((p for p in panels if str(p["id"]) == str(panel_id)), None)
+        if entry is None:
+            return jsonify({"ok": False, "error": "面板不存在"}), 404
+        if entry["kind"] != "system":
+            return jsonify({"ok": False,
+                            "error": "自定义面板请用「使用自定义面板」总开关"}), 400
+
+        order = [int(x) for x in (cfg.get("mianban") or []) if str(x).isdigit()]
+        slot = int(entry["index"]) + 1        # mianban 里的值从 1 开始
+        if op == "add":
+            if slot not in order:
+                order.append(slot)
+        elif op == "remove":
+            order = [x for x in order if x != slot]
+            if not order:
+                return jsonify({"ok": False, "error": "至少要保留一张轮换面板"}), 400
+        elif op in ("up", "down", "dir"):
+            direction = request.form.get("dir") or op
+            if slot in order:
+                i = order.index(slot)
+                j = i - 1 if direction == "up" else i + 1
+                if 0 <= j < len(order):
+                    order[i], order[j] = order[j], order[i]
+        else:
+            return jsonify({"ok": False, "error": "未知操作"}), 400
+
+        cfg["mianban"] = order
+        save_config(cfg)
+        return jsonify({"ok": True, "mianban": order})
+
     # ---------------------------------------------------------- 静态资源
 
     @app.route("/img/<filename>")
@@ -309,6 +567,204 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
         return send_from_directory(str(resource_path("static", "images")), "icon.ico")
 
     return app
+
+
+#: 指标缓存：多标签页同时开概览页时，别把 /proc 和 smartctl 读爆
+_METRICS_CACHE: Dict[str, Any] = {"at": 0.0, "data": {}}
+_METRICS_TTL = 1.0
+_RENDER_CACHE: Dict[str, Any] = {"at": 0.0, "key": "", "image": None}
+_RENDER_TTL = 0.8
+
+
+def _cached_metrics(cfg: Dict[str, Any]) -> Dict[str, Any]:
+    """按 1 秒缓存采集结果（网页端只用来显示几个关键数字）。"""
+    from .sensors import SensorCollector
+
+    now = time.time()
+    if now - float(_METRICS_CACHE["at"]) < _METRICS_TTL and _METRICS_CACHE["data"]:
+        return dict(_METRICS_CACHE["data"])
+    try:
+        values = SensorCollector(cfg).collect()
+    except Exception:
+        values = dict(_METRICS_CACHE["data"]) or {}
+    data = {
+        "cpu_percent": _round_or_none(values.get("cpu_percent"), 0),
+        "cpu_temperature": _round_or_none(values.get("cpu_temperature"), 0),
+        "memory_usage": _round_or_none(values.get("memory_usage"), 1),
+        "gpu_temperature": _round_or_none(values.get("gpu_temperature"), 0),
+        "motherboard_temperature": _round_or_none(values.get("motherboard_temperature"), 0),
+        "net_download_speed": _speed_text(values.get("net_download_speed")),
+        "net_upload_speed": _speed_text(values.get("net_upload_speed")),
+        "net_ip_address": values.get("net_ip_address") or "",
+    }
+    _METRICS_CACHE.update({"at": now, "data": data})
+    return dict(data)
+
+
+def _round_or_none(value: Any, digits: int) -> Any:
+    try:
+        return round(float(value), digits)
+    except (TypeError, ValueError):
+        return None
+
+
+def _speed_text(value: Any) -> str:
+    """把字节速率转成 ``12.4 MB/s`` 这样的文本（与副屏口径一致）。"""
+    from .sensors import bytes_to_speed
+
+    if value is None or value == "":
+        return ""
+    try:
+        return bytes_to_speed(float(value))
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def _render_current(cfg: Dict[str, Any]):
+    """渲染当前正在显示的面板。没配置面板时返回 None。
+
+    画面按 (面板序号, 当前分钟) 缓存，别让每个浏览器标签都重新画一遍；
+    每次推送也只渲染一帧，够网页预览用了。
+    """
+    from .render import active_panels, render_panel
+
+    panels = active_panels(cfg)
+    if not panels:
+        return None
+    index = int(runtime.snapshot().get("panel_index") or 0) % len(panels)
+    now = time.time()
+    key = "%d-%d" % (index, int(now // 2))
+    cached = _RENDER_CACHE
+    if cached["image"] is not None and cached["key"] == key \
+            and now - float(cached["at"]) < _RENDER_TTL:
+        return cached["image"]
+    try:
+        image = render_panel(panels[index], _cached_metrics(cfg))
+    except Exception:
+        return cached["image"]
+    _RENDER_CACHE.update({"at": now, "key": key, "image": image})
+    return image
+
+
+def _library_panels(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """把「系统面板（diy 段）」和「自定义面板」统一成一个列表给页面用。
+
+    系统面板不能删，但可以决定它是否参与轮换（``setup.mianban``）；
+    自定义面板用自己那条记录里的 ``checked``。
+    """
+    out: List[Dict[str, Any]] = []
+    order = [int(x) for x in (cfg.get("mianban") or []) if str(x).isdigit()]
+
+    for idx, panel in enumerate(cfg.get("diy") or []):
+        img = str(panel.get("img") or "")
+        out.append({
+            "id": "sys-%d" % (idx + 1),
+            "name": SYSTEM_PANEL_NAMES[idx] if idx < len(SYSTEM_PANEL_NAMES)
+                    else "系统面板 %d" % (idx + 1),
+            "kind": "system",
+            "index": idx,
+            "img": img,
+            "img_url": _image_url(img),
+            "elements": len(panel.get("sensor") or []),
+            "theme": _theme_name_by_image(img),
+            "in_rotation": (idx + 1) in order,
+            "checked": (idx + 1) in order,
+            "rotation_pos": order.index(idx + 1) + 1 if (idx + 1) in order else 0,
+        })
+
+    for panel in load_custom_panels():
+        img = str(panel.get("img") or "")
+        out.append({
+            "id": str(panel.get("id") or ""),
+            "name": str(panel.get("name") or "未命名面板"),
+            "kind": "custom",
+            "index": -1,
+            "img": img,
+            "img_url": _image_url(img),
+            "elements": len(panel.get("sensor") or []),
+            "theme": "自备背景",
+            "in_rotation": bool(panel.get("checked")),
+            "checked": bool(panel.get("checked")),
+            "rotation_pos": 0,
+        })
+    return out
+
+
+def _theme_cards(panels: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """主题卡片：每个主题取它那张「整机」面板做缩略图。
+
+    ``diy`` 是「整机 / 硬盘」成对存放的，所以偶数下标就是整机面板。
+    """
+    cards: List[Dict[str, Any]] = []
+    system = [p for p in panels if p["kind"] == "system"]
+    for i, name in enumerate(THEME_NAMES):
+        idx = i * 2
+        hit = next((p for p in system if p["index"] == idx), None)
+        cards.append({
+            "index": i,
+            "name": name,
+            "img_url": hit["img_url"] if hit else "",
+        })
+    return cards
+
+
+def _theme_name_by_image(img: str) -> str:
+    for i, name in enumerate(THEME_NAMES):
+        if "default_%d_" % (i + 1) in img:
+            return name
+    return "默认主题"
+
+
+def _url_prefix() -> str:
+    """当前挂载前缀（飞牛网关为 /app/<appname>，直连端口时为空串）。
+
+    模板里的 ``url_for`` 会自动带前缀，但面板背景图是拼出来的地址，
+    必须自己补上，否则网关模式下缩略图会 404。
+    """
+    try:
+        from .miniweb import _current_script_name
+
+        return _current_script_name().rstrip("/")
+    except Exception:
+        return ""
+
+
+def _image_url(img: str) -> str:
+    """面板背景图地址：优先 /img/（随包主题图），否则按文件名找自定义图。"""
+    if not img:
+        return ""
+    base = os.path.basename(str(img))
+    return _url_prefix() + "/img/" + urllib.parse.quote(base)
+
+
+def _drop_from_rotation(panel_id: str) -> None:
+    """删除自定义面板后，把它从轮换配置里摘掉（系统面板无此问题）。"""
+    if not panel_id:
+        return
+    cfg = load_config()
+    mianban = [x for x in (cfg.get("mianban") or []) if str(x).isdigit()]
+    cfg["mianban"] = mianban
+    save_config(cfg)
+
+
+def _unique_panel_id(panels: List[Dict[str, Any]]) -> str:
+    used = {str(p.get("id")) for p in panels}
+    i = 1
+    while True:
+        candidate = "panel-%d" % i
+        if candidate not in used:
+            return candidate
+        i += 1
+
+
+def _unique_panel_name(panels: List[Dict[str, Any]], base: str) -> str:
+    used = {str(p.get("name")) for p in panels}
+    if base not in used:
+        return base
+    i = 2
+    while "%s %d" % (base, i) in used:
+        i += 1
+    return "%s %d" % (base, i)
 
 
 def _int_or(value: Any, default: int) -> int:

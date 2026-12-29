@@ -172,6 +172,10 @@ const PROBE = `(() => {
   // iOS 会在输入框字号 < 16px 时自动放大，这里统一报出来
   const smallFont = [];
   for (const el of document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=color]), select, textarea')) {
+    // 隐藏控件（比如用于触发文件选择的 input[type=file]）永远不会被聚焦，
+    // 报出来只是噪声
+    const rc = el.getBoundingClientRect();
+    if (rc.width === 0 || rc.height === 0) continue;
     const fs = parseFloat(getComputedStyle(el).fontSize);
     if (fs < 16) smallFont.push({ id: el.id || '', fs: fs });
   }

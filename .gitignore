@@ -16,3 +16,12 @@ dist/
 .webui-check/
 # 移动端验证截图输出
 .webui-shots/
+
+# 包内实测用的解包目录（临时）
+.pkgtest/
+.tmp-cfg/
+*.log
+
+# 设计稿的生成产物（design/src 是源，重新生成用 design/README 里的命令）
+design/pages/
+design/shots/

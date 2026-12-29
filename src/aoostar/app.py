@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from . import protocol
+from . import runtime
 from .config import (
     DEFAULT_WEB_PORT,
     LOG_DIR_NAME,
@@ -71,6 +72,7 @@ class DisplayService:
             port = protocol.find_serial_port()
             if not port:
                 self.logger.warning("找不到副屏设备")
+                runtime.set_connected(False, "找不到副屏设备")
                 return False
             off_display = (self.config.get("setup") or {}).get("offDisplay")
             cmd = protocol.DISPLAY_OFF if off_display else protocol.DISPLAY_ON
@@ -79,14 +81,18 @@ class DisplayService:
             # 所以把「马上要下发的开/关屏命令」同时当作握手探测帧。
             if not protocol.handshake(self.ser, probe=cmd):
                 self.ser = None
+                runtime.set_connected(False, "握手无响应")
                 return False
             if not protocol.send_data(self.ser, cmd, retries=2):
                 self.ser = None
+                runtime.set_connected(False, "开屏命令发送失败")
                 return False
+            runtime.update(serial=True, screen_on=not off_display, last_error="")
             return True
         except Exception as exc:
             self.logger.warning("连接副屏失败: %s", exc)
             self.ser = None
+            runtime.set_connected(False, str(exc))
             return False
 
     def disconnect(self) -> None:
@@ -102,13 +108,20 @@ class DisplayService:
     def _current_panel(self) -> Dict[str, Any]:
         panels = active_panels(self.config)
         if not panels:
+            runtime.set_panel(0, 0, "", 0.0, 0.0)
             return {"img": "", "sensor": []}
         now = time.time()
         switch = float((self.config.get("setup") or {}).get("switchTime") or 30)
         if now >= self._panel_switch_at:
             self._panel_index = (self._panel_index + 1) % len(panels)
             self._panel_switch_at = now + switch
-        return panels[self._panel_index % len(panels)]
+        index = self._panel_index % len(panels)
+        panel = panels[index]
+        runtime.set_panel(
+            index, len(panels),
+            str(panel.get("name") or panel.get("id") or ("面板 %d" % (index + 1))),
+            self._panel_switch_at, switch)
+        return panel
 
     def push_frame(self) -> bool:
         """采集 → 渲染 → 分块发送。返回是否成功。"""
@@ -141,6 +154,7 @@ class DisplayService:
             return False
 
         self._prev_blocks = blocks
+        runtime.count_frame()
         return True
 
     # ------------------------------------------------------------ 主循环

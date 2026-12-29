@@ -1,0 +1,15 @@
+{#- 手机端底部标签栏。 -#}
+<nav class="aox-tabbar">
+  <a href="{{ url_for('overview') }}" class="{% if nav_active == 'overview' %}is-on{% endif %}">
+    <svg class="ic"><use href="#i-home"/></svg><span>概览</span>
+  </a>
+  <a href="{{ url_for('library') }}" class="{% if nav_active == 'library' %}is-on{% endif %}">
+    <svg class="ic"><use href="#i-grid"/></svg><span>面板库</span>
+  </a>
+  <a href="{{ url_for('custom_panel') }}" class="{% if nav_active == 'editor' %}is-on{% endif %}">
+    <svg class="ic"><use href="#i-layers"/></svg><span>面板编辑</span>
+  </a>
+  <a href="{{ url_for('config_view') }}" class="{% if nav_active == 'settings' %}is-on{% endif %}">
+    <svg class="ic"><use href="#i-sliders"/></svg><span>设置</span>
+  </a>
+</nav>

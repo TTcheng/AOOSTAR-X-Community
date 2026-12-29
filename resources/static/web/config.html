@@ -1,647 +1,291 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>系统配置</title>
-    <link rel="shortcut icon" href="{{ url_for('static', filename='images/icon.ico') }}">
-    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
-    <style>
-        /* 响应式改造要点（原版左右被裁的原因）：
-           1. 卡片写死 width:500px；
-           2. 导航栏里三个按钮各 min-width:120px，加型号下拉框一行放不下，
-              在 375px 屏上内容宽 388px；
-           3. 每个设置行是 "复选框 + 标签 + 右对齐按钮"，两边都固定宽度。 */
-        :root {
-            --aox-green: #33cc33;
-            --aox-green-bright: #33ff00;
-            --aox-bg: #121212;
-            --aox-panel: #1f1f1f;
-        }
+{% extends "_layout.html" %}
+{% block crumb %}<div class="crumb">改动即时生效；部分分组需要点「保存设置」</div>{% endblock %}
 
-        body {
-            background-color: var(--aox-bg);
-            color: white;
-            font-family: Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
-        }
+{% block top_actions %}
+  <a class="aox-btn is-ghost" href="{{ url_for('config_view') }}">
+    <svg class="ic ic-sm"><use href="#i-undo"/></svg>放弃修改
+  </a>
+  <button class="aox-btn is-primary" type="submit" form="settingsForm">
+    <svg class="ic ic-sm"><use href="#i-save"/></svg>保存设置
+  </button>
+{% endblock %}
 
-        /* ---------------- 导航栏 ---------------- */
-        .nav-header {
-            background-color: var(--aox-panel);
-            color: white;
-            padding: max(8px, env(safe-area-inset-top)) 0 8px;
-        }
+{% block mtop_actions %}
+  <button class="aox-ib" type="submit" form="settingsForm" aria-label="保存设置">
+    <svg class="ic"><use href="#i-save"/></svg>
+  </button>
+{% endblock %}
 
-        .nav-inner {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 8px 12px;
-        }
+{% block content %}
+<form method="POST" action="{{ url_for('config_view') }}" id="settingsForm">
+<div class="aox-set">
 
-        .nav-brand-group {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-            min-width: 0;
-        }
+  <div class="aox-grid2">
 
-        .navbar-brand {
-            color: var(--aox-green-bright);
-            font-size: 1.05rem;
-            margin: 0;
-            padding: 0;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-width: 100%;
-        }
+    <section class="aox-card">
+      <div class="aox-card-head"><svg class="ic"><use href="#i-screen"/></svg><h3>屏幕与轮换</h3></div>
 
-        .navbar-brand:hover,
-        .navbar-brand:focus,
-        .navbar-brand:active {
-            color: var(--aox-green-bright);
-            background-color: transparent;
-            text-decoration: none;
-        }
-
-        /* 导航动作按钮：桌面右对齐，手机上换行后平分一行 */
-        .nav-actions {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-left: auto;
-        }
-
-        /* 所有主题按钮统一到这里，去掉散落的内联样式 */
-        .btn-aox {
-            background-color: transparent;
-            border: 3px solid var(--aox-green-bright);
-            border-radius: 0;
-            color: var(--aox-green-bright);
-            font-weight: bold;
-            font-size: 14px;
-            /* 原版 height:30px + line-height:10px，手机上难点中 */
-            min-height: 40px;
-            padding: 6px 14px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            white-space: nowrap;
-            text-decoration: none;
-            transition: all 0.3s ease;
-            box-sizing: border-box;
-        }
-
-        .btn-aox:hover,
-        .btn-aox:focus,
-        .btn-aox:active {
-            background-color: rgba(51, 255, 0, 0.2) !important;
-            color: var(--aox-green-bright) !important;
-            border-color: var(--aox-green-bright) !important;
-            text-decoration: none;
-        }
-
-        .btn-aox-white {
-            border-color: white;
-            color: white;
-        }
-
-        .btn-aox-white:hover,
-        .btn-aox-white:focus,
-        .btn-aox-white:active {
-            border-color: var(--aox-green-bright) !important;
-            color: var(--aox-green-bright) !important;
-        }
-
-        /* ---------------- 主体 ---------------- */
-        .config-card {
-            /* back.png 是 1500×1200，图里自带 LOGO 与外框。
-               实测可用区（相对卡片高度）：
-                 LOGO 行      7.5% – 13%
-                 表单可用区   16%  – 92.5%
-                 内框上横线   93.3% – 94.3%
-                 内框下横线   96.0% – 96.9%
-               原版 min-height:380px + 靠内容撑高，手机上内容最低点会到
-               94.7%，正好压在内框上横线上 → 看起来「表单超出框线」。 */
-            width: 100%;
-            max-width: 520px;
-            border-radius: 15px;
-            padding: 0;
-            background-image: url("{{ url_for('static', filename='images/back.png') }}");
-            /* 整张图完整铺满，不裁切（cover 会切掉 LOGO 与左右框线） */
-            background-size: 100% 100%;
-            background-position: center;
-            background-repeat: no-repeat;
-            border: none;
-            margin: 0 auto;
-            box-sizing: border-box;
-            display: flex;
-            flex-direction: column;
-            /* 内容一律限制在 92.5% 以内，给内框横线留余量 */
-            --head-h: 15%;
-            --foot-h: 11%;
-        }
-
-        .config-main {
-            padding: 20px 12px calc(24px + env(safe-area-inset-bottom));
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: calc(100vh - 90px);
-            min-height: calc(100dvh - 90px);
-        }
-
-        .config-card .card-body {
-            /* 表单区吃掉 LOGO 行与底部留白之间的高度，内容在里面垂直居中，
-               这样无论卡片多高，底部都不会越过 --foot-h 的边界 */
-            flex: 1 1 auto;
-            min-height: 0;
-            margin-top: var(--head-h);
-            margin-bottom: var(--foot-h);
-            padding: 0 8%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            box-sizing: border-box;
-            overflow-y: auto;
-        }
-
-        /* 每个设置行：复选框 + 标签在左，选项按钮在右；窄屏改上下堆叠 */
-        .setting-row {
-            position: relative;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 10px 0;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-        }
-
-        .setting-row:last-of-type {
-            border-bottom: none;
-        }
-
-        .setting-label {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            color: white;
-            font-weight: bold;
-            font-size: 15px;
-            margin: 0;
-            cursor: pointer;
-        }
-
-        .setting-option {
-            margin-left: auto;
-            flex-shrink: 0;
-        }
-
-        .form-check-input {
-            /* 视觉隐藏，但**必须仍可点击**：
-               原版用了 clip + pointer-events:none，等于把输入框彻底废掉，
-               只能靠 label 转发点击；而 label 又包着 input，转发关系混乱。
-               这里用 opacity:0 覆盖在 label 的方块位置上，本体就能被命中。 */
-            position: absolute;
-            left: 0;
-            /* 对齐 .form-check-label 左侧 20px 的方块（2px 边框） */
-            top: 50%;
-            transform: translateY(-50%);
-            width: 24px;
-            height: 24px;
-            margin: 0;
-            opacity: 0;
-            cursor: pointer;
-            z-index: 2;
-        }
-
-        .form-check-label {
-            color: white;
-            position: relative;
-            padding-left: 34px;
-            cursor: pointer;
-            user-select: none;
-            /* 加大可点高度，方便手指 */
-            min-height: 26px;
-            display: inline-flex;
-            align-items: center;
-        }
-
-        .form-check-label::before {
-            content: "";
-            position: absolute;
-            left: 0;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 20px;
-            height: 20px;
-            border: 2px solid white;
-            background-color: transparent;
-            transition: all 0.3s ease;
-        }
-
-        .form-check-input:checked + .form-check-label::before {
-            background-color: transparent;
-            border-color: white;
-        }
-
-        .form-check-input:checked + .form-check-label::after {
-            content: "";
-            position: absolute;
-            left: 4px;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 12px;
-            height: 12px;
-            background-color: var(--aox-green-bright);
-            transition: all 0.3s ease;
-        }
-
-        .form-check-input:disabled + .form-check-label::before {
-            border-color: white !important;
-            background-color: transparent !important;
-            opacity: 1 !important;
-        }
-
-        .form-check-input:disabled:checked + .form-check-label::after {
-            background-color: var(--aox-green-bright) !important;
-            left: 4px !important;
-        }
-
-        .form-check-input:disabled { opacity: 1 !important; }
-        .form-check-input:disabled ~ .form-check-label { opacity: 1 !important; }
-
-        .form-check-label::before,
-        .form-check-label::after {
-            pointer-events: none;
-            z-index: 1;
-        }
-
-        /* ---------------- 表单控件 ---------------- */
-        .form-label {
-            color: #b3b3b3;
-            font-size: 14px;
-        }
-
-        .form-control {
-            background-color: #333;
-            color: white;
-            border: 1px solid #444;
-            /* 触摸端字号 >= 16px，避免 iOS 聚焦时放大页面 */
-            font-size: 16px;
-            min-height: 44px;
-        }
-
-        .form-control:focus {
-            background-color: #333;
-            color: white;
-            border-color: var(--aox-green);
-            box-shadow: 0 0 0 0.2rem rgba(51, 204, 51, 0.25);
-        }
-
-        .btn-primary {
-            background-color: var(--aox-green);
-            border-color: #28a828;
-        }
-
-        .btn-primary:hover { background-color: #28a828; border-color: #1f7f1f; }
-
-        .card-header {
-            background-color: #1a1a1a;
-            color: var(--aox-green);
-            font-size: 1.2rem;
-        }
-
-        .dropdown-menu {
-            background-color: #2d2d2d;
-            border: 1px solid var(--aox-green-bright);
-            min-width: 140px;
-        }
-
-        .dropdown-item {
-            color: white;
-            padding: 10px 16px;
-        }
-
-        .dropdown-item:hover {
-            background-color: #92ff6a !important;
-            color: #121212 !important;
-        }
-
-        .dropdown-item:focus {
-            background-color: #28a828 !important;
-            color: white !important;
-        }
-
-        .submit-bar {
-            display: flex;
-            justify-content: flex-end;
-            padding-top: 18px;
-        }
-
-        /* ---------------- 提示消息 ---------------- */
-        #alertContainer {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 9999;
-            padding: max(8px, env(safe-area-inset-top)) 12px 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            pointer-events: none;
-        }
-
-        .alert-message {
-            padding: 12px 18px;
-            margin-bottom: 10px;
-            border: 3px solid;
-            border-radius: 0;
-            color: white;
-            font-weight: bold;
-            background-color: rgba(0, 0, 0, 0.88);
-            max-width: 560px;
-            width: 100%;
-            box-sizing: border-box;
-            animation: slideIn 0.3s ease-out;
-        }
-
-        .alert-success { border-color: #33ff00 !important; }
-        .alert-error { border-color: #ff3333 !important; }
-
-        @keyframes slideIn {
-            from { transform: translateY(-16px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-
-        /* ---------------- 断点 ---------------- */
-        /* 手机上：动作按钮平分一行，设置行改两段堆叠 */
-        @media (max-width: 576px) {
-            .nav-brand-group { flex: 1 1 100%; }
-            .nav-actions { width: 100%; margin-left: 0; }
-            .nav-actions .btn-aox,
-            .nav-actions > * { flex: 1 1 0; }
-            .nav-actions .dropdown { flex: 1 1 0; }
-            .nav-actions .dropdown > .btn-aox { width: 100%; }
-
-            .setting-row {
-                flex-wrap: wrap;
-                gap: 8px;
-            }
-
-            .setting-option {
-                margin-left: 0;
-                width: 100%;
-            }
-
-            .setting-option .btn-aox { width: 100%; }
-
-            .config-main {
-                padding: 14px 8px calc(20px + env(safe-area-inset-bottom));
-                min-height: calc(100vh - 120px);
-                min-height: calc(100dvh - 120px);
-            }
-
-            .config-card { padding: 14px; }
-            .submit-bar .btn-aox { width: 100%; }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .alert-message { animation: none; }
-            * { transition: none !important; }
-        }
-    </style>
-</head>
-<body>
-
-    <div id="alertContainer">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert-message alert-{{ category }}">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-    </div>
-
-    <!-- 导航栏 -->
-    <nav class="nav-header">
-        <div class="container">
-            <div class="nav-inner">
-                <div class="nav-brand-group">
-                    <a class="navbar-brand" href="#">{{ translations.admin_panel }}</a>
-
-                    <!-- 型号选择下拉框 -->
-                    <div class="dropdown">
-                        <button class="btn-aox dropdown-toggle"
-                                type="button"
-                                id="modelDropdown"
-                                data-bs-toggle="dropdown"
-                                aria-expanded="false">
-                            {{ 'WTR MAX' if type == 1 else 'GEM12' }}
-                        </button>
-                        <ul class="dropdown-menu" aria-labelledby="modelDropdown">
-                            <li><a class="dropdown-item" href="#" data-value="1">WTR MAX</a></li>
-                            <li><a class="dropdown-item" href="#" data-value="2">GEM12</a></li>
-                        </ul>
-                    </div>
-                </div>
-
-                <div class="nav-actions">
-                    <a href="{{ url_for('custom_panel') }}" class="btn-aox">{{ translations.custom_panel }}</a>
-                    <button class="btn-aox"
-                            type="button"
-                            data-bs-toggle="modal"
-                            data-bs-target="#passwordModal">
-                        {{ translations.modify_password }}
-                    </button>
-                    <a href="{{ url_for('logout') }}" class="btn-aox">{{ translations.logout }}</a>
-                </div>
-            </div>
+      <div class="aox-srow">
+        <div class="aox-lab"><b>开启屏幕</b><span>关掉后副屏保持黑屏，程序继续运行</span></div>
+        <div class="aox-ctl">
+          <span class="aox-switch-wrap">
+            <input class="aox-switch-input" type="checkbox" id="offDisplay" name="offDisplay"
+                   value="True" {% if offDisplay %}checked{% endif %}>
+            <span class="aox-switch {% if offDisplay %}is-on{% endif %}"></span>
+          </span>
         </div>
-    </nav>
+      </div>
 
-    <!-- 配置主体 -->
-    <div class="config-main">
-        <div class="card config-card">
-            <div class="card-body">
-                <form method="POST">
-                    <!-- 启用屏幕 -->
-                    <div class="setting-row">
-                        <input class="form-check-input" type="checkbox" id="offDisplay" name="offDisplay" value="True" {% if offDisplay %}checked{% endif %}>
-                        <label class="setting-label form-check-label" for="offDisplay">
-                            <span>{{ translations.enable_screen }}</span>
-                        </label>
-                        <div class="setting-option">
-                            <button type="button" class="btn-aox btn-aox-white" id="languageButton">
-                                {{ language_options[language] }}
-                            </button>
-                        </div>
-                        <input type="hidden" name="language" id="languageButtonInput" value="{{ language }}">
-                    </div>
-
-                    <!-- 控制电脑参数 -->
-                    <div class="setting-row">
-                        <input class="form-check-input" type="checkbox" id="controlParams" name="controlParams" value="True" {% if controlParams %}checked{% endif %}>
-                        <label class="setting-label form-check-label" for="controlParams">
-                            <span>{{ translations.monitor_params }}</span>
-                        </label>
-                        <div class="setting-option">
-                            <button type="button" class="btn-aox btn-aox-white" id="timeButton">
-                                {{ switchTime }}S
-                            </button>
-                        </div>
-                        <input type="hidden" name="switchTime" id="timeButtonInput" value="{{ switchTime }}">
-                    </div>
-
-                    <!-- 控制硬盘温度 -->
-                    <div class="setting-row">
-                        <input class="form-check-input" type="checkbox" id="controlDiskTemp" name="controlDiskTemp" value="True" {% if controlDiskTemp %}checked{% endif %}>
-                        <label class="setting-label form-check-label" for="controlDiskTemp">
-                            <span>{{ translations.monitor_disk_temp }}</span>
-                        </label>
-                        <div class="setting-option">
-                            <button type="button" class="btn-aox btn-aox-white" id="themeButton" data-input-name="theme">
-                                {{ theme_options[theme] }}
-                            </button>
-                        </div>
-                        <input type="hidden" name="theme" id="themeButtonInput" value="{{ theme }}">
-                    </div>
-
-                    <!-- 自定义面板 / 电源管理 -->
-                    <div class="setting-row">
-                        <input class="form-check-input" type="checkbox" id="customPanel" name="customPanel" value="True" {% if customPanel %}checked{% endif %}>
-                        <label class="setting-label form-check-label" for="customPanel">
-                            <span>{{ translations.custom_panel }}</span>
-                        </label>
-                        <div class="setting-option">
-                            <button type="button" class="btn-aox btn-aox-white" id="modeButton" data-input-name="operationMode">
-                                {{ mode_options[operationMode] }}
-                            </button>
-                        </div>
-                        <input type="hidden" name="operationMode" id="modeButtonInput" value="{{ operationMode }}">
-                    </div>
-
-                    <input type="hidden" name="type" id="type" value="{{ type }}">
-
-                    <div class="submit-bar">
-                        <button type="submit" class="btn-aox" style="min-width:96px;">
-                            {{ translations.submit }}
-                        </button>
-                    </div>
-                </form>
-            </div>
+      <div class="aox-srow">
+        <div class="aox-lab"><b>轮换间隔</b><span>两张面板之间停留的时间</span></div>
+        <div class="aox-ctl">
+          <div class="aox-step" data-aox-step="switchTimeInput"
+               data-values="{{ switch_choices|join(',') }}" data-unit=" S">
+            <button type="button" class="aox-ib" data-dir="-1" aria-label="减少">
+              <svg class="ic ic-sm"><use href="#i-minus"/></svg>
+            </button>
+            <span class="aox-val">{{ switchTime }} S</span>
+            <button type="button" class="aox-ib" data-dir="1" aria-label="增加">
+              <svg class="ic ic-sm"><use href="#i-plus"/></svg>
+            </button>
+          </div>
         </div>
-    </div>
+        <input type="hidden" name="switchTime" id="switchTimeInput" value="{{ switchTime }}">
+      </div>
 
-    <!-- 密码修改模态框 -->
-    <div class="modal fade" id="passwordModal" tabindex="-1" aria-labelledby="passwordModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content" style="background-color: #2d2d2d; color: white;">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="passwordModalLabel">{{ translations.modify_password }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="filter: invert(1);"></button>
-                </div>
-                <form method="POST" action="{{ url_for('change_password') }}">
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label for="currentPassword" class="form-label">{{ translations.current_password }}</label>
-                            <input type="password" class="form-control" id="currentPassword" name="current_password" autocomplete="current-password" required>
-                        </div>
-                        <div class="mb-3">
-                            <label for="newPassword" class="form-label">{{ translations.new_password }}</label>
-                            <input type="password" class="form-control" id="newPassword" name="new_password" autocomplete="new-password" required>
-                        </div>
-                        <div class="mb-3">
-                            <label for="confirmPassword" class="form-label">{{ translations.confirm_password }}</label>
-                            <input type="password" class="form-control" id="confirmPassword" name="confirm_password" autocomplete="new-password" required>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ translations.cancel }}</button>
-                        <button type="submit" class="btn btn-primary">{{ translations.submit }}</button>
-                    </div>
-                </form>
-            </div>
+      <div class="aox-srow is-stacked">
+        <div class="aox-lab"><b>主题</b><span>内置面板的背景风格</span></div>
+        <div class="aox-ctl">
+          <div class="aox-seg is-block" data-aox-seg="themeInput">
+            {% for name in theme_options %}
+            <span data-value="{{ loop.index0 }}" class="{% if loop.index0 == theme %}is-on{% endif %}">{{ name }}</span>
+            {% endfor %}
+          </div>
         </div>
+        <input type="hidden" name="theme" id="themeInput" value="{{ theme }}">
+      </div>
+
+      <div class="aox-srow">
+        <div class="aox-lab"><b>使用自定义面板</b>
+          <span>打开后只显示「面板库」里启用的自定义面板</span></div>
+        <div class="aox-ctl">
+          <span class="aox-switch-wrap">
+            <input class="aox-switch-input" type="checkbox" id="customPanel" name="customPanel"
+                   value="True" {% if customPanel %}checked{% endif %}>
+            <span class="aox-switch {% if customPanel %}is-on{% endif %}"></span>
+          </span>
+        </div>
+      </div>
+
+      <div class="aox-srow is-stacked">
+        <div class="aox-lab"><b>型号</b><span>换型号会重置内置面板的布局</span></div>
+        <div class="aox-ctl">
+          <div class="aox-seg is-block" data-aox-seg="typeInput">
+            <span data-value="1" class="{% if type == 1 %}is-on{% endif %}">WTR MAX</span>
+            <span data-value="2" class="{% if type == 2 %}is-on{% endif %}">GEM12</span>
+          </div>
+        </div>
+        <input type="hidden" name="type" id="typeInput" value="{{ type }}">
+      </div>
+    </section>
+
+    <section class="aox-card">
+      <div class="aox-card-head"><svg class="ic"><use href="#i-gauge"/></svg><h3>数据采集</h3></div>
+
+      <div class="aox-srow">
+        <div class="aox-lab"><b>监控电脑参数</b><span>CPU、内存、显卡、网络</span></div>
+        <div class="aox-ctl">
+          <span class="aox-switch-wrap">
+            <input class="aox-switch-input" type="checkbox" id="controlParams" name="controlParams"
+                   value="True" {% if controlParams %}checked{% endif %}>
+            <span class="aox-switch {% if controlParams %}is-on{% endif %}"></span>
+          </span>
+        </div>
+      </div>
+
+      <div class="aox-srow">
+        <div class="aox-lab"><b>监控硬盘温度</b><span>读取存储设备的温度与占用</span></div>
+        <div class="aox-ctl">
+          <span class="aox-switch-wrap">
+            <input class="aox-switch-input" type="checkbox" id="controlDiskTemp" name="controlDiskTemp"
+                   value="True" {% if controlDiskTemp %}checked{% endif %}>
+            <span class="aox-switch {% if controlDiskTemp %}is-on{% endif %}"></span>
+          </span>
+        </div>
+      </div>
+
+      <div class="aox-srow">
+        <div class="aox-lab"><b>硬盘轮询周期</b><span>温度变化慢，可以调长以降低开销</span></div>
+        <div class="aox-ctl">
+          <div class="row g2">
+            <input class="aox-inp mono" type="number" name="diskUpdate" min="10" max="3600"
+                   value="{{ diskUpdate }}" style="width:96px">
+            <span class="sm t2">秒</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="aox-srow is-stacked">
+        <div class="aox-lab"><b>界面语言</b><span>后台界面的显示语言</span></div>
+        <div class="aox-ctl">
+          <div class="aox-seg is-block" data-aox-seg="languageInput">
+            {% for name in language_options %}
+            <span data-value="{{ loop.index0 }}" class="{% if loop.index0 == language %}is-on{% endif %}">{{ name }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <input type="hidden" name="language" id="languageInput" value="{{ language }}">
+      </div>
+    </section>
+  </div>
+
+  <div class="aox-grid2">
+    <section class="aox-card">
+      <div class="aox-card-head">
+        <svg class="ic"><use href="#i-bolt"/></svg><h3>电源模式</h3>
+        <div class="sp"></div><span class="aox-sub">需保存</span>
+      </div>
+      <div class="aox-card-body">
+        <div class="aox-seg is-block" data-aox-seg="operationModeInput">
+          {% for name in mode_options %}
+          <span data-value="{{ loop.index0 }}" class="{% if loop.index0 == operationMode %}is-on{% endif %}">{{ name }}</span>
+          {% endfor %}
+        </div>
+        <input type="hidden" name="operationMode" id="operationModeInput" value="{{ operationMode }}">
+        <div class="aox-note-row">
+          <svg class="ic ic-sm"><use href="#i-info"/></svg>
+          性能模式会放宽功耗墙，机身温度会随之升高
+        </div>
+      </div>
+    </section>
+
+    <section class="aox-card">
+      <div class="aox-card-head">
+        <svg class="ic"><use href="#i-link"/></svg><h3>Home Assistant</h3>
+        <div class="sp"></div><span class="aox-sub">需保存</span>
+      </div>
+      <div class="aox-card-body">
+        <div class="aox-ha">
+          <div class="rowf">
+            <label for="haUrl">服务地址</label>
+            <input class="aox-inp mono" id="haUrl" name="ha_url" type="url"
+                   placeholder="http://homeassistant.local:8123" value="{{ ha_url }}">
+          </div>
+          <div class="rowf">
+            <label for="haToken">长期令牌</label>
+            <input class="aox-inp mono" id="haToken" name="ha_token" type="password"
+                   placeholder="留空表示不启用" value="{{ ha_token }}">
+          </div>
+          <div class="rowf">
+            <label></label>
+            <span class="t3 xs">填好地址和令牌后保存，副屏即可显示 Home Assistant 里的实体</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="aox-grid2">
+    <section class="aox-card">
+      <div class="aox-card-head"><svg class="ic"><use href="#i-lock"/></svg><h3>账号安全</h3></div>
+
+      <div class="aox-srow">
+        <div class="aox-lab"><b>用户名</b><span>登录后台用的账号</span></div>
+        <div class="aox-ctl"><b class="mono">admin</b></div>
+      </div>
+
+      <div class="aox-srow">
+        <div class="aox-lab"><b>密码</b><span>建议定期更换</span></div>
+        <div class="aox-ctl">
+          <button class="aox-btn" type="button" data-aox-open="pwModal">修改密码</button>
+        </div>
+      </div>
+
+      <div class="aox-srow">
+        <div class="aox-lab"><b>自动退出</b><span>无操作多久后需要重新登录</span></div>
+        <div class="aox-ctl"><b class="mono">{{ auto_logout_minutes }}</b><span class="sm t2">分钟</span></div>
+      </div>
+
+      <div class="aox-srow">
+        <div class="aox-lab"><b>登录失败锁定</b><span>连续 5 次输错后锁定 5 分钟</span></div>
+        <div class="aox-ctl"><span class="sm t2">固定开启</span></div>
+      </div>
+    </section>
+
+    <section class="aox-card aox-danger">
+      <div class="aox-card-head"><svg class="ic"><use href="#i-warn"/></svg><h3>备份与重置</h3></div>
+
+      <div class="aox-srow">
+        <div class="aox-lab"><b>导出全部自定义面板</b><span>逐个面板导出为 zip，可从面板库操作</span></div>
+        <div class="aox-ctl">
+          <a class="aox-btn" href="{{ url_for('library') }}">
+            <svg class="ic ic-sm"><use href="#i-grid"/></svg>去面板库
+          </a>
+        </div>
+      </div>
+
+      <div class="aox-srow">
+        <div class="aox-lab"><b>恢复默认设置</b><span>把设置项恢复到初始值，自定义面板保留</span></div>
+        <div class="aox-ctl">
+          <button class="aox-btn is-danger" type="submit" form="resetForm"
+                  data-aox-confirm="确定把设置恢复为默认值吗？自定义面板会保留。">恢复默认</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="aox-card">
+    <div class="aox-card-head"><svg class="ic"><use href="#i-info"/></svg><h3>关于</h3></div>
+    <div class="aox-card-body">
+      <div class="aox-about">
+        <div><span class="xs t3">版本</span><b class="mono">{{ app_version }}</b></div>
+        <div><span class="xs t3">服务状态</span><b>{% if state.serial %}运行中{% else %}运行中（副屏未连接）{% endif %}</b></div>
+        <div><span class="xs t3">累计推帧</span><b class="mono">{{ state.frames }}</b></div>
+        <div><span class="xs t3">运行时长</span><b class="mono">{{ (state.uptime // 3600)|int }} 小时</b></div>
+      </div>
     </div>
+  </section>
+</div>
+</form>
 
-    <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+<form id="resetForm" method="POST" action="{{ url_for('reset_settings') }}"></form>
 
-    <script>
-    // 从模板注入动态选项数据
-    const dynamicOptions = {
-        languageOptions: {{ language_options|tojson }},
-        themeOptions: {{ theme_options|tojson }},
-        modeOptions: {{ mode_options|tojson }}
-    };
-
-    const buttonConfigs = [
-        { elementId: "languageButton", inputId: "languageButtonInput", options: dynamicOptions.languageOptions },
-        { elementId: "modeButton", inputId: "modeButtonInput", options: dynamicOptions.modeOptions },
-        { elementId: "themeButton", inputId: "themeButtonInput", options: dynamicOptions.themeOptions },
-        { elementId: "timeButton", inputId: "timeButtonInput", options: ["5", "10", "30", "60"] }
-    ];
-
-    buttonConfigs.forEach(function (config) {
-        const button = document.getElementById(config.elementId);
-        const input = document.getElementById(config.inputId);
-        if (!button || !input) return;
-
-        function syncLabel() {
-            if (config.elementId === "timeButton") {
-                button.textContent = input.value + 'S';
-            } else {
-                const currentIndex = parseInt(input.value, 10) || 0;
-                button.textContent = config.options[currentIndex];
-            }
-        }
-        syncLabel();
-
-        button.addEventListener('click', function () {
-            if (config.elementId === "timeButton") {
-                const currentValue = button.textContent.replace('S', '');
-                const currentIndex = config.options.indexOf(currentValue);
-                const nextIndex = (currentIndex + 1) % config.options.length;
-                input.value = config.options[nextIndex];
-            } else {
-                const currentIndex = config.options.indexOf(button.textContent.trim());
-                const nextIndex = (currentIndex + 1) % config.options.length;
-                input.value = nextIndex;
-            }
-            syncLabel();
-        });
-    });
-
-    // 型号选择逻辑
-    document.querySelectorAll('.dropdown-item').forEach(function (item) {
-        item.addEventListener('click', function (e) {
-            e.preventDefault();
-            const selectedValue = this.dataset.value;
-            const currentValue = document.getElementById('type').value;
-
-            if (selectedValue !== currentValue) {
-                if (confirm("{{ translations.model_change_warning }}")) {
-                    document.getElementById('type').value = selectedValue;
-                    document.getElementById('modelDropdown').textContent =
-                        selectedValue == 1 ? 'WTR MAX' : 'GEM12';
-                }
-            }
-        });
-    });
-
-    // 统一提示处理
-    document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('.alert-message').forEach(function (alert) {
-            if (alert.textContent.trim().length > 0) {
-                alert.style.display = 'block';
-                setTimeout(function () { alert.style.display = 'none'; }, 2000);
-            }
-        });
-    });
-    </script>
-</body>
-</html>
+<div class="aox-modal" id="pwModal">
+  <div class="aox-dialog">
+    <div class="aox-dialog-head">
+      <svg class="ic"><use href="#i-lock"/></svg>
+      <b>修改密码</b>
+      <button class="aox-ib" type="button" data-aox-close aria-label="关闭">
+        <svg class="ic"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <form method="POST" action="{{ url_for('change_password') }}">
+      <div class="aox-dialog-body">
+        <div class="aox-field">
+          <label for="current_password">当前密码</label>
+          <input class="aox-inp" id="current_password" name="current_password"
+                 type="password" autocomplete="current-password" required>
+        </div>
+        <div class="aox-field">
+          <label for="new_password">新密码</label>
+          <input class="aox-inp" id="new_password" name="new_password"
+                 type="password" autocomplete="new-password" required>
+        </div>
+        <div class="aox-field">
+          <label for="confirm_password">确认新密码</label>
+          <input class="aox-inp" id="confirm_password" name="confirm_password"
+                 type="password" autocomplete="new-password" required>
+        </div>
+        <div class="aox-note-row" style="margin-top:0">
+          <svg class="ic ic-sm"><use href="#i-info"/></svg>
+          修改成功后需要用新密码重新登录。
+        </div>
+      </div>
+      <div class="aox-dialog-foot">
+        <button class="aox-btn" type="button" data-aox-close>取消</button>
+        <button class="aox-btn is-primary" type="submit">确认修改</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

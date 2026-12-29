@@ -1,0 +1,253 @@
+{% extends "_layout.html" %}
+{% block crumb %}
+<div class="crumb">共 {{ panels|length }} 张面板，其中 {{ rotating|length }} 张在轮换</div>
+{% endblock %}
+
+{% block top_actions %}
+  <button class="aox-btn" type="button" data-aox-open="importModal">
+    <svg class="ic ic-sm"><use href="#i-upload"/></svg>导入面板
+  </button>
+  <a class="aox-btn is-primary" href="{{ url_for('custom_panel') }}">
+    <svg class="ic ic-sm"><use href="#i-plus"/></svg>新建面板
+  </a>
+{% endblock %}
+
+{% block mtop_actions %}
+  <button class="aox-ib" type="button" data-aox-open="importModal" aria-label="导入面板">
+    <svg class="ic"><use href="#i-upload"/></svg>
+  </button>
+  <a class="aox-ib" href="{{ url_for('custom_panel') }}" aria-label="新建面板">
+    <svg class="ic"><use href="#i-plus"/></svg>
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="aox-lib">
+
+  <section class="aox-card">
+    <div class="aox-card-head">
+      <svg class="ic"><use href="#i-refresh"/></svg>
+      <h3>轮换顺序</h3>
+      <span class="aox-sub">按顺序轮播；间隔在概览页调</span>
+      <div class="sp"></div>
+      <span class="aox-badge">{{ rotating|length }} 张</span>
+    </div>
+    <div class="aox-card-body">
+      {% if rotating %}
+      <div class="aox-order">
+        {% for p in rotating %}
+        <div class="aox-slot">
+          <div class="aox-slot-hd">
+            <svg class="ic ic-sm"><use href="#i-grip"/></svg>
+            <b>{{ p.rotation_pos }}</b>
+            <span class="sp"></span>
+            <i class="aox-dot {% if loop.index0 == 0 %}is-ok{% endif %}"></i>
+          </div>
+          <div class="aox-screen"><img src="{{ p.img_url }}" alt="{{ p.name }}" loading="lazy"></div>
+          <div class="aox-slot-ft">
+            <b>{{ p.name }}</b>
+            <button class="aox-ib" type="button" style="width:24px;height:24px"
+                    data-rotate-action="{{ url_for('panel_rotate') }}"
+                    data-rotate-remove="{{ p.id }}" aria-label="移出轮换">
+              <svg class="ic ic-sm"><use href="#i-x"/></svg>
+            </button>
+          </div>
+          <div class="aox-slot-ft" style="margin-top:4px">
+            <button class="aox-btn is-sm" type="button" style="height:26px;padding:0 8px"
+                    data-rotate-action="{{ url_for('panel_rotate') }}"
+                    data-rotate-id="{{ p.id }}" data-rotate-move="up" aria-label="上移">
+              <svg class="ic ic-sm"><use href="#i-chev-u"/></svg>
+            </button>
+            <button class="aox-btn is-sm" type="button" style="height:26px;padding:0 8px"
+                    data-rotate-action="{{ url_for('panel_rotate') }}"
+                    data-rotate-id="{{ p.id }}" data-rotate-move="down" aria-label="下移">
+              <svg class="ic ic-sm"><use href="#i-chev-d"/></svg>
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+        <a class="aox-slot aox-slot-add" href="#all-panels">
+          <svg class="ic ic-lg"><use href="#i-plus"/></svg>加入轮换
+        </a>
+        <div class="sp"></div>
+        <div class="aox-rot-hint">
+          <span class="t3 xs">系统面板不参与轮换时只是不显示，不会被删除</span>
+        </div>
+      </div>
+      {% else %}
+      <div class="aox-note-row" style="margin-top:0">
+        <svg class="ic ic-sm"><use href="#i-warn"/></svg>
+        轮换里还没有面板，副屏只会显示第一张系统面板。
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="aox-lib-bar" id="all-panels">
+    <div class="aox-seg" data-aox-seg="libFilter">
+      <span data-value="all" class="is-on">全部 {{ panels|length }}</span>
+      <span data-value="system">系统 {{ system_count }}</span>
+      <span data-value="custom">自定义 {{ custom_count }}</span>
+    </div>
+    <div class="sp"></div>
+    <div class="aox-lib-search">
+      <input class="aox-inp" type="search" id="libSearch" placeholder="搜索面板名称">
+    </div>
+  </div>
+
+  <div class="aox-grid4" id="panelGrid">
+    {% for p in panels %}
+    <article class="aox-pcard {% if p.checked %}is-on{% endif %}"
+             data-panel-card="{{ p.id }}"
+             data-kind="{{ p.kind }}"
+             data-name="{{ p.name }}">
+      <div class="pv">
+        <div class="aox-screen"><img src="{{ p.img_url }}" alt="{{ p.name }}" loading="lazy"></div>
+        <span class="kind">
+          {% if p.kind == 'system' %}
+          <svg class="ic"><use href="#i-lock"/></svg>系统
+          {% else %}
+          <svg class="ic"><use href="#i-layers"/></svg>自定义
+          {% endif %}
+        </span>
+      </div>
+      <div class="bd">
+        <div class="nm">
+          <b title="{{ p.name }}">{{ p.name }}</b>
+          {% if p.kind == 'custom' %}
+          <span class="aox-switch-wrap" data-panel-toggle="{{ url_for('panel_toggle') }}">
+            <input class="aox-switch-input" type="checkbox" data-panel-id="{{ p.id }}"
+                   {% if p.checked %}checked{% endif %} aria-label="启用 {{ p.name }}">
+            <span class="aox-switch {% if p.checked %}is-on{% endif %}"></span>
+          </span>
+          {% elif p.in_rotation %}
+          <span class="aox-badge is-ok"><i class="aox-dot is-ok"></i>轮换中</span>
+          {% else %}
+          <button class="aox-btn is-sm" type="button" style="height:24px"
+                  data-rotate-action="{{ url_for('panel_rotate') }}"
+                  data-rotate-add="{{ p.id }}">加入轮换</button>
+          {% endif %}
+        </div>
+        <div class="mt">
+          <span class="mono">{{ p.elements }}</span>个元素
+          <span>·</span>
+          <span>{{ p.theme }}</span>
+        </div>
+        <div class="acts">
+          <a class="aox-ib" href="{{ url_for('custom_panel') }}" title="编辑">
+            <svg class="ic ic-sm"><use href="#i-layers"/></svg>
+          </a>
+          {% if p.kind == 'custom' %}
+          <button class="aox-ib" type="button" title="复制"
+                  data-panel-action="{{ url_for('panel_copy') }}"
+                  data-panel-copy="{{ p.id }}">
+            <svg class="ic ic-sm"><use href="#i-copy"/></svg>
+          </button>
+          <a class="aox-ib" href="{{ url_for('export_panel', panel_id=p.id) }}" title="导出">
+            <svg class="ic ic-sm"><use href="#i-download"/></svg>
+          </a>
+          <div class="sp"></div>
+          <button class="aox-ib" type="button" title="删除"
+                  data-panel-action="{{ url_for('panel_delete') }}"
+                  data-panel-delete="{{ p.id }}" data-panel-name="{{ p.name }}">
+            <svg class="ic ic-sm"><use href="#i-trash"/></svg>
+          </button>
+          {% else %}
+          <div class="sp"></div>
+          <span class="aox-ib" style="opacity:.35" title="系统面板不可删除">
+            <svg class="ic ic-sm"><use href="#i-trash"/></svg>
+          </span>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+
+    <a class="aox-pcard aox-pcard-add" href="{{ url_for('custom_panel') }}">
+      <svg class="ic ic-lg"><use href="#i-plus"/></svg>
+      <span>新建空白面板</span>
+    </a>
+  </div>
+
+  <div class="aox-note-row">
+    <svg class="ic ic-sm"><use href="#i-info"/></svg>
+    自定义面板要在「设置 → 使用自定义面板」里打开总开关，才会在副屏上显示。
+    {% if not customPanel %}<b style="color:var(--warn)">当前未开启。</b>{% endif %}
+  </div>
+</div>
+
+<div class="aox-modal" id="importModal">
+  <div class="aox-dialog">
+    <div class="aox-dialog-head">
+      <svg class="ic"><use href="#i-upload"/></svg>
+      <b>导入面板</b>
+      <button class="aox-ib" type="button" data-aox-close aria-label="关闭">
+        <svg class="ic"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <form id="importForm" action="{{ url_for('import_panel') }}" method="POST"
+          enctype="multipart/form-data">
+      <div class="aox-dialog-body">
+        <div class="aox-field">
+          <label for="importFile">选择导出过的 .zip 文件</label>
+          <input class="aox-inp" id="importFile" name="file" type="file" accept=".zip" required>
+        </div>
+        <div class="aox-note-row" style="margin-top:0">
+          <svg class="ic ic-sm"><use href="#i-info"/></svg>
+          同名 id 的面板会被覆盖，其余面板不受影响。
+        </div>
+      </div>
+      <div class="aox-dialog-foot">
+        <button class="aox-btn" type="button" data-aox-close>取消</button>
+        <button class="aox-btn is-primary" type="submit">导入</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// 面板库的筛选与搜索：纯前端过滤，数据都在 DOM 里
+(function () {
+  var grid = document.getElementById('panelGrid');
+  var search = document.getElementById('libSearch');
+  var filter = 'all';
+  if (!grid) return;
+
+  function apply() {
+    var q = (search && search.value || '').trim().toLowerCase();
+    grid.querySelectorAll('[data-panel-card]').forEach(function (card) {
+      var okKind = filter === 'all' || card.getAttribute('data-kind') === filter;
+      var okName = !q || (card.getAttribute('data-name') || '').toLowerCase().indexOf(q) >= 0;
+      card.style.display = okKind && okName ? '' : 'none';
+    });
+  }
+
+  grid.addEventListener('click', function (ev) {
+    var seg = ev.target.closest('.aox-seg [data-value]');
+    if (!seg) return;
+    filter = seg.getAttribute('data-value');
+    apply();
+  });
+  if (search) search.addEventListener('input', apply);
+})();
+
+// 导入：走 fetch，成功后刷新列表
+(function () {
+  var form = document.getElementById('importForm');
+  if (!form) return;
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var fd = new FormData(form);
+    fetch(form.action, { method: 'POST', body: fd })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok) { location.reload(); }
+        else { alert('导入失败：' + ((res && res.error) || '未知错误')); }
+      })
+      .catch(function () { alert('导入失败：网络错误'); });
+  });
+})();
+</script>
+{% endblock %}

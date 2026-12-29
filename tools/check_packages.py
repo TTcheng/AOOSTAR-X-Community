@@ -140,6 +140,11 @@ def check_linux(tar_path: Path, version: str) -> None:
         check("含 aoostar 包源码", f"{root}/app/aoostar/web.py" in names)
         check("含 miniweb 零依赖运行时", f"{root}/app/aoostar/miniweb.py" in names)
         check("含 resources 模板", f"{root}/resources/static/web/login.html" in names)
+        # 0.3.0 起界面靠这三样：设计令牌样式表、通用脚本、内联图标雪碧
+        check("含界面样式表 aox.css", f"{root}/resources/static/css/aox.css" in names)
+        check("含界面脚本 aox.js", f"{root}/resources/static/js/aox.js" in names)
+        check("含图标雪碧 icons.svg",
+              f"{root}/resources/static/images/icons.svg" in names)
         check("含 resources 主题图", f"{root}/resources/sys_img/default_1_index.jpg" in names)
         check("含 resources 主字体 NotoSansCJK-Bold.ttc",
               f"{root}/resources/fonts/NotoSansCJK-Bold.ttc" in names)

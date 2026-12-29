@@ -1,0 +1,155 @@
+<style>
+.set{display:flex;flex-direction:column;gap:var(--s6)}
+.set .grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s6);align-items:start}
+.set .seg.full{display:flex}.set .seg.full span{flex:1 1 0;text-align:center}
+.set .srow .ctl .sel{min-width:168px}
+.set .inline{display:flex;align-items:center;gap:8px}
+.set .inline .inp{width:96px}
+.pw-mask{letter-spacing:.18em;color:var(--tx-3)}
+.danger-zone{border-color:rgba(255,107,107,.28)}
+.danger-zone .card-h{color:var(--err)}
+.danger-zone .card-h svg{color:var(--err)}
+.ha{display:flex;flex-direction:column;gap:10px}
+.ha .rowf{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:12px}
+.ha .rowf>label{font-size:var(--f-sm);color:var(--tx-2)}
+.ha .inp{height:36px}
+.ha .inp.mono{font-family:var(--mono);font-size:var(--f-sm)}
+</style>
+
+<div class="top">
+  <div>
+    <h1>设置</h1>
+    <div class="crumb">改动即时生效；只有标了「保存」的分组需要点一下</div>
+  </div>
+  <div class="sp"></div>
+  <button class="btn ghost"><svg class="ic sm"><use href="#i-undo"/></svg>放弃修改</button>
+  <button class="btn pri"><svg class="ic sm"><use href="#i-save"/></svg>保存设置</button>
+</div>
+
+<div class="body narrow">
+  <div class="set">
+
+    <div class="grid2">
+      <section class="card">
+        <div class="card-h"><svg class="ic"><use href="#i-screen"/></svg><h3>屏幕与轮换</h3></div>
+        <div class="srow">
+          <div class="lab"><b>开启屏幕</b><span>关掉后副屏保持黑屏，程序继续运行</span></div>
+          <div class="ctl"><span class="sw on"></span></div>
+        </div>
+        <div class="srow">
+          <div class="lab"><b>轮换间隔</b><span>两张面板之间停留的时间</span></div>
+          <div class="ctl">
+            <div class="step"><span class="ib"><svg class="ic sm"><use href="#i-minus"/></svg></span><span class="val">30 S</span><span class="ib"><svg class="ic sm"><use href="#i-plus"/></svg></span></div>
+          </div>
+        </div>
+        <div class="srow">
+          <div class="lab"><b>主题</b><span>内置面板的背景风格</span></div>
+          <div class="ctl"><div class="sel">默认主题<svg class="ic sm"><use href="#i-chev-d"/></svg></div></div>
+        </div>
+        <div class="srow">
+          <div class="lab"><b>使用自定义面板</b><span>打开后只显示「面板库」里勾选的自定义面板</span></div>
+          <div class="ctl"><span class="sw"></span></div>
+        </div>
+        <div class="srow">
+          <div class="lab"><b>型号</b><span>换型号会重置内置面板的布局</span></div>
+          <div class="ctl"><div class="seg"><span class="on">WTR MAX</span><span>GEM12</span></div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><svg class="ic"><use href="#i-gauge"/></svg><h3>数据采集</h3></div>
+        <div class="srow">
+          <div class="lab"><b>监控电脑参数</b><span>CPU、内存、显卡、网络</span></div>
+          <div class="ctl"><span class="sw on"></span></div>
+        </div>
+        <div class="srow">
+          <div class="lab"><b>监控硬盘温度</b><span>读取存储设备的温度与占用</span></div>
+          <div class="ctl"><span class="sw on"></span></div>
+        </div>
+        <div class="srow">
+          <div class="lab"><b>硬盘轮询周期</b><span>温度变化慢，可以调长以降低开销</span></div>
+          <div class="ctl"><div class="inline"><div class="inp mono">300</div><span class="sm t2">秒</span></div></div>
+        </div>
+        <div class="srow">
+          <div class="lab"><b>界面语言</b><span>后台界面的显示语言</span></div>
+          <div class="ctl"><div class="sel">中文<svg class="ic sm"><use href="#i-chev-d"/></svg></div></div>
+        </div>
+        <div class="srow">
+          <div class="lab"><b>开机自动启动</b><span>随系统启动副屏服务</span></div>
+          <div class="ctl"><span class="sw on"></span></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="card">
+        <div class="card-h"><svg class="ic"><use href="#i-bolt"/></svg><h3>电源模式</h3><div class="sp"></div><span class="sub">需保存</span></div>
+        <div class="card-b">
+          <div class="seg full" style="width:100%"><span class="on">平衡模式</span><span>性能模式</span><span>节能模式</span><span>30 W</span><span>20 W</span><span>10 W</span></div>
+          <div class="note" style="margin-top:12px"><svg class="ic"><use href="#i-info"/></svg>性能模式会放宽功耗墙，机身温度会随之升高</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><svg class="ic"><use href="#i-link"/></svg><h3>Home Assistant</h3><div class="sp"></div><span class="sub">需保存</span></div>
+        <div class="card-b">
+          <div class="ha">
+            <div class="rowf"><label>服务地址</label><div class="inp mono"><span class="t3">http://</span>homeassistant.local:8123</div></div>
+            <div class="rowf"><label>长期令牌</label><div class="inp mono pw-mask">••••••••••••••••••••••••</div></div>
+            <div class="rowf"><label>刷新间隔</label><div class="inline"><div class="inp mono">60</div><span class="sm t2">秒</span></div></div>
+            <div class="rowf"><label></label>
+              <div class="row g2">
+                <button class="btn sm"><svg class="ic sm"><use href="#i-refresh"/></svg>测试连接</button>
+                <span class="badge err"><i class="dot err"></i>连接失败 · 请检查地址与令牌</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="card">
+        <div class="card-h"><svg class="ic"><use href="#i-lock"/></svg><h3>账号安全</h3></div>
+        <div class="srow">
+          <div class="lab"><b>用户名</b><span>登录后台用的账号</span></div>
+          <div class="ctl"><b class="mono">admin</b></div>
+        </div>
+        <div class="srow">
+          <div class="lab"><b>密码</b><span>仍在使用默认密码 <span class="mono">123456</span></span></div>
+          <div class="ctl"><span class="badge warn"><i class="dot warn"></i>建议修改</span><button class="btn">修改密码</button></div>
+        </div>
+        <div class="srow">
+          <div class="lab"><b>自动退出</b><span>无操作 30 分钟后需要重新登录</span></div>
+          <div class="ctl"><div class="sel">30 分钟<svg class="ic sm"><use href="#i-chev-d"/></svg></div></div>
+        </div>
+        <div class="srow">
+          <div class="lab"><b>登录失败锁定</b><span>连续 5 次输错后锁定 5 分钟</span></div>
+          <div class="ctl"><span class="t2 sm">固定开启</span></div>
+        </div>
+      </section>
+
+      <section class="card danger-zone">
+        <div class="card-h"><svg class="ic"><use href="#i-warn"/></svg><h3>备份与重置</h3></div>
+        <div class="srow">
+          <div class="lab"><b>导出全部设置</b><span>包含自定义面板，导出为 JSON</span></div>
+          <div class="ctl"><button class="btn"><svg class="ic sm"><use href="#i-download"/></svg>导出</button></div>
+        </div>
+        <div class="srow">
+          <div class="lab"><b>恢复出厂设置</b><span>清空自定义面板并回到默认主题</span></div>
+          <div class="ctl"><button class="btn danger">恢复出厂</button></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-h"><svg class="ic"><use href="#i-info"/></svg><h3>关于</h3></div>
+      <div class="card-b" style="display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s4);padding-top:var(--s4);padding-bottom:var(--s4)">
+        <div><div class="xs t3">版本</div><b class="mono lg">0.2.4</b></div>
+        <div><div class="xs t3">服务状态</div><b class="lg">运行中 · 6 小时</b></div>
+        <div><div class="xs t3">副屏连接</div><b class="lg">USB · 1.5 Mbps</b></div>
+        <div><div class="xs t3">访问地址</div><b class="mono lg">:5124</b></div>
+      </div>
+    </section>
+  </div>
+</div>

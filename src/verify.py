@@ -19,6 +19,8 @@
 工程化阶段新增的 **若干项**（资源绝对化、字体回退、Web 后端可切换等），
 以及社区版改名 / 端口后移的回归护栏（默认端口 5124、配置与日志目录名、版本一致）。
 """
+import io
+import json
 import os
 import re
 import shutil
@@ -224,32 +226,129 @@ check("增量刷新：单块变化只发 1 个数据块", len(inc) == 3, f"{len(
 # ---------------------------------------------------------- 6. Flask 路由
 flask_app = web.create_app(cfg)
 routes = sorted({r.rule for r in flask_app.url_map.iter_rules()})
-# 与原程序运行时 app.url_map 精确一致（12 条）
+# 原有 12 条路由必须继续存在（离线逆向口径，删掉会破坏既有部署的深链接）；
+# 0.3.0 起在其之上新增了概览 / 面板库 / 状态接口 / 面板库操作。
 expected = {"/", "/logout", "/config", "/change_password",
             "/save_custom_panels", "/img/<filename>", "/fonts/<filename>",
             "/custom_panel", "/export_panel/<panel_id>", "/import_panel", "/icon.ico",
             "/static/<path:filename>"}
 missing = expected - set(routes)
-check("Flask 路由齐全", not missing, f"缺失={sorted(missing) if missing else '无'}")
+check("原 12 条路由齐全（深链接不破坏）", not missing,
+      f"缺失={sorted(missing) if missing else '无'}")
+
+added = {"/overview", "/library", "/api/status", "/api/panel.png",
+         "/panel/toggle", "/panel/delete", "/panel/copy", "/panel/rotate",
+         "/theme", "/settings/reset"}
+missing_new = added - set(routes)
+check("新增页面与接口路由齐全", not missing_new,
+      f"缺失={sorted(missing_new) if missing_new else '无'}")
 
 client = flask_app.test_client()
 r = client.get("/")
+_login_html = r.get_data(as_text=True)
 check("GET / 登录页返回 200", r.status_code == 200, str(r.status_code))
-check("登录页含原文案", "后台管理" in r.get_data(as_text=True), "")
+check("登录页含原文案", "登录" in _login_html and "副屏控制台" in _login_html, "")
 r = client.get("/config")
 check("未登录访问 /config 被重定向", r.status_code in (301, 302), str(r.status_code))
+r = client.get("/api/status")
+check("未登录访问 /api/status 被重定向（接口不能绕过登录）",
+      r.status_code in (301, 302), str(r.status_code))
 r = client.post("/", data={"username": "admin", "password": "123456"})
 check("POST / 正确口令可登录", r.status_code in (301, 302), str(r.status_code))
-r = client.get("/config")
-check("登录后可打开 /config", r.status_code == 200, str(r.status_code))
+check("登录后跳转到概览页",
+      "/overview" in (r.headers.get("Location") or ""),
+      r.headers.get("Location") or "")
 
-# 型号必须真的传到模板：漏传时 `'WTR MAX' if type == 1 else 'GEM12'`
-# 恒走 else 分支，页面上永远显示 GEM12（0.2.3 之前的实际 bug）。
-_cfg_html = r.get_data(as_text=True)
-check("配置页拿到 type 并显示正确型号（不是永远是 GEM12）",
-      'id="modelDropdown"' in _cfg_html
-      and ("WTR MAX" in _cfg_html.split('id="modelDropdown"')[1].split("</button>")[0]),
-      "")
+for _path in ("/overview", "/library", "/config", "/custom_panel"):
+    _r = client.get(_path)
+    _html = _r.get_data(as_text=True)
+    check("登录后 %s 返回 200" % _path, _r.status_code == 200, str(_r.status_code))
+    # 模板引擎有未定义变量时会渲染成空串；这里兜住「整页空白」这类事故
+    check("%s 渲染出完整页面（不是空壳）" % _path,
+          len(_html) > 3000 and "<!DOCTYPE html>" in _html, "%d 字节" % len(_html))
+
+_overview_html = client.get("/overview").get_data(as_text=True)
+_library_html = client.get("/library").get_data(as_text=True)
+_config_html = client.get("/config").get_data(as_text=True)
+
+# 型号必须真的传到模板：漏传时页面上永远显示 GEM12（0.2.3 之前的实际 bug）。
+check("设置页拿到 type 并显示正确型号（不是永远是 GEM12）",
+      'id="typeInput"' in _config_html
+      and "WTR MAX" in _config_html.split('id="typeInput"')[0][-400:], "")
+check("概览页给出副屏画面预览", 'id="liveScreen"' in _overview_html, "")
+check("概览页轮询状态接口", "data-aox-status=" in _overview_html, "")
+check("面板库列出系统面板", "系统面板 1" in _library_html, "")
+
+# ---------------------------------------------------------- 6c. 状态接口
+_js = client.get("/api/status")
+check("GET /api/status 返回 JSON", _js.status_code == 200
+      and _js.headers.get("Content-Type", "").startswith("application/json"),
+      "%d %s" % (_js.status_code, _js.headers.get("Content-Type")))
+_data = json.loads(_js.get_data(as_text=True))
+check("状态接口带 ok / 连接 / 轮换字段",
+      _data.get("ok") is True
+      and {"serial", "screen_on", "panel_name", "rotate_left", "metrics"} <= set(_data),
+      str(sorted(_data)[:12]))
+check("状态接口指标含 CPU / 内存",
+      "cpu_percent" in (_data.get("metrics") or {})
+      and "memory_usage" in (_data.get("metrics") or {}),
+      str(sorted((_data.get("metrics") or {}))))
+
+_png = client.get("/api/panel.png")
+check("GET /api/panel.png 返回 PNG",
+      _png.status_code == 200 and _png.get_data()[:8] == b"\x89PNG\r\n\x1a\n",
+      "%d %d 字节" % (_png.status_code, len(_png.get_data())))
+try:
+    _im = Image.open(io.BytesIO(_png.get_data()))
+    _size = _im.size
+except Exception as _exc:  # noqa: BLE001
+    _size = str(_exc)
+check("画面预览尺寸为 960×376", _size == (960, 376), str(_size))
+
+# ---------------------------------------------------------- 6d. 面板库操作
+_rot_before = list(cfg.get("mianban") or [])
+_r = client.post("/panel/rotate", data={"id": "sys-1", "op": "remove"})
+_r1 = json.loads(_r.get_data(as_text=True))
+_r = client.post("/panel/rotate", data={"id": "sys-1", "op": "add"})
+_r2 = json.loads(_r.get_data(as_text=True))
+check("面板库：系统面板可移出 / 加回轮换",
+      1 not in (_r1.get("mianban") or [])
+      and bool(_r1.get("ok")) and bool(_r2.get("ok"))
+      and 1 in (_r2.get("mianban") or []),
+      "%s -> %s" % (_r1, _r2))
+check("面板库：轮换配置写回 setup.mianban（成员与原始一致）",
+      sorted(config.load_config().get("mianban") or []) == sorted(_rot_before),
+      "%s vs %s" % (config.load_config().get("mianban"), _rot_before))
+
+_r = client.post("/panel/rotate", data={"id": "sys-1", "op": "bogus"})
+check("面板库：未知操作被拒绝", _r.status_code == 400, str(_r.status_code))
+
+_r = client.post("/panel/copy", data={"id": "no-such-panel"})
+check("面板库：复制不存在的面板返回 404", _r.status_code == 404, str(_r.status_code))
+
+_r = client.post("/panel/delete", data={"id": "no-such-panel"})
+check("面板库：删除不存在的面板返回 404", _r.status_code == 404, str(_r.status_code))
+
+_r = client.post("/theme", data={"theme": "2"})
+check("主题卡片可一键切换（POST /theme）", _r.status_code in (301, 302),
+      str(_r.status_code))
+check("切主题后轮换位次跟随该主题",
+      (config.load_config().get("mianban") or []) == [5, 6],
+      str(config.load_config().get("mianban")))
+
+_r = client.post("/panel/toggle", data={"id": "no-such", "checked": "1"})
+check("面板库：开关不存在的面板返回 404", _r.status_code == 404, str(_r.status_code))
+
+_r = client.post("/settings/reset")
+check("恢复默认设置可用", _r.status_code in (301, 302), str(_r.status_code))
+
+# 复选框未勾选时表单里没有该字段 —— 保存必须是「显式写 False」而不是「不动」
+client.post("/config", data={"switchTime": "30", "language": "0", "type": "1",
+                             "theme": "0", "operationMode": "0"})
+_saved = config.load_config().get("setup") or {}
+check("表单未勾选 => 开关真的关掉（不是被忽略）",
+      _saved.get("offDisplay") is False and _saved.get("controlParams") is False,
+      str({k: _saved.get(k) for k in ("offDisplay", "controlParams")}))
 
 
 # ---------------------------------------------------------- 6b. i18n 文案表
@@ -266,7 +365,7 @@ check("三种语言键集合一致",
 col = sensors.SensorCollector(cfg)
 vals = col.collect()
 check("采集器返回指标字典", isinstance(vals, dict) and len(vals) > 5,
-      f"{len(vals)} 个指标")
+      "%d 个指标" % len(vals))
 
 # ---------------------------------------------------------- 8. 工程化新增项
 # 8.1 资源路径必须绝对（本次修复的根因）
@@ -281,13 +380,21 @@ check("模板目录存在且可定位登录页",
 check("Web 后端可用", getattr(web, "WEB_BACKEND", "?") in ("flask", "miniweb"),
       str(getattr(web, "WEB_BACKEND", "?")))
 
-# 8.2a 移动端适配：这几个约束是响应式改造的底线，回归时不能丢
+# 8.2a 响应式底线：这几条约束是重写界面时不能丢的
 _web_dir = config.resource_path("static", "web")
+_css_dir = config.resource_path("static", "css")
 
 
-def _read_tpl(name: str) -> str:
+def _read_tpl(name):
     try:
         return (_web_dir / name).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
+def _read_css(name):
+    try:
+        return (_css_dir / name).read_text(encoding="utf-8")
     except OSError:
         return ""
 
@@ -295,68 +402,39 @@ def _read_tpl(name: str) -> str:
 _login_tpl = _read_tpl("login.html")
 _config_tpl = _read_tpl("config.html")
 _panel_tpl = _read_tpl("custom_panel.html")
+_aox_css = re.sub(r"/\*.*?\*/", "", _read_css("aox.css"), flags=re.S)
 
-# 复选框：input 必须是 label 的兄弟（CSS 用 `:checked + label::after` 画选中方块）。
-# 原版把 input 嵌在 label 里，选择器永不匹配，勾选后没有任何视觉反馈。
-_cfg_css = re.sub(r"/\*.*?\*/", "", _config_tpl.split("<script>")[0], flags=re.S)
-check("配置页 checkbox 是 label 的兄弟（:checked + label 选择器才生效）",
-      'class="form-check-input"' in _config_tpl
-      and '<label class="setting-label form-check-label" for="offDisplay">' in _config_tpl
-      and _config_tpl.index('id="offDisplay"') < _config_tpl.index('for="offDisplay"'), "")
-check("配置页复选框本体可命中（不再 pointer-events:none）",
-      "pointer-events: none" not in _cfg_css.split(".form-check-input {")[1].split("}")[0], "")
-check("配置页表单锁在背景内框横线之上（--head-h / --foot-h）",
-      "--head-h" in _config_tpl and "--foot-h" in _config_tpl
-      and "margin-bottom: var(--foot-h)" in _config_tpl, "")
-
+check("设计令牌样式表存在且被登录页引用",
+      len(_aox_css) > 4000
+      and "css/aox.css" in _login_tpl,
+      "%d 字节" % len(_aox_css))
+check("样式表声明断点（手机 / PC 两套布局）",
+      "@media (max-width: 860px)" in _aox_css, "")
 check("登录页声明 viewport（否则手机上按 980px 排版）",
       'name="viewport"' in _login_tpl, "")
-check("登录页不再写死 500px 卡片宽度",
-      "width: 500px" not in _login_tpl, "")
-check("登录页输入框字号不小于 16px（iOS 聚焦不放大）",
-      "font-size: 16px" in _login_tpl, "")
-
-# 背景图 back.png 是 1500×1200（1.25），LOGO 与左右绿框贴着图边。
-# 用 cover 会按高度放大再从左右裁切，手机上 LOGO 和左右框线都会被切掉，
-# 所以必须整图铺满，并且卡片贴近图片比例。
-_login_css = re.sub(r"/\*.*?\*/", "", _login_tpl.split("<script>")[0], flags=re.S)
-check("登录页背景整图铺满（cover 会裁掉 LOGO 与左右框线）",
-      "background-size: 100% 100%" in _login_css
-      and "background-size: cover" not in _login_css, "")
-check("登录页卡片锁定 5/4 比例（贴合背景图 1500×1200）",
-      "aspect-ratio: 5 / 4" in _login_css, "")
-# back.png 的内框横线在 93.3%~94.3% 与 96.0%~96.9%（实测）。
-# 内容必须锁在它上面，否则按钮会压在横线上（0.2.1 就是这样）。
-check("登录页内容锁在背景内框横线之上（--head-h / --foot-h 安全区）",
-      "--head-h" in _login_css and "--foot-h" in _login_css
-      and "margin-bottom: var(--foot-h)" in _login_css, "")
-check("登录页表单区用 flex 占剩余高度（不靠 padding 百分比，那按宽度算）",
-      "flex: 1 1 auto" in _login_css and "min-height: 0" in _login_css, "")
-
-_config_css = re.sub(r"/\*.*?\*/", "", _config_tpl.split("<script>")[0], flags=re.S)
-check("配置页背景整图铺满（与登录页同一个 back.png）",
-      "background-size: 100% 100%" in _config_css
-      and "background-size: cover" not in _config_css, "")
-
-check("配置页声明 viewport", 'name="viewport"' in _config_tpl, "")
-check("配置页不再写死 500px 卡片宽度",
-      "width: 500px" not in _config_tpl, "")
-check("配置页导航可换行（原版单行放不下 3 个 120px 按钮）",
-      "flex-wrap: wrap" in _config_tpl, "")
-check("配置页窄屏设置行改堆叠",
-      "@media (max-width: 576px)" in _config_tpl, "")
+check("三页不再依赖背景图卡片（back.png 已移除）",
+      "back.png" not in _login_tpl and "back.png" not in _config_tpl, "")
+check("输入框字号不小于 16px（iOS 聚焦不放大）",
+      "font-size: 16px" in _aox_css, "")
+check("手机端触控目标不小于 44px",
+      "--tap: 44px" in _aox_css and "height: 44px" in _aox_css, "")
+check("配置页不再写死卡片宽度",
+      "width: 500px" not in _config_tpl and "width: 500px" not in _aox_css, "")
+check("设置行窄屏改堆叠（.aox-srow.is-stacked）",
+      ".aox-srow.is-stacked" in _aox_css, "")
+check("配置页复选框本体可命中（不再 pointer-events:none）",
+      "pointer-events: none" not in _config_tpl, "")
 
 check("自定义面板页声明 viewport", 'name="viewport"' in _panel_tpl, "")
 # 用正则匹配真正的 CSS 声明，避免注释里出现同名字样造成误判。
-# 先剥掉 CSS 注释（原版模板里就有一段注释写着 "原来是 width:1600px"）。
-_css_block = re.sub(r"/\*.*?\*/", "", _panel_tpl.split("<script>")[0], flags=re.S)
+_panel_css = re.sub(r"/\*.*?\*/", "", _panel_tpl.split("<script>")[0], flags=re.S)
 check("自定义面板页主容器宽度不再是 1600px 死尺寸",
-      not re.search(r"(?<!max-)width:\s*1600px", _css_block), "")
+      not re.search(r"(?<!max-)width:\s*1600px", _panel_css), "")
 check("自定义面板页三栏改为可换行布局",
       "panel-layout" in _panel_tpl, "")
 check("自定义面板页设置项改自适应网格（原版 flex-nowrap 26 个挤一行）",
       "settings-grid" in _panel_tpl
-      and not re.search(r"flex-wrap:\s*nowrap", _css_block), "")
+      and not re.search(r"flex-wrap:\s*nowrap", _panel_css), "")
 check("画布按容器缩放（960×376 逻辑尺寸不变）",
       "fitPreview" in _panel_tpl and "transform: scale(" in _panel_tpl, "")
 check("缩放后拖拽按比例换算坐标",
@@ -365,6 +443,33 @@ check("画布拖拽支持触摸事件",
       "'touchstart'" in _panel_tpl and "'touchmove'" in _panel_tpl, "")
 check("列表长按排序支持触摸事件",
       _panel_tpl.count("addEventListener('touchstart'") >= 2, "")
+check("编辑器不再用荧光绿描边（#33ff00 只剩注释说明）",
+      _panel_tpl.count("#33ff00") <= 1, str(_panel_tpl.count("#33ff00")))
+
+# 模板引擎新能力：extends / block / include。三个页面共用骨架，缺一个都会炸。
+from aoostar.miniweb import Template as _MiniTemplate  # noqa: E402
+
+_tpl_dir = config.resource_path("static", "web")
+
+
+def _mini_loader(nm):
+    return _MiniTemplate((_tpl_dir / nm).read_text(encoding="utf-8"),
+                         name=nm, loader=_mini_loader)
+
+
+try:
+    _rendered = _mini_loader("library.html").render({
+        "nav_active": "library", "page_title": "面板库", "app_version": "0.0.0",
+        "panels": [], "rotating": [], "system_count": 0, "custom_count": 0,
+        "customPanel": False, "translations": {},
+    })
+    _block_ok = "aox-tabbar" in _rendered and "面板库" in _rendered
+    _block_err = ""
+except Exception as _exc:  # noqa: BLE001
+    _block_ok = False
+    _block_err = "%s: %s" % (type(_exc).__name__, _exc)
+check("模板引擎支持 extends / block / include", _block_ok, _block_err)
+
 
 # 8.2b 社区版身份与默认端口（改名 + 端口后移的回归护栏）
 check("Linux 包默认端口为 5124（与官方版 5123 区分）",

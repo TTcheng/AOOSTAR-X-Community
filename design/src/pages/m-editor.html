@@ -1,0 +1,116 @@
+<style>
+/* 手机编辑器：画布固定在上方并吸顶；元素列表与属性设置都收进底部抽屉。
+   选中元素后默认只露出「快捷条」（类型 + 数据源 + 位置），完整属性点「展开」再拉高。 */
+.me{display:flex;flex-direction:column;height:100%}
+.me .bar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg-1);flex:none;min-height:52px}
+.me .bar .nm{flex:1 1 auto;min-width:0;font-size:var(--f-md);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me .bar .ib{width:40px;height:40px}
+.me .stage{padding:12px;flex:none}
+.me .stage .screen{border-radius:8px}
+.me .stage .hint{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:var(--tx-3)}
+.me .stage .hint .mono{margin-left:auto}
+.me .quick{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg-1);flex:none}
+.me .quick .lab{font-size:11px;color:var(--tx-3)}
+.me .quick .step{height:40px}
+.me .quick .step .ib{width:38px;height:38px}
+.me .quick .step .val{min-width:44px;font-size:var(--f-sm)}
+.me .list{flex:1 1 auto;overflow:auto;padding:10px 12px 24px;display:flex;flex-direction:column;gap:4px}
+.me .el{display:flex;align-items:center;gap:10px;height:46px;padding:0 10px;border-radius:var(--r2);font-size:var(--f-md);color:var(--tx-2);border:1px solid transparent}
+.me .el svg{width:18px;height:18px;color:var(--tx-3)}
+.me .el .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me .el.on{background:var(--ac-soft);border-color:var(--ac-line);color:var(--tx-1);font-weight:700}
+.me .el.on svg{color:var(--ac)}
+.me .el .ib{width:36px;height:36px}
+.me .adds{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.me .adds .btn{height:44px;padding:0;flex-direction:column;gap:2px;font-size:11px;font-weight:400;color:var(--tx-2)}
+.me .adds .btn svg{width:18px;height:18px;color:var(--tx-2)}
+.sheet .sh-b{padding:12px var(--s4) 20px;gap:14px}
+.sheet .rowf{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px}
+.sheet .rowf>label{font-size:var(--f-sm);color:var(--tx-2)}
+.sheet .inp,.sheet .sel{height:44px;width:100%;min-width:0;font-size:16px}
+.sheet .seg.full{display:flex}.sheet .seg.full span{flex:1 1 0;text-align:center;padding:9px 4px}
+.sheet .seg.full span svg{width:18px;height:18px;margin:0 auto}
+.sheet .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet .swatches i{width:34px;height:34px}
+</style>
+
+<div class="me">
+  <div class="bar">
+    <span class="ib"><svg class="ic"><use href="#i-arrow-l"/></svg></span>
+    <span class="nm">仪表盘</span>
+    <span class="badge warn"><i class="dot warn"></i>未保存</span>
+    <span class="ib"><svg class="ic"><use href="#i-undo"/></svg></span>
+    <button class="btn pri" style="height:40px"><svg class="ic sm"><use href="#i-save"/></svg>保存</button>
+  </div>
+
+  <div class="stage">
+    <div class="screen">
+      <img src="../assets/panels/c2-gauge.png" alt="">
+      <i class="guide v" style="left:19.79%"></i>
+      <i class="guide h" style="top:56.65%"></i>
+      <span class="selbox" style="left:16.35%;top:45.99%;width:6.88%;height:21.54%"><span class="tag">CPU 温度值</span></span>
+    </div>
+    <div class="hint"><svg class="ic sm"><use href="#i-move"/></svg>拖动元素调整位置<span class="mono">X 157 · Y 173</span></div>
+  </div>
+
+  <div class="quick">
+    <div class="col" style="gap:2px;flex:1 1 auto;min-width:0">
+      <span class="lab">已选：CPU 温度值</span>
+      <b class="sm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">文本 · CPU 温度 · 56 px</b>
+    </div>
+    <div class="step"><span class="ib"><svg class="ic sm"><use href="#i-minus"/></svg></span><span class="val">56</span><span class="ib"><svg class="ic sm"><use href="#i-plus"/></svg></span></div>
+    <button class="btn" style="height:40px">属性</button>
+  </div>
+
+  <div class="list">
+    <div class="el"><svg class="ic"><use href="#i-grip"/></svg><svg class="ic"><use href="#i-fan"/></svg><span class="nm">CPU 温度表</span><span class="ib"><svg class="ic sm"><use href="#i-more"/></svg></span></div>
+    <div class="el on"><svg class="ic"><use href="#i-grip"/></svg><svg class="ic"><use href="#i-type"/></svg><span class="nm">CPU 温度值</span><span class="ib"><svg class="ic sm"><use href="#i-more"/></svg></span></div>
+    <div class="el"><svg class="ic"><use href="#i-grip"/></svg><svg class="ic"><use href="#i-type"/></svg><span class="nm">CPU 温度标签</span><span class="ib"><svg class="ic sm"><use href="#i-more"/></svg></span></div>
+    <div class="el"><svg class="ic"><use href="#i-grip"/></svg><svg class="ic"><use href="#i-pointer"/></svg><span class="nm">CPU 占用指针</span><span class="ib"><svg class="ic sm"><use href="#i-more"/></svg></span></div>
+    <div class="el"><svg class="ic"><use href="#i-grip"/></svg><svg class="ic"><use href="#i-type"/></svg><span class="nm">CPU 占用值</span><span class="ib"><svg class="ic sm"><use href="#i-more"/></svg></span></div>
+    <div class="adds">
+      <button class="btn"><svg class="ic"><use href="#i-type"/></svg>文本</button>
+      <button class="btn"><svg class="ic"><use href="#i-fan"/></svg>扇形</button>
+      <button class="btn"><svg class="ic"><use href="#i-bar"/></svg>进度条</button>
+      <button class="btn"><svg class="ic"><use href="#i-pointer"/></svg>指针</button>
+    </div>
+  </div>
+
+  <!-- 底部抽屉：点「属性」后拉起，这里画的是展开态 -->
+  <div class="scrim"></div>
+  <div class="sheet" style="height:520px">
+    <div class="grab"></div>
+    <div class="sh-h">
+      <svg class="ic" style="color:var(--ac)"><use href="#i-type"/></svg>
+      <b>CPU 温度值</b>
+      <span class="ib"><svg class="ic"><use href="#i-copy"/></svg></span>
+      <span class="ib" style="color:var(--err)"><svg class="ic"><use href="#i-trash"/></svg></span>
+      <span class="ib"><svg class="ic"><use href="#i-chev-d"/></svg></span>
+    </div>
+    <div class="sh-b">
+      <div class="seg full"><span class="on">文本</span><span>扇形</span><span>进度条</span><span>指针</span></div>
+      <div class="rowf"><label>数据源</label><div class="sel">CPU 温度<svg class="ic sm"><use href="#i-chev-d"/></svg></div></div>
+      <div class="g2">
+        <div class="rowf" style="grid-template-columns:44px minmax(0,1fr)"><label>单位</label><div class="inp">℃</div></div>
+        <div class="rowf" style="grid-template-columns:52px minmax(0,1fr)"><label>小数位</label><div class="sel">0 位<svg class="ic sm"><use href="#i-chev-d"/></svg></div></div>
+      </div>
+      <div class="g2">
+        <div class="rowf" style="grid-template-columns:20px minmax(0,1fr)"><label>X</label><div class="inp mono">157</div></div>
+        <div class="rowf" style="grid-template-columns:20px minmax(0,1fr)"><label>Y</label><div class="inp mono">173</div></div>
+        <div class="rowf" style="grid-template-columns:20px minmax(0,1fr)"><label>宽</label><div class="inp mono">66</div></div>
+        <div class="rowf" style="grid-template-columns:20px minmax(0,1fr)"><label>高</label><div class="inp mono">81</div></div>
+      </div>
+      <div class="rowf"><label>颜色</label>
+        <div class="swatches"><i class="on" style="background:#ffffff"></i><i style="background:#35e0a1"></i><i style="background:#ffb454"></i><i style="background:#ff6b6b"></i><i style="background:#5ab0ff"></i><i style="background:linear-gradient(135deg,#fff 50%,#000 50%)"></i></div>
+      </div>
+      <div class="rowf"><label>字号</label>
+        <div class="step" style="height:44px;width:100%"><span class="ib" style="width:42px;height:42px"><svg class="ic"><use href="#i-minus"/></svg></span><span class="val" style="flex:1 1 auto">56</span><span class="ib" style="width:42px;height:42px"><svg class="ic"><use href="#i-plus"/></svg></span></div>
+      </div>
+      <div class="rowf"><label>字体</label><div class="sel">Noto Sans CJK<svg class="ic sm"><use href="#i-chev-d"/></svg></div></div>
+      <div class="g2">
+        <div class="rowf" style="grid-template-columns:36px minmax(0,1fr)"><label>粗细</label><div class="seg full"><span>普通</span><span class="on">加粗</span></div></div>
+        <div class="rowf" style="grid-template-columns:36px minmax(0,1fr)"><label>对齐</label><div class="seg full"><span><svg class="ic"><use href="#i-align-l"/></svg></span><span class="on"><svg class="ic"><use href="#i-align-c"/></svg></span><span><svg class="ic"><use href="#i-align-r"/></svg></span></div></div>
+      </div>
+    </div>
+  </div>
+</div>

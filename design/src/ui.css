@@ -1,0 +1,193 @@
+/* ============================================================
+   组件层 —— 设计稿共用样式（只用于出图，不进产品代码）
+   ============================================================ */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg-0);color:var(--tx-1);font-family:var(--font);font-size:var(--f-md);
+  line-height:1.5;-webkit-font-smoothing:antialiased}
+svg.ic{width:20px;height:20px;flex:none;display:block;color:inherit;
+  fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.ic.sm{width:16px;height:16px} svg.ic.lg{width:24px;height:24px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.t2{color:var(--tx-2)} .t3{color:var(--tx-3)}
+.xs{font-size:var(--f-xs)} .sm{font-size:var(--f-sm)} .lg{font-size:var(--f-lg)}
+.b{font-weight:700}
+.row{display:flex;align-items:center} .row.g2{gap:var(--s2)} .row.g3{gap:var(--s3)} .row.g4{gap:var(--s4)}
+.col{display:flex;flex-direction:column}
+.sp{flex:1 1 auto}
+.nowrap{white-space:nowrap}
+.tr{text-align:right} .tc{text-align:center}
+
+/* ---------------- 图标按钮 / 文字按钮 ---------------- */
+.ib{width:36px;height:36px;border-radius:var(--r1);border:1px solid transparent;background:none;
+  color:var(--tx-2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ib:hover{background:var(--bg-3);color:var(--tx-1)}
+.ib.line{border-color:var(--line-2)}
+.btn{height:36px;padding:0 var(--s4);border-radius:var(--r1);border:1px solid var(--line-2);
+  background:var(--bg-3);color:var(--tx-1);font:inherit;font-size:var(--f-md);font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);white-space:nowrap}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:var(--ac-ink)}
+.btn.ghost{background:none}
+.btn.danger{color:var(--err);border-color:rgba(255,107,107,.35);background:var(--err-soft)}
+.btn.w{width:100%}
+.btn.lg{height:44px;font-size:var(--f-lg);border-radius:var(--r2)}
+.btn.sm{height:30px;padding:0 var(--s3);font-size:var(--f-sm)}
+
+/* ---------------- 徽标 / 状态点 ---------------- */
+.badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;
+  font-size:var(--f-xs);font-weight:700;background:var(--bg-4);color:var(--tx-2);white-space:nowrap}
+.badge.ok{background:var(--ac-soft);color:var(--ac)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.badge.err{background:var(--err-soft);color:var(--err)}
+.badge.info{background:var(--info-soft);color:var(--info)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--tx-3);flex:none}
+.dot.ok{background:var(--ac);box-shadow:0 0 0 4px var(--ac-soft)}
+.dot.warn{background:var(--warn);box-shadow:0 0 0 4px var(--warn-soft)}
+.dot.err{background:var(--err);box-shadow:0 0 0 4px var(--err-soft)}
+
+/* ---------------- 卡片 ---------------- */
+.card{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r3)}
+.card-h{display:flex;align-items:center;gap:var(--s2);padding:var(--s4) var(--s5);border-bottom:1px solid var(--line)}
+.card-h h3{font-size:var(--f-md);font-weight:700}
+.card-h .sub{font-size:var(--f-xs);color:var(--tx-3)}
+.card-b{padding:var(--s5)}
+.card-b.tight{padding:var(--s2) var(--s3)}
+
+/* ---------------- 开关 ---------------- */
+.sw{width:44px;height:26px;border-radius:999px;background:var(--bg-4);border:1px solid var(--line-2);
+  position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+  background:var(--tx-3)}
+.sw.on{background:var(--ac);border-color:var(--ac)}
+.sw.on::after{left:20px;background:var(--ac-ink)}
+
+/* ---------------- 设置行：标签在左、控件在右、说明在标签下 ---------------- */
+.srow{display:flex;align-items:center;gap:var(--s4);padding:var(--s4) var(--s5);border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:none}
+.srow .lab{min-width:0;flex:1 1 auto}
+.srow .lab b{display:block;font-size:var(--f-md);font-weight:700}
+.srow .lab span{display:block;font-size:var(--f-xs);color:var(--tx-3);margin-top:2px}
+.srow .ctl{flex:none;display:flex;align-items:center;gap:var(--s2)}
+
+/* ---------------- 分段控件 ---------------- */
+.seg{display:inline-flex;padding:3px;gap:2px;background:var(--bg-1);border:1px solid var(--line);border-radius:var(--r2)}
+.seg span{padding:6px 12px;border-radius:7px;font-size:var(--f-sm);color:var(--tx-2);white-space:nowrap}
+.seg span.on{background:var(--bg-4);color:var(--tx-1);font-weight:700;box-shadow:0 0 0 1px var(--line-2) inset}
+.seg.ac span.on{background:var(--ac);color:var(--ac-ink);box-shadow:none}
+
+/* ---------------- 步进器 ---------------- */
+.step{display:inline-flex;align-items:center;height:36px;background:var(--bg-1);border:1px solid var(--line-2);border-radius:var(--r1)}
+.step .ib{width:34px;height:34px;border-radius:var(--r1)}
+.step .val{min-width:64px;text-align:center;font-family:var(--mono);font-size:var(--f-md);font-weight:700}
+
+/* ---------------- 选择框 / 输入框 ---------------- */
+.sel,.inp{height:36px;padding:0 var(--s3);background:var(--bg-1);border:1px solid var(--line-2);
+  border-radius:var(--r1);color:var(--tx-1);font:inherit;font-size:var(--f-md);display:inline-flex;align-items:center;gap:var(--s2)}
+.sel{min-width:132px;justify-content:space-between}
+.sel .ph{color:var(--tx-3)}
+.inp{width:100%}
+.inp.ph{color:var(--tx-3)}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label{font-size:var(--f-xs);color:var(--tx-2)}
+.field .unit{position:relative}
+.field .unit .u{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:var(--f-xs);color:var(--tx-3)}
+
+/* ---------------- 滑块 ---------------- */
+.slider{position:relative;height:20px;display:flex;align-items:center}
+.slider .trk{height:4px;border-radius:2px;background:var(--bg-4);width:100%;position:relative}
+.slider .fill{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--ac)}
+.slider .knob{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;
+  background:var(--tx-1);border:3px solid var(--bg-2);box-shadow:0 0 0 1px var(--line-2)}
+
+/* ---------------- 色块 ---------------- */
+.swatches{display:flex;gap:8px}
+.swatches i{width:28px;height:28px;border-radius:8px;border:1px solid var(--line-2)}
+.swatches i.on{box-shadow:0 0 0 2px var(--bg-2),0 0 0 4px var(--ac)}
+
+/* ---------------- 列表项 ---------------- */
+.li{display:flex;align-items:center;gap:var(--s3);padding:10px var(--s3);border-radius:var(--r2);border:1px solid transparent}
+.li.on{background:var(--bg-3);border-color:var(--line-2)}
+.li .thumb{width:56px;height:22px;border-radius:4px;object-fit:cover;flex:none;background:#000}
+.li .nm{min-width:0;flex:1 1 auto;font-size:var(--f-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .meta{font-size:var(--f-xs);color:var(--tx-3);font-family:var(--mono)}
+
+/* ---------------- 副屏画布（960×376 的等比缩放） ---------------- */
+.screen{position:relative;width:100%;aspect-ratio:960/376;border-radius:var(--r2);overflow:hidden;
+  background:#000;border:1px solid var(--line-2)}
+.screen img{width:100%;height:100%;display:block;object-fit:cover}
+.screen .selbox{position:absolute;border:1.5px solid var(--ac);border-radius:3px;
+  box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 0 9999px rgba(0,0,0,0)}
+.screen .selbox::before,.screen .selbox::after{content:"";position:absolute;width:9px;height:9px;
+  background:var(--ac);border:1.5px solid var(--bg-0);border-radius:2px}
+.screen .selbox::before{left:-6px;top:-6px}
+.screen .selbox::after{right:-6px;bottom:-6px}
+.screen .tag{position:absolute;left:0;top:-24px;height:20px;padding:0 7px;border-radius:4px;background:var(--ac);
+  color:var(--ac-ink);font-size:11px;font-weight:700;display:flex;align-items:center;white-space:nowrap}
+.screen .guide{position:absolute;background:var(--ac);opacity:.55}
+.screen .guide.v{top:0;bottom:0;width:1px}
+.screen .guide.h{left:0;right:0;height:1px}
+.screen .cross{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px}
+.screen .cross::before,.screen .cross::after{content:"";position:absolute;background:var(--warn)}
+.screen .cross::before{left:6px;top:0;width:2px;height:14px}
+.screen .cross::after{left:0;top:6px;width:14px;height:2px}
+
+/* ---------------- 页面外壳（PC） ---------------- */
+.shell{display:grid;grid-template-columns:236px 1fr;height:100%}
+.side{background:var(--bg-1);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:var(--s4)}
+.brand{display:flex;align-items:center;gap:10px;padding:6px var(--s2) var(--s5)}
+.brand .logo{width:30px;height:30px;border-radius:8px;background:var(--ac);color:var(--ac-ink);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex:none}
+.brand .nm{font-size:var(--f-md);font-weight:700;line-height:1.2}
+.brand .nm small{display:block;font-size:11px;color:var(--tx-3);font-weight:400}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:var(--r2);
+  color:var(--tx-2);font-size:var(--f-md);text-decoration:none}
+.nav a.on{background:var(--bg-3);color:var(--tx-1);font-weight:700;box-shadow:inset 3px 0 0 var(--ac)}
+.nav a.on svg{color:var(--ac)}
+.side .foot{margin-top:auto;padding-top:var(--s4);border-top:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.side .foot .who{min-width:0;flex:1 1 auto;font-size:var(--f-sm)}
+.side .foot .who small{display:block;color:var(--tx-3);font-size:var(--f-xs)}
+.main{min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:var(--s4);padding:var(--s5) var(--s7);border-bottom:1px solid var(--line);flex:none}
+.top h1{font-size:var(--f-xl);font-weight:700;line-height:1.25}
+.top .crumb{font-size:var(--f-xs);color:var(--tx-3)}
+.body{padding:var(--s6) var(--s7);overflow:auto;flex:1 1 auto}
+.body.narrow{max-width:920px}
+
+/* ---------------- 页面外壳（手机） ---------------- */
+.m-shell{display:flex;flex-direction:column;height:100%;position:relative}
+.m-top{display:flex;align-items:center;gap:var(--s2);padding:10px var(--s4);border-bottom:1px solid var(--line);
+  background:var(--bg-1);flex:none;min-height:56px}
+.m-top h1{font-size:var(--f-lg);font-weight:700;flex:1 1 auto;min-width:0}
+.m-body{flex:1 1 auto;overflow:auto;padding:var(--s4);padding-bottom:96px}
+.m-tab{position:absolute;left:0;right:0;bottom:0;height:64px;background:rgba(17,21,24,.94);
+  backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding:6px 8px 10px}
+.m-tab a{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  color:var(--tx-3);font-size:11px;text-decoration:none}
+.m-tab a.on{color:var(--ac);font-weight:700}
+.m-fab{position:absolute;right:16px;bottom:80px;width:52px;height:52px;border-radius:50%;background:var(--ac);
+  color:var(--ac-ink);display:flex;align-items:center;justify-content:center;box-shadow:var(--sh-2)}
+
+/* ---------------- 抽屉 / 弹窗 / 提示条 ---------------- */
+.scrim{position:absolute;inset:0;background:rgba(4,6,7,.72)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg-2);border-top:1px solid var(--line-2);
+  border-radius:var(--r4) var(--r4) 0 0;box-shadow:var(--sh-2);display:flex;flex-direction:column}
+.sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--line-2);margin:8px auto 0;flex:none}
+.sheet .sh-h{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);border-bottom:1px solid var(--line);flex:none}
+.sheet .sh-h b{font-size:var(--f-lg);flex:1 1 auto;min-width:0}
+.sheet .sh-b{padding:var(--s4);overflow:auto;display:flex;flex-direction:column;gap:var(--s4)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:420px;background:var(--bg-2);
+  border:1px solid var(--line-2);border-radius:var(--r3);box-shadow:var(--sh-2)}
+.modal .mh{display:flex;align-items:center;padding:var(--s4) var(--s5);border-bottom:1px solid var(--line)}
+.modal .mh b{font-size:var(--f-lg);flex:1 1 auto}
+.modal .mb{padding:var(--s5);display:flex;flex-direction:column;gap:var(--s4)}
+.modal .mf{display:flex;justify-content:flex-end;gap:var(--s2);padding:var(--s4) var(--s5);border-top:1px solid var(--line)}
+.toast{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--r2);background:var(--bg-4);
+  border:1px solid var(--line-2);box-shadow:var(--sh-2);font-size:var(--f-md);font-weight:700}
+.toast.ok svg{color:var(--ac)} .toast.err svg{color:var(--err)}
+
+/* ---------------- 标注（仅设计稿说明用，灰色小字） ---------------- */
+.note{font-size:11px;color:var(--tx-3);display:flex;align-items:center;gap:6px}
+.note svg{width:14px;height:14px}
+.api{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:4px;font-family:var(--mono);
+  font-size:11px;background:var(--info-soft);color:var(--info);white-space:nowrap}

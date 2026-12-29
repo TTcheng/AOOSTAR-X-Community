@@ -1,0 +1,143 @@
+<style>
+/* 手机概览：一屏内只放「现在副屏是什么样」+ 三个最常改的开关，其余折叠到下面的卡片里。 */
+.mo{display:flex;flex-direction:column;gap:var(--s4)}
+.mo .card-h{padding:12px var(--s4)}
+.mo .card-b{padding:var(--s4)}
+.mo .now{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:var(--f-sm)}
+.mo .now b{flex:1 1 auto;min-width:0}
+.mo .strip{display:flex;gap:10px;margin-top:12px;overflow:hidden}
+.mo .strip .it{width:112px;flex:none}
+.mo .strip .it .screen{border-radius:6px}
+.mo .strip .it.on .screen{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-soft)}
+.mo .strip .it .cap{display:flex;align-items:center;justify-content:space-between;margin-top:5px;font-size:11px;color:var(--tx-3)}
+.mo .strip .it.on .cap b{color:var(--tx-1)}
+.mo .strip .it .bar{height:3px;border-radius:2px;background:var(--bg-4);margin-top:5px;overflow:hidden}
+.mo .strip .it .bar i{display:block;height:100%;width:40%;background:var(--ac)}
+.mo .srow{padding:14px var(--s4)}
+.mo .srow .lab b{font-size:var(--f-lg)}
+.mo .srow .lab span{font-size:11px}
+.mo .seg.full{display:flex;width:100%}
+.mo .seg.full span{flex:1 1 0;text-align:center;padding:9px 4px;font-size:var(--f-sm)}
+.mo .mets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mo .met{padding:12px;border-radius:var(--r2);background:var(--bg-1);border:1px solid var(--line)}
+.mo .met .k{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--tx-2)}
+.mo .met .v{font-family:var(--mono);font-size:22px;font-weight:700;line-height:1.2;margin-top:6px}
+.mo .met .v small{font-size:11px;color:var(--tx-2);font-weight:400;margin-left:3px}
+.mo .met .trk{height:4px;border-radius:2px;background:var(--bg-4);margin-top:8px;overflow:hidden}
+.mo .met .trk i{display:block;height:100%;border-radius:2px;background:var(--ac)}
+.mo .met.w .trk i{background:var(--warn)}
+.mo .themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mo .themes .th .screen{border-radius:6px}
+.mo .themes .th.on .screen{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-soft)}
+.mo .themes .th .cap{display:flex;align-items:center;gap:5px;margin-top:5px;font-size:var(--f-sm);color:var(--tx-2)}
+.mo .themes .th.on .cap{color:var(--tx-1);font-weight:700}
+.mo .themes .th.on .cap svg{color:var(--ac)}
+.mo .kv{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:var(--f-md)}
+.mo .kv:last-child{border-bottom:none}
+.mo .kv span{color:var(--tx-2)}
+</style>
+
+<div class="m-top">
+  <h1>概览</h1>
+  <span class="badge ok"><i class="dot ok"></i>副屏已连接</span>
+  <span class="ib"><svg class="ic"><use href="#i-refresh"/></svg></span>
+</div>
+
+<div class="m-body">
+  <div class="mo">
+
+    <section class="card">
+      <div class="card-h">
+        <svg class="ic"><use href="#i-screen"/></svg>
+        <h3>副屏画面</h3>
+        <div class="sp"></div>
+        <span class="badge">下一张 12s</span>
+      </div>
+      <div class="card-b">
+        <div class="screen"><img src="../assets/panels/t1.png" alt=""></div>
+        <div class="now"><b>系统面板 1</b><span class="t3 xs mono">960 × 376</span></div>
+        <div class="strip">
+          <div class="it on">
+            <div class="screen"><img src="../assets/panels/t1.png" alt=""></div>
+            <div class="cap"><b>系统面板 1</b><span class="mono">1/2</span></div>
+            <div class="bar"><i></i></div>
+          </div>
+          <div class="it">
+            <div class="screen"><img src="../assets/panels/t2.png" alt=""></div>
+            <div class="cap"><b>系统面板 2</b><span class="mono">2/2</span></div>
+            <div class="bar"></div>
+          </div>
+          <div class="it">
+            <div class="screen"><img src="../assets/panels/c1-minimal.png" alt=""></div>
+            <div class="cap"><b>极简监控</b><span>未启用</span></div>
+            <div class="bar"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><svg class="ic"><use href="#i-bolt"/></svg><h3>快捷操作</h3></div>
+      <div class="srow">
+        <div class="lab"><b>开启屏幕</b><span>关掉后副屏保持黑屏</span></div>
+        <div class="ctl"><span class="sw on"></span></div>
+      </div>
+      <div class="srow" style="flex-direction:column;align-items:stretch;gap:10px">
+        <div class="lab"><b>电源模式</b><span>调整整机功耗墙</span></div>
+        <div class="seg full"><span class="on">平衡</span><span>性能</span><span>节能</span><span>30W</span><span>20W</span><span>10W</span></div>
+      </div>
+      <div class="srow">
+        <div class="lab"><b>轮换间隔</b><span>两张面板之间停留的时间</span></div>
+        <div class="ctl">
+          <div class="step" style="height:44px"><span class="ib" style="width:42px;height:42px"><svg class="ic"><use href="#i-minus"/></svg></span><span class="val" style="min-width:56px">30 S</span><span class="ib" style="width:42px;height:42px"><svg class="ic"><use href="#i-plus"/></svg></span></div>
+        </div>
+      </div>
+      <div class="srow">
+        <div class="lab"><b>监控电脑参数</b><span>CPU、内存、显卡、网络</span></div>
+        <div class="ctl"><span class="sw on"></span></div>
+      </div>
+      <div class="srow">
+        <div class="lab"><b>监控硬盘温度</b><span>每 300 秒轮询一次</span></div>
+        <div class="ctl"><span class="sw on"></span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h">
+        <svg class="ic"><use href="#i-gauge"/></svg><h3>系统指标</h3>
+        <div class="sp"></div>
+        <span class="api">需新增 GET /api/status</span>
+      </div>
+      <div class="card-b">
+        <div class="mets">
+          <div class="met"><div class="k"><svg class="ic sm"><use href="#i-cpu"/></svg>CPU 占用</div><div class="v">23<small>%</small></div><div class="trk"><i style="width:23%"></i></div></div>
+          <div class="met"><div class="k"><svg class="ic sm"><use href="#i-temp"/></svg>CPU 温度</div><div class="v">48<small>℃</small></div><div class="trk"><i style="width:48%"></i></div></div>
+          <div class="met w"><div class="k"><svg class="ic sm"><use href="#i-disk"/></svg>内存占用</div><div class="v">62<small>%</small></div><div class="trk"><i style="width:62%"></i></div></div>
+          <div class="met"><div class="k"><svg class="ic sm"><use href="#i-net"/></svg>下行速率</div><div class="v">12.4<small>MB/s</small></div><div class="trk"><i style="width:35%"></i></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><svg class="ic"><use href="#i-palette"/></svg><h3>主题</h3><div class="sp"></div><span class="sub">内置 4 套</span></div>
+      <div class="card-b">
+        <div class="themes">
+          <div class="th on"><div class="screen"><img src="../assets/panels/t1.png" alt=""></div><div class="cap"><svg class="ic sm"><use href="#i-check"/></svg>默认主题</div></div>
+          <div class="th"><div class="screen"><img src="../assets/panels/t3.png" alt=""></div><div class="cap">赛博朋克</div></div>
+          <div class="th"><div class="screen"><img src="../assets/panels/t5.png" alt=""></div><div class="cap">星际穿越</div></div>
+          <div class="th"><div class="screen"><img src="../assets/panels/t7.png" alt=""></div><div class="cap">卡通像素</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><svg class="ic"><use href="#i-info"/></svg><h3>设备</h3></div>
+      <div class="card-b" style="padding-top:4px;padding-bottom:4px">
+        <div class="kv"><span>型号</span><b>WTR MAX</b></div>
+        <div class="kv"><span>连接</span><b class="mono">USB CDC-ACM · 1.5 Mbps</b></div>
+        <div class="kv"><span>界面语言</span><b>中文</b></div>
+        <div class="kv"><span>版本</span><b class="mono">0.2.4</b></div>
+      </div>
+    </section>
+  </div>
+</div>
