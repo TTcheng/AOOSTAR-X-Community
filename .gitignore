@@ -25,3 +25,6 @@ dist/
 # 设计稿的生成产物（design/src 是源，重新生成用 design/README 里的命令）
 design/pages/
 design/shots/
+
+# 部署前的配置备份（临时）
+.backup-tmp/

@@ -62,6 +62,10 @@ class DisplayService:
         self._panel_index = 0
         self._panel_switch_at = 0.0
         self._running = False
+        #: 上一次下发给副屏的亮灭状态（None = 还没下发过）。
+        #: 设置页改了「副屏点亮」不会立刻生效——主循环发现这个值与配置不一致时
+        #: 才补发 DISPLAY_ON / DISPLAY_OFF，否则用户改了开关屏幕毫无反应。
+        self._screen_state: Optional[bool] = None
         self.logger = logging.getLogger("aoostar")
 
     # ------------------------------------------------------------ 串口
@@ -87,7 +91,9 @@ class DisplayService:
                 self.ser = None
                 runtime.set_connected(False, "开屏命令发送失败")
                 return False
-            runtime.update(serial=True, screen_on=not off_display, last_error="")
+            self._screen_state = not bool(off_display)
+            runtime.update(serial=self.ser is not None,
+                           screen_on=self._screen_state, last_error="")
             return True
         except Exception as exc:
             self.logger.warning("连接副屏失败: %s", exc)
@@ -157,6 +163,26 @@ class DisplayService:
         runtime.count_frame()
         return True
 
+    def sync_screen_power(self) -> None:
+        """配置里的亮灭状态变了就补发命令（设置页改开关后立刻可见）。"""
+        if self.ser is None:
+            return
+        off_display = bool((self.config.get("setup") or {}).get("offDisplay"))
+        want_on = not off_display
+        if self._screen_state is None:
+            self._screen_state = want_on
+            runtime.update(screen_on=want_on)
+            return
+        if want_on == self._screen_state:
+            return
+        cmd = protocol.DISPLAY_ON if want_on else protocol.DISPLAY_OFF
+        if protocol.send_data(self.ser, cmd, retries=2):
+            self._screen_state = want_on
+            runtime.update(screen_on=want_on)
+            self.logger.info("副屏%s", "点亮" if want_on else "熄灭")
+        else:
+            self.logger.warning("下发亮灭命令失败，下一轮重试")
+
     # ------------------------------------------------------------ 主循环
 
     def run(self, interval: float = 1.0) -> None:
@@ -168,6 +194,7 @@ class DisplayService:
             try:
                 self.config = load_config()
                 self.collector = SensorCollector(self.config)
+                self.sync_screen_power()
                 self.push_frame()
             except Exception:
                 self.logger.exception("推帧异常")

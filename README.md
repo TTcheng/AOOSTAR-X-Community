@@ -216,10 +216,14 @@ sudo ./remove_service.sh               # 卸载服务，保留配置
 `…-x86-飞牛专用.fpk`。两者是同一个包，只是名字不同（原因见上面「发版」）。
 
 ```bash
-# 安装 / 升级（升级前先用 uninstall 卸掉旧版）
+# 安装 / 升级。⚠️ 升级必须先 stop + uninstall 再装：
+# install-fpk 对已安装的同名包会静默跳过（报 success 但文件没换）。
 printf 'wizard_agree_terms=true\n' > /tmp/aox.env
+sudo appcenter-cli stop      AOOSTAR-X-Community
+sudo appcenter-cli uninstall AOOSTAR-X-Community   # 配置目录保留
 sudo appcenter-cli install-fpk -e /tmp/aox.env \
     /path/to/AOOSTAR-X-Community-0.3.0-x86-fnos.fpk
+sudo appcenter-cli start     AOOSTAR-X-Community
 
 # 启停与状态
 sudo appcenter-cli start     AOOSTAR-X-Community

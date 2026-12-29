@@ -104,12 +104,13 @@
         <div class="aox-card-head"><svg class="ic"><use href="#i-bolt"/></svg><h3>快捷操作</h3></div>
 
         <div class="aox-srow">
-          <div class="aox-lab"><b>开启屏幕</b><span>关掉后副屏保持黑屏，程序继续运行</span></div>
+          <div class="aox-lab"><b>副屏点亮</b><span>关掉后副屏保持黑屏，程序继续运行</span></div>
           <div class="aox-ctl">
+            {#- 存储字段是 offDisplay（True=熄屏），界面按「亮=勾选」呈现 -#}
             <span class="aox-switch-wrap">
-              <input class="aox-switch-input" type="checkbox" id="offDisplay" name="offDisplay"
-                     value="True" {% if offDisplay %}checked{% endif %}>
-              <span class="aox-switch {% if offDisplay %}is-on{% endif %}"></span>
+              <input class="aox-switch-input" type="checkbox" id="screenOn" name="screenOn"
+                     value="True" {% if screenOn %}checked{% endif %}>
+              <span class="aox-switch {% if screenOn %}is-on{% endif %}"></span>
             </span>
           </div>
         </div>

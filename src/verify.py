@@ -346,9 +346,35 @@ check("恢复默认设置可用", _r.status_code in (301, 302), str(_r.status_co
 client.post("/config", data={"switchTime": "30", "language": "0", "type": "1",
                              "theme": "0", "operationMode": "0"})
 _saved = config.load_config().get("setup") or {}
+# 这里只守「普通开关」：offDisplay 已改成界面取反（见下面三条），
+# 它的语义由那组断言负责。
 check("表单未勾选 => 开关真的关掉（不是被忽略）",
-      _saved.get("offDisplay") is False and _saved.get("controlParams") is False,
-      str({k: _saved.get(k) for k in ("offDisplay", "controlParams")}))
+      _saved.get("controlParams") is False
+      and _saved.get("controlDiskTemp") is False
+      and _saved.get("customPanel") is False,
+      str({k: _saved.get(k) for k in
+           ("controlParams", "controlDiskTemp", "customPanel")}))
+
+# 「副屏点亮」这个开关的语义必须翻正：
+# 存储字段 offDisplay = True 表示熄屏，而界面上是「亮 = 勾选」。
+# 这两条断言守住「界面看到的状态」与「实际下发命令」不再打架
+# （0.2.4 之前开关开着、屏幕却是黑的）。
+client.post("/config", data={"screenOn": "True", "switchTime": "30",
+                             "language": "0", "type": "1", "theme": "0",
+                             "operationMode": "0"})
+_on = config.load_config().get("setup") or {}
+check("界面勾选「副屏点亮」=> 存成 offDisplay=False（屏幕会亮）",
+      _on.get("offDisplay") is False, str(_on.get("offDisplay")))
+
+client.post("/config", data={"switchTime": "30", "language": "0", "type": "1",
+                             "theme": "0", "operationMode": "0"})
+_off = config.load_config().get("setup") or {}
+check("界面取消「副屏点亮」=> 存成 offDisplay=True（屏幕会熄）",
+      _off.get("offDisplay") is True, str(_off.get("offDisplay")))
+
+_ov = client.get("/overview").get_data(as_text=True)
+check("概览页开关按「点亮」呈现（勾选反映真实亮灭）",
+      'id="screenOn"' in _ov and 'id="offDisplay"' not in _ov, "")
 
 
 # ---------------------------------------------------------- 6b. i18n 文案表

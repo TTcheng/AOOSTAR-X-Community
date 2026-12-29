@@ -242,7 +242,18 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
             settings = cfg.setdefault("setup", {})
             # 复选框未勾选时表单里根本没有这个字段，必须显式写 False，
             # 否则“取消勾选 → 保存”不会生效（原程序在这里也有同样的坑）。
-            for key in ("offDisplay", "controlParams", "controlDiskTemp", "customPanel"):
+            #
+            # screenOn 是界面上的「副屏点亮」，与存储字段 offDisplay 互为取反：
+            # offDisplay 这个字段名与语义是从原程序沿用的（True = 熄屏），
+            # 但界面上按「亮 = 勾选」呈现，否则会出现「开关开着、屏幕是黑的」。
+            if "screenOn" in request.form:
+                settings["offDisplay"] = False
+            elif "offDisplay" in request.form:
+                settings["offDisplay"] = request.form.get("offDisplay") in (
+                    "True", "1", "on", "true")
+            else:
+                settings["offDisplay"] = True
+            for key in ("controlParams", "controlDiskTemp", "customPanel"):
                 settings[key] = key in request.form
             # 数值项统一存成 int：模板里有 `type == 1`、`language_options[language]`
             # 这类按下标取值的地方，存成字符串会静默失配。
@@ -282,7 +293,7 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
                    switch_choices=SWITCH_TIME_CHOICES,
                    operationMode=_int_or(setup.get("operationMode", 0), 0),
                    theme=_int_or(setup.get("theme", 0), 0),
-                   offDisplay=bool(setup.get("offDisplay", True)),
+                   screenOn=not bool(setup.get("offDisplay", True)),
                    controlParams=bool(setup.get("controlParams", True)),
                    controlDiskTemp=bool(setup.get("controlDiskTemp", True)),
                    customPanel=bool(setup.get("customPanel", False)),
@@ -386,7 +397,7 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
                    type=_int_or(setup.get("type", 1), 1),
                    theme=_int_or(setup.get("theme", 0), 0),
                    operationMode=_int_or(setup.get("operationMode", 0), 0),
-                   offDisplay=bool(setup.get("offDisplay", True)),
+                   screenOn=not bool(setup.get("offDisplay", True)),
                    controlParams=bool(setup.get("controlParams", True)),
                    controlDiskTemp=bool(setup.get("controlDiskTemp", True)),
                    customPanel=bool(setup.get("customPanel", False)),

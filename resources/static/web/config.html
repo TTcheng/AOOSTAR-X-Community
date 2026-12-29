@@ -26,12 +26,15 @@
       <div class="aox-card-head"><svg class="ic"><use href="#i-screen"/></svg><h3>屏幕与轮换</h3></div>
 
       <div class="aox-srow">
-        <div class="aox-lab"><b>开启屏幕</b><span>关掉后副屏保持黑屏，程序继续运行</span></div>
+        <div class="aox-lab"><b>副屏点亮</b><span>关掉后副屏保持黑屏，程序继续运行</span></div>
         <div class="aox-ctl">
+          {#- 存储字段叫 offDisplay（True = 熄屏），是从原程序沿用下来的格式。
+              界面上必须按「亮 = 勾选」呈现，否则开关开着但屏幕是黑的。
+              用 screenOn 传进来，提交时由后端翻回 offDisplay。 -#}
           <span class="aox-switch-wrap">
-            <input class="aox-switch-input" type="checkbox" id="offDisplay" name="offDisplay"
-                   value="True" {% if offDisplay %}checked{% endif %}>
-            <span class="aox-switch {% if offDisplay %}is-on{% endif %}"></span>
+            <input class="aox-switch-input" type="checkbox" id="screenOn" name="screenOn"
+                   value="True" {% if screenOn %}checked{% endif %}>
+            <span class="aox-switch {% if screenOn %}is-on{% endif %}"></span>
           </span>
         </div>
       </div>
