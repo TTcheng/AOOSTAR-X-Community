@@ -69,7 +69,6 @@ AOOSTAR-X-Community 副屏控制程序 —— Linux 通用包
 * 运行日志写在 <配置目录>/aoostar-x-community-logs/app.log
 * setup.diskUpdate 决定硬盘温度轮询间隔（默认 300 秒），避免频繁唤醒硬盘
 * setup.switchTime 决定面板轮换间隔（默认 30 秒）
-* setup.ha_url / setup.ha_token 可接入 Home Assistant
 
 
 六、目录说明

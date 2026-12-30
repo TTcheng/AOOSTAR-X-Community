@@ -360,12 +360,15 @@ def create_app(config: Dict[str, Any] | None = None,
                                  ("theme", 0), ("language", 0)):
                 if key in request.form:
                     settings[key] = _int_or(request.form.get(key), default)
-            for key in ("switchTime", "diskUpdate", "ha_url", "ha_token", "refresh"):
+            for key in ("switchTime", "diskUpdate", "refresh"):
                 if key in request.form:
                     settings[key] = request.form.get(key)
-            for key in ("switchTime", "diskUpdate", "ha_url", "ha_token", "language"):
+            for key in ("switchTime", "diskUpdate", "language"):
                 if key in request.form:
                     settings[key] = request.form.get(key)
+            # 旧版本可能还留着 Home Assistant 凭据，保存时顺手清掉
+            settings.pop("ha_url", None)
+            settings.pop("ha_token", None)
             save_config(cfg)
             flash("配置已保存！", "success")
             return redirect("/config")
@@ -397,8 +400,6 @@ def create_app(config: Dict[str, Any] | None = None,
                    controlDiskTemp=bool(setup.get("controlDiskTemp", True)),
                    customPanel=bool(setup.get("customPanel", False)),
                    diskUpdate=setup.get("diskUpdate", 300),
-                   ha_url=setup.get("ha_url", ""),
-                   ha_token=setup.get("ha_token", ""),
                    state=runtime.snapshot(),
                    auto_logout_minutes=AUTO_LOGOUT_SECONDS // 60)
         )
