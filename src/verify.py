@@ -250,6 +250,15 @@ check("GET / 登录页返回 200", r.status_code == 200, str(r.status_code))
 check("登录页含原文案", "登录" in _login_html and "副屏控制台" in _login_html, "")
 r = client.get("/config")
 check("未登录访问 /config 被重定向", r.status_code in (301, 302), str(r.status_code))
+
+# 登录页要用面板背景图当「副屏示意图」，这些是随包素材、不是用户数据，
+# 必须允许未登录访问；拦下来登录页就是一张破图（0.3.0 实测就是这样）。
+for _asset in ("/img/default_1_index.jpg", "/fonts/DejaVuSans-Bold.ttf", "/icon.ico"):
+    _ar = client.get(_asset)
+    check("未登录可取静态素材 %s" % _asset, _ar.status_code == 200,
+          str(_ar.status_code))
+check("登录页确实引用了副屏示意图",
+      "/img/" in client.get("/").get_data(as_text=True), "")
 r = client.get("/api/status")
 check("未登录访问 /api/status 被重定向（接口不能绕过登录）",
       r.status_code in (301, 302), str(r.status_code))

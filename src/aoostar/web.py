@@ -152,8 +152,12 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
     def _guard():
         if request.path == "/":
             return None
-        # 静态资源（CSS / JS / 图标）不要求登录
-        if request.path.startswith("/static/"):
+        # 静态资源不要求登录：CSS / JS / 图标 / 面板背景图 / 字体。
+        # /img/ 与 /fonts/ 是随包素材（主题图、字体），不是用户数据；
+        # 登录页本身就要用它们显示副屏示意图，拦下来会变成破图。
+        if request.path.startswith(("/static/", "/img/", "/fonts/")):
+            return None
+        if request.path.endswith("/icon.ico"):
             return None
         if not session.get("logged_in"):
             return redirect("/")
