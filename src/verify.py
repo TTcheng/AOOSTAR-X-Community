@@ -833,6 +833,105 @@ check("握手：设备不回包时补发探测帧仍能连上（真机重启后�
       _ok_probe and _fake_silent.written == b"\xaa\x55",
       f"ok={_ok_probe} written={_fake_silent.written!r}")
 
+# 8.2g 断线重连后必须重新全量推帧
+#     增量刷新拿 _prev_blocks 做「逐块比较、相等就跳过」。串口断开重连时
+#     如果不清空这个基准，重连后的第一帧会认为「所有块都没变」，一个数据块
+#     都不发，设备只收到首尾帧头 —— 画面重建不出来，副屏永久黑屏。而这时
+#     服务状态一切正常：serial=true、帧计数在涨、握手也能拿到 'A'，
+#     所以只能靠断言守住，光看状态接口查不出来。
+class _NullSerial:
+    """只记字节、不真写：用来观察一帧到底发出了多少个数据块。"""
+
+    def __init__(self) -> None:
+        self.out = bytearray()
+
+    def write(self, data: bytes) -> int:
+        self.out += data
+        return len(data)
+
+    def read(self, size: int = 1) -> bytes:
+        return b""
+
+    @property
+    def in_waiting(self) -> int:
+        return 0
+
+    def close(self) -> None:
+        pass
+
+
+def _blocks_sent(prev_blocks, payload):
+    """按 DisplayService.push_frame 的增量逻辑，数一帧实际发出多少个数据块。"""
+    n = 0
+    for idx, block in enumerate(protocol.iter_blocks(payload)):
+        if prev_blocks is not None and idx < len(prev_blocks) \
+                and prev_blocks[idx] == block:
+            continue
+        n += 1
+    return n
+
+
+_rc_payload = bytes(protocol.FRAME_PAYLOAD_BYTES)
+_rc_full = list(protocol.iter_blocks(_rc_payload))
+
+# 正常增量：内容没变 -> 一个数据块都不发（这是期望行为，别改坏）
+check("增量刷新：同一帧第二次推 0 个数据块（省带宽）",
+      _blocks_sent(_rc_full, _rc_payload) == 0,
+      f"{_blocks_sent(_rc_full, _rc_payload)} 个")
+
+# 重连后：基准被清空 -> 必须全量重发
+_rc_svc = app.DisplayService(cfg)
+_rc_svc._prev_blocks = _rc_full
+
+_rc_ser = _NullSerial()
+_rc_svc.ser = _rc_ser
+_rc_svc.disconnect()                       # 模拟断线
+check("断线时作废增量基准（_prev_blocks 清空）",
+      _rc_svc._prev_blocks is None,
+      "已清空" if _rc_svc._prev_blocks is None else "仍保留旧基准（重连后会漏推整帧）")
+
+_rc_svc._prev_blocks = _rc_full            # 再模拟一份陈旧基准
+_rc_connect_ok = False
+try:
+    # connect() 里成功握手后也应当清空基准；这里用一个假串口替换必需的系统调用
+    orig_open, orig_handshake, orig_find, orig_send = (
+        protocol.open_serial, protocol.handshake,
+        protocol.find_serial_port, protocol.send_data)
+    protocol.find_serial_port = lambda *a, **k: "/dev/fake"
+    protocol.open_serial = lambda *a, **k: _NullSerial()
+    protocol.handshake = lambda *a, **k: True
+    protocol.send_data = lambda *a, **k: True
+    try:
+        _rc_connect_ok = _rc_svc.connect()
+    finally:
+        (protocol.open_serial, protocol.handshake,
+         protocol.find_serial_port, protocol.send_data) = (
+            orig_open, orig_handshake, orig_find, orig_send)
+except Exception as _exc:  # noqa: BLE001
+    _rc_connect_ok = f"{type(_exc).__name__}: {_exc}"
+check("重连成功时作废增量基准（下一帧走全量）",
+      _rc_connect_ok is True and _rc_svc._prev_blocks is None,
+      f"connect={_rc_connect_ok}" if _rc_connect_ok is not True
+      else ("已清空" if _rc_svc._prev_blocks is None
+            else "仍保留旧基准（重连后首帧会是 0 个数据块）"))
+
+# 端到端：模拟「断开 -> 重连」后推一帧，必须真的把 15360 个数据块全发出去
+_rc_svc2 = app.DisplayService(cfg)
+_rc_svc2.ser = _NullSerial()
+_rc_svc2._prev_blocks = _rc_full          # 断开前留下的基准
+_rc_svc2.disconnect()
+
+_rc2_ser = _NullSerial()
+_rc_svc2.ser = _rc2_ser
+_rc2_ok = _rc_svc2.push_frame()
+# 这一帧的数据块数 = 写出的字节里 (总长 - 首尾帧头) / 单块 59 字节
+_rc2_blocks = (len(_rc2_ser.out) - len(protocol.FRAME_START)
+               - len(protocol.FRAME_END)) // 59
+check("重连后推一帧 = 全量 15360 个数据块（不是 0 个）",
+      _rc2_ok is True and _rc2_blocks == protocol.FRAME_BLOCK_COUNT,
+      f"ok={_rc2_ok} 数据块={_rc2_blocks}")
+
+
 # 8.2f termios2 结构：波特率必须写在 c_ispeed/c_ospeed（偏移 36/40），
 #     写错位置（比如 c_lflag 12）内核会忽略，实际波特率退回 B38400。
 from aoostar.serialio import termios2_pack, BOTHER  # noqa: E402

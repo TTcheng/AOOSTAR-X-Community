@@ -91,6 +91,13 @@ class DisplayService:
                 self.ser = None
                 runtime.set_connected(False, "开屏命令发送失败")
                 return False
+            # 刚建立的串口上，设备显存里的内容是未知的（可能是上一次断开前的
+            # 旧画面，也可能是掉电后的空白）。必须把增量刷新基准丢掉，让重连后
+            # 的第一帧按「全量」推送。否则 _prev_blocks 里还留着断开前那一帧，
+            # 逐块比较会认为「什么都没变」，一帧下来一个数据块都不发，设备只收到
+            # 光秃秃的首尾帧头 —— 表现为服务一切正常（serial=true、帧计数在涨、
+            # 握手拿到 'A'），副屏却永久黑屏。
+            self._prev_blocks = None
             self._screen_state = not bool(off_display)
             runtime.update(serial=self.ser is not None,
                            screen_on=self._screen_state, last_error="")
@@ -108,6 +115,10 @@ class DisplayService:
             except Exception:
                 pass
             self.ser = None
+        # 断开即作废增量基准（理由见 connect 里的说明）。放在 disconnect 里
+        # 再兜一层：push_frame 的写失败路径会直接调 disconnect，之后主循环
+        # 重新 connect，两条路径都要保证下一帧是全量。
+        self._prev_blocks = None
 
     # ------------------------------------------------------------ 推帧
 
