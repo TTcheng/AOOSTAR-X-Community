@@ -171,6 +171,57 @@ def _memory_usage_proc() -> Optional[float]:
         return None
 
 
+def _valid_temp(value: Optional[float]) -> Optional[float]:
+    """过滤明显无效的读数（未就绪的 drivetemp 会给出 0，负值/离谱高温同理）。"""
+    if value is None:
+        return None
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return None
+    if num <= 0 or num >= 200:
+        return None
+    return num
+
+
+def _hwmon_chips() -> List[Dict[str, Any]]:
+    """扫描 /sys/class/hwmon，返回每个芯片的名称、设备路径与温度读数。
+
+    不依赖第三方 ``sensors`` / ``psutil``：NAS 上经常两者都没装，但内核
+    暴露的 hwmon（nvme / drivetemp / spd5118 / k10temp / amdgpu 等）一直可读。
+    """
+    base = Path("/sys/class/hwmon")
+    chips: List[Dict[str, Any]] = []
+    if not base.exists():
+        return chips
+    for chip_dir in sorted(base.glob("hwmon*")):
+        try:
+            name = (chip_dir / "name").read_text().strip()
+        except Exception:
+            name = ""
+        try:
+            device = os.path.realpath(chip_dir / "device")
+        except Exception:
+            device = ""
+        temps: List[Dict[str, Any]] = []
+        for temp in sorted(chip_dir.glob("temp*_input")):
+            try:
+                value = float(temp.read_text().strip()) / 1000.0
+            except Exception:
+                continue
+            label = ""
+            label_file = temp.with_name(temp.name.replace("_input", "_label"))
+            if label_file.exists():
+                try:
+                    label = label_file.read_text().strip()
+                except Exception:
+                    pass
+            temps.append({"name": temp.name, "label": label, "value": value})
+        if temps:
+            chips.append({"name": name, "device": device, "temps": temps})
+    return chips
+
+
 def get_cpu_temperature() -> Optional[float]:
     """CPU 温度：优先 lm-sensors 的 coretemp/Package id 0，其次 /sys/class/hwmon。"""
     try:
@@ -191,22 +242,21 @@ def get_cpu_temperature() -> Optional[float]:
     except Exception:
         pass
 
-    for hwmon in sorted(Path("/sys/class/hwmon").glob("hwmon*")) if Path("/sys/class/hwmon").exists() else []:
-        for temp in hwmon.glob("temp*_input"):
-            try:
-                raw = float(temp.read_text().strip())
-            except Exception:
-                continue
-            label = ""
-            lbl = temp.with_name(temp.name.replace("_input", "_label"))
-            if lbl.exists():
-                label = lbl.read_text().strip().lower()
-            if "package" in label or "tdie" in label or "tctl" in label:
-                return raw / 1000.0
+    for chip in _hwmon_chips():
+        chip_name = chip["name"].lower()
+        if chip_name not in ("coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz"):
+            continue
+        for entry in chip["temps"]:
+            label = entry["label"].lower()
+            if "package" in label or label in ("tdie", "tctl") or not label:
+                value = _valid_temp(entry["value"])
+                if value is not None:
+                    return value
     return None
 
 
 def get_motherboard_temperature() -> Optional[float]:
+    """主板温度：sensors 模块 → hwmon 的 SuperIO 芯片（nct/it87 等）。"""
     try:
         import sensors
 
@@ -220,11 +270,29 @@ def get_motherboard_temperature() -> Optional[float]:
                         pass
     except Exception:
         pass
+
+    board_chip_keys = ("nct", "it87", "it86", "it8", "f718", "w836", "asus", "gigabyte", "msi", "asrock")
+    board_label_keys = ("systin", "system", "motherboard", "mainboard", "board")
+    for chip in _hwmon_chips():
+        if not any(key in chip["name"].lower() for key in board_chip_keys):
+            continue
+        for entry in chip["temps"]:
+            label = entry["label"].lower()
+            if any(key in label for key in board_label_keys):
+                value = _valid_temp(entry["value"])
+                if value is not None:
+                    return value
+        # 没有标签时退回 temp1（SuperIO 的 temp1 通常是主板/系统温度）
+        for entry in chip["temps"]:
+            if entry["name"] == "temp1_input":
+                value = _valid_temp(entry["value"])
+                if value is not None:
+                    return value
     return None
 
 
 def get_memory_temperature() -> Optional[float]:
-    """内存温度。DDR5 SPD 温度需要 SPD5118 之类驱动，通常读不到，返回 None。"""
+    """内存温度：优先 LM75/SPD5118 之类的 hwmon 芯片，读不到返回 None。"""
     try:
         import sensors
 
@@ -237,6 +305,15 @@ def get_memory_temperature() -> Optional[float]:
                         pass
     except Exception:
         pass
+
+    for chip in _hwmon_chips():
+        chip_name = chip["name"].lower()
+        if "spd" not in chip_name and "dimm" not in chip_name:
+            continue
+        for entry in chip["temps"]:
+            value = _valid_temp(entry["value"])
+            if value is not None:
+                return value
     return None
 
 
@@ -244,7 +321,7 @@ def get_memory_temperature() -> Optional[float]:
 
 
 def get_gpu_temperature() -> Optional[float]:
-    """Intel GPU 温度：调用打包内附带的 intel/intel_gpu_top。"""
+    """GPU 温度：Intel 用打包内 intel_gpu_top，AMD/NVIDIA 用 hwmon。"""
     for exe in ("intel_gpu_top", "intel_gpu_top22"):
         path = Path(__file__).resolve().parent.parent / "intel" / exe
         if not path.exists():
@@ -256,6 +333,14 @@ def get_gpu_temperature() -> Optional[float]:
         m = re.search(r'"gpu-temp"\s*:\s*"?(\d+)', out)
         if m:
             return float(m.group(1))
+
+    for chip in _hwmon_chips():
+        if chip["name"].lower() not in ("amdgpu", "radeon", "nouveau", "i915"):
+            continue
+        for entry in chip["temps"]:
+            value = _valid_temp(entry["value"])
+            if value is not None:
+                return value
     return None
 
 
@@ -272,6 +357,15 @@ def get_gpu_core() -> Optional[float]:
         m = re.search(r'"Render3D"\s*:\s*"?(\d+)', out)
         if m:
             return float(m.group(1))
+
+    # amdgpu 直接在 sysfs 暴露 GPU 占用率
+    drm = Path("/sys/class/drm")
+    if drm.exists():
+        for busy in sorted(drm.glob("card*/device/gpu_busy_percent")):
+            try:
+                return float(busy.read_text().strip())
+            except Exception:
+                continue
     return None
 
 
@@ -287,93 +381,168 @@ def get_disk_usage_percent(path: str = "/") -> float:
     try:
         st = os.statvfs(path)
         total = st.f_blocks * st.f_frsize
-        used = st.f_blocks - st.f_bfree
+        used = (st.f_blocks - st.f_bfree) * st.f_frsize
         return (used / total * 100.0) if total else 0.0
     except Exception:
         return 0.0
 
 
 def get_hdd_devices() -> List[str]:
-    """列出物理磁盘设备（/sys/block 下的非 loop/ram/dm 设备）。"""
-    out = []
+    """列出机械硬盘：/sys/block 下 sdX 且 rotational=1，排除 USB/可移动设备。"""
+    out: List[str] = []
     base = Path("/sys/block")
     if not base.exists():
         return out
-    for dev in sorted(base.iterdir()):
+    for dev in sorted(base.iterdir(), key=lambda p: p.name):
         name = dev.name
-        if name.startswith(("loop", "ram", "dm-", "zram", "sr")):
+        if not re.match(r"^sd[a-z]+$", name):
             continue
-        if (dev / "device").exists() or (dev / "queue").exists():
-            out.append(name)
+        try:
+            if (dev / "queue" / "rotational").read_text().strip() != "1":
+                continue
+        except Exception:
+            continue
+        try:
+            if (dev / "removable").read_text().strip() == "1":
+                continue
+        except Exception:
+            pass
+        try:
+            if "/usb" in os.path.realpath(dev / "device"):
+                continue
+        except Exception:
+            pass
+        out.append(name)
     return out
 
 
 def get_nvme_devices() -> List[str]:
-    return [d for d in get_hdd_devices() if d.startswith("nvme")]
+    """列出 NVMe 设备（/sys/block/nvmeXnY）。"""
+    out: List[str] = []
+    base = Path("/sys/block")
+    if not base.exists():
+        return out
+    for dev in sorted(base.iterdir(), key=lambda p: p.name):
+        if re.match(r"^nvme\d+n\d+$", dev.name):
+            out.append(dev.name)
+    return out
 
 
 def get_smartctl_bin() -> Optional[str]:
-    """找 smartctl：先找打包内 bin/linux/smartctl，再找系统里的。"""
-    bundled = Path(__file__).resolve().parent.parent / "bin" / "linux" / "smartctl"
-    if bundled.exists():
-        return str(bundled)
-    return shutil.which("smartctl")
+    """找 smartctl：打包内 bin/linux/smartctl，其次系统路径（含 /usr/sbin）。"""
+    here = Path(__file__).resolve()
+    for bundled in (
+        here.parent.parent / "bin" / "linux" / "smartctl",
+        here.parent.parent.parent / "resources" / "bin" / "linux" / "smartctl",
+    ):
+        if bundled.exists() and os.access(bundled, os.X_OK):
+            return str(bundled)
+    found = shutil.which("smartctl")
+    if found:
+        return found
+    # 服务进程的 PATH 可能不含 /usr/sbin
+    for path in (Path("/usr/sbin/smartctl"), Path("/usr/local/sbin/smartctl"),
+                 Path("/sbin/smartctl")):
+        if path.exists() and os.access(path, os.X_OK):
+            return str(path)
+    return None
 
 
-def _smartctl_value(device: str, attribute: str) -> Optional[float]:
+def _smartctl_attribute_text(device: str) -> str:
     exe = get_smartctl_bin()
     if not exe:
-        return None
+        return ""
     try:
         proc = subprocess.run([exe, "-A", "/dev/" + device],
                               capture_output=True, timeout=10)
-        text = proc.stdout.decode(errors="replace")
+    except Exception:
+        return ""
+    return (proc.stdout or b"").decode(errors="replace")
+
+
+def _parse_hdd_smartctl(text: str) -> Optional[float]:
+    """解析 ATA 硬盘温度：取属性 194（Temperature_Celsius）/ 190 的 RAW_VALUE。"""
+    for attr in ("194", "190"):
+        m = re.search(r"^\s*%s\s+\S+.*?\s-\s+(\d+)" % attr, text, re.MULTILINE)
+        if m:
+            return float(m.group(1))
+    m = re.search(r"Temperature_Celsius\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+-\s+(\d+)", text)
+    if m:
+        return float(m.group(1))
+    return None
+
+
+def _parse_ssd_smartctl(text: str) -> Optional[float]:
+    """解析 NVMe / SATA SSD 温度。"""
+    for pattern in (
+        r"^\s*Temperature:\s*(\d+(?:\.\d+)?)\s*C",
+        r"^\s*Temperature Sensor 1:\s*(\d+(?:\.\d+)?)\s*C",
+        r"Composite:\s*\+?(\d+(?:\.\d+)?)",
+    ):
+        m = re.search(pattern, text, re.MULTILINE)
+        if m:
+            return float(m.group(1))
+    return _parse_hdd_smartctl(text)
+
+
+def _hwmon_disk_temperature(device: str) -> Optional[float]:
+    """按设备 realpath 匹配 hwmon 芯片（nvme / drivetemp），优先 Composite。"""
+    try:
+        target = os.path.realpath(Path("/sys/block") / device / "device")
     except Exception:
         return None
-    for line in text.splitlines():
-        if attribute in line:
-            m = re.search(r"(\d+)", line.split(attribute, 1)[1])
-            if m:
-                return float(m.group(1))
+    if not target:
+        return None
+    for chip in _hwmon_chips():
+        if chip["device"] != target:
+            continue
+        for entry in chip["temps"]:
+            if entry["label"].lower() == "composite":
+                value = _valid_temp(entry["value"])
+                if value is not None:
+                    return value
+        for entry in chip["temps"]:
+            value = _valid_temp(entry["value"])
+            if value is not None:
+                return value
     return None
 
 
 def get_hdd_disk_temperature(device: str) -> Optional[float]:
-    """HDD 温度（SMART attribute 194 / 190）。"""
-    for attr in ("Temperature_Celsius", "194", "190"):
-        v = _smartctl_value(device, attr)
-        if v is not None:
-            return v
-    return None
+    """HDD 温度：优先 drivetemp hwmon，其次 SMART attribute 194 / 190。"""
+    temp = _hwmon_disk_temperature(device)
+    if temp is not None:
+        return temp
+    return _parse_hdd_smartctl(_smartctl_attribute_text(device))
 
 
 def get_ssd_disk_temperature(device: str) -> Optional[float]:
-    """SSD/NVMe 温度（SMART attribute 190 / Composite）。"""
-    for attr in ("Composite", "Temperature_Celsius", "190", "Temperature"):
-        v = _smartctl_value(device, attr)
-        if v is not None:
-            return v
-    return None
-
-
-def _device_kind(device: str) -> str:
-    return "ssd" if device.startswith("nvme") or "ssd" in device.lower() else "hdd"
+    """SSD/NVMe 温度：优先 nvme hwmon，其次 smartctl（NVMe 温度行）。"""
+    temp = _hwmon_disk_temperature(device)
+    if temp is not None:
+        return temp
+    return _parse_ssd_smartctl(_smartctl_attribute_text(device))
 
 
 def collect_storage() -> Dict[str, Dict[str, Any]]:
-    """返回 {storage_hdd: [...], storage_ssd: [...]}，每项含 temperature / used。"""
+    """返回 {hdd: [...], ssd: [...]}，每项含 temperature / used。"""
+    used = get_disk_usage_percent("/")
     hdd: List[Dict[str, Any]] = []
-    ssd: List[Dict[str, Any]] = []
     for dev in get_hdd_devices():
-        kind = _device_kind(dev)
-        temp = get_ssd_disk_temperature(dev) if kind == "ssd" else get_hdd_disk_temperature(dev)
-        entry = {
+        hdd.append({
             "device": dev,
-            "temperature": temp,
-            "used": get_disk_usage_percent("/"),
+            "temperature": get_hdd_disk_temperature(dev),
+            "used": used,
             "size": 0,
-        }
-        (ssd if kind == "ssd" else hdd).append(entry)
+        })
+    ssd: List[Dict[str, Any]] = []
+    for dev in get_nvme_devices():
+        ssd.append({
+            "device": dev,
+            "temperature": get_ssd_disk_temperature(dev),
+            "used": used,
+            "size": 0,
+        })
     return {"hdd": hdd, "ssd": ssd}
 
 

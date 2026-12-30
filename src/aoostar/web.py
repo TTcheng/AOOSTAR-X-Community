@@ -685,15 +685,18 @@ def create_app(config: Dict[str, Any] | None = None,
     return app
 
 
-#: 指标缓存：多标签页同时开概览页时，别把 /proc 和 smartctl 读爆
+#: 采集缓存：多标签页同时开概览页时，别把 /proc 和 smartctl 读爆。
+#: 缓存的是**完整**采集结果（含 storage_* 等所有面板标签）；状态接口和
+#: ``/api/panel.png`` 都从这一份里取，否则系统面板 2 的硬盘/SSD 标签查不到值，
+#: 只能回落到面板 JSON 里的默认占位 7 ℃。
 _METRICS_CACHE: Dict[str, Any] = {"at": 0.0, "data": {}}
 _METRICS_TTL = 1.0
 _RENDER_CACHE: Dict[str, Any] = {"at": 0.0, "key": "", "image": None}
 _RENDER_TTL = 0.8
 
 
-def _cached_metrics(cfg: Dict[str, Any]) -> Dict[str, Any]:
-    """按 1 秒缓存采集结果（网页端只用来显示几个关键数字）。"""
+def _cached_values(cfg: Dict[str, Any]) -> Dict[str, Any]:
+    """按 1 秒缓存完整采集结果（面板渲染用）。"""
     from .sensors import SensorCollector
 
     now = time.time()
@@ -703,7 +706,14 @@ def _cached_metrics(cfg: Dict[str, Any]) -> Dict[str, Any]:
         values = SensorCollector(cfg).collect()
     except Exception:
         values = dict(_METRICS_CACHE["data"]) or {}
-    data = {
+    _METRICS_CACHE.update({"at": now, "data": values})
+    return dict(values)
+
+
+def _cached_metrics(cfg: Dict[str, Any]) -> Dict[str, Any]:
+    """状态接口用的精简指标（网页端只用来显示几个关键数字）。"""
+    values = _cached_values(cfg)
+    return {
         "cpu_percent": _round_or_none(values.get("cpu_percent"), 0),
         "cpu_temperature": _round_or_none(values.get("cpu_temperature"), 0),
         "memory_usage": _round_or_none(values.get("memory_usage"), 1),
@@ -713,8 +723,6 @@ def _cached_metrics(cfg: Dict[str, Any]) -> Dict[str, Any]:
         "net_upload_speed": _speed_text(values.get("net_upload_speed")),
         "net_ip_address": values.get("net_ip_address") or "",
     }
-    _METRICS_CACHE.update({"at": now, "data": data})
-    return dict(data)
 
 
 def _round_or_none(value: Any, digits: int) -> Any:
@@ -755,7 +763,7 @@ def _render_current(cfg: Dict[str, Any]):
             and now - float(cached["at"]) < _RENDER_TTL:
         return cached["image"]
     try:
-        image = render_panel(panels[index], _cached_metrics(cfg))
+        image = render_panel(panels[index], _cached_values(cfg))
     except Exception:
         return cached["image"]
     _RENDER_CACHE.update({"at": now, "key": key, "image": image})
