@@ -34,8 +34,19 @@ MAGIC = b"\xaa\x55\xaa\x55"
 CMD_FRAME_START = 0x05
 CMD_FRAME_END = 0x06
 CMD_DATA_BLOCK = 0x08
-CMD_DISPLAY_ON = 0x0A
-CMD_DISPLAY_OFF = 0x0B
+#: 屏点亮 / 熄灭。**注意：0x0A 是熄灭、0x0B 才是点亮** —— 与直觉相反，
+#: 也与 `spec/` 里早期逆向时的猜测相反。
+#:
+#: 真机实测（2026-12-31）：官方版配置 `offDisplay=True` 时下发 `0x0B`，
+#: 屏幕**亮着正常显示**；社区版按「0x0A=开屏」下发 `0x0A`，屏幕**全黑**。
+#: 把同一个端口、同一帧画面改用 `0x0B` 下发，屏幕立刻恢复 —— 语义确证。
+#:
+#: 逆向报告当时把这对命令标成「0x0A 开屏 / 0x0B 关屏」，还认为
+#: 「命令本身是对的，只是日志文案反了」（见 spec/REVERSE_REPORT.md 第 16 条）。
+#: 那个判断是错的：命令本身就反了，日志文案反而是对的。
+#: 排查时注意：屏黑、但串口一切正常、帧也在推，就是这对命令反了。
+CMD_DISPLAY_ON = 0x0B
+CMD_DISPLAY_OFF = 0x0A
 
 #: 屏幕逻辑分辨率（固件写死，非配置项）
 SCREEN_WIDTH = 960

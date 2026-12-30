@@ -133,8 +133,11 @@ check("模块全部导入成功", True, "protocol/config/render/sensors/web/app"
 ORIGINAL = {
     "FRAME_START": "AA55AA550500000004000F2F00040B00",
     "FRAME_END": "AA55AA5506000000",
-    "DISPLAY_ON": "AA55AA550A000000",
-    "DISPLAY_OFF": "AA55AA550B000000",
+    # 0x0A/0x0B 的**名称**按真机实测定：0x0B 点亮、0x0A 熄灭。
+    # 早期逆向把这两个名字标反了（以为 0x0A 开屏），照着做出来的程序
+    # 连上屏就是全黑 —— 见 protocol.py 里 CMD_DISPLAY_ON 的说明。
+    "DISPLAY_ON": "AA55AA550B000000",
+    "DISPLAY_OFF": "AA55AA550A000000",
     "DATA_BLOCK_HEADER": "AA55AA5508000000",
 }
 GOT = {
