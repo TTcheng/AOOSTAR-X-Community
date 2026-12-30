@@ -398,14 +398,43 @@ with _zipfile.ZipFile(_buf, "w", _zipfile.ZIP_DEFLATED) as _zf:
     _zf.writestr("panel.json", json.dumps(
         {"id": "imported-1", "name": "导入的面板", "checked": False,
          "img": "", "sensor": []}, ensure_ascii=False))
+# 用文件对象而不是 (bytes, filename)：Flask 的 test_client 会把 bytes 元组
+# 当成普通表单字段（只进 request.form、不进 request.files），零依赖后端则会
+# 编码成真正的 multipart 文件项。同一段断言必须在两套后端下都测到导入路径，
+# 否则「装了 Flask 才坏」这类问题会一路绿到 CI 之外。
 _r = client.post("/import_panel",
-                  data={"file": (_buf.getvalue(), "panel.zip")})
+                 data={"file": (_io.BytesIO(_buf.getvalue()), "panel.zip")})
 _imported = json.loads(_r.get_data(as_text=True))
 check("面板库：导入 zip 成功（multipart + FileStorage）",
       _r.status_code == 200 and _imported.get("ok") is True,
       "%d %s" % (_r.status_code, _imported))
 _names = [p.get("id") for p in config.load_custom_panels()]
 check("面板库：导入的面板已落盘", "imported-1" in _names, str(_names))
+
+# 监控参数下拉框：模板把整条字典塞进 <option value='{...} | tojson'>，前端
+# 再读回 label / value / label_name2 / type。少任何一个键，Flask 的 tojson 会抛
+# TypeError（整页 500），miniweb 则静默写 null —— 只有装了 Flask 的机器才暴露，
+# 0.3.0 就是这样带着一个「面板编辑页打不开」的 bug 走到 CI 的。
+_sys_opts = web._system_options()
+_dropdown = client.get("/custom_panel").get_data(as_text=True)
+check("监控参数下拉项字段齐全（label/value/label_name2/type）",
+      bool(_sys_opts) and all(
+          {"label", "value", "label_name2", "type"} <= set(o) for o in _sys_opts),
+      str(sorted(_sys_opts[0]) if _sys_opts else []))
+# 页面里的下拉值是 HTML 转义过的 JSON，能 json.loads 回来才算真的可用
+import html as _html_mod  # noqa: E402
+import re as _re_mod  # noqa: E402
+
+_opt_vals = _re_mod.findall(r'<option value="(\{[^"]*?\})"', _dropdown)
+_parsed = []
+for _v in _opt_vals:
+    try:
+        _parsed.append(json.loads(_html_mod.unescape(_v)))
+    except json.JSONDecodeError:
+        _parsed.append(None)
+check("面板编辑页的下拉框值是可解析的 JSON（前端能读回 label/value）",
+      bool(_parsed) and all(isinstance(p, dict) and p.get("label") for p in _parsed),
+      "%d 个选项" % len(_parsed))
 
 _r = client.post("/theme", data={"theme": "2"})
 check("主题卡片可一键切换（POST /theme）", _r.status_code in (301, 302),

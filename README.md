@@ -30,7 +30,7 @@
 | 维护状态 | 业余维护，**Beta**——行为已被真机验证，但 API 与内部结构仍可能调整 |
 | 已验证硬件 | WTR MAX（fnOS）、GEM12 |
 | 已验证系统 | fnOS（插件 / systemd）、Debian 系 Linux |
-| 测试方式 | `make verify`（143 项断言，不需要硬件）+ `make check`（110 项包结构，无 `vendor/` 时 106）+ `make check-render`（逐字节比对） |
+| 测试方式 | `make verify`（145 项断言，不需要硬件；Flask / 内置 miniweb 两套后端各跑一遍）+ `make check`（112 项包结构，无 `vendor/` 时 108）+ `make check-render`（逐字节比对） |
 | 发布节奏 | 功能攒够 + 真机验证过才发版，没有固定周期 |
 | 接受 PR | 是（先读 [`CONTRIBUTING.md`](CONTRIBUTING.md)） |
 

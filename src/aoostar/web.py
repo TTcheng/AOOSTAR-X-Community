@@ -903,26 +903,41 @@ def _available_fonts() -> List[str]:
     return sorted(p.stem for p in d.iterdir() if p.suffix.lower() in (".ttf", ".otf"))
 
 
-def _system_options() -> List[Dict[str, str]]:
+def _system_options() -> List[Dict[str, Any]]:
     """监控参数下拉框的数据源。
 
-    原程序用 format_system_options(hardware_data) 按硬件类型分组生成；
+    原程序用 ``format_system_options(hardware_data)`` 按硬件类型分组生成；
     这里给出等价的静态列表（label / label_name / value）。
+
+    模板把整条字典塞进 ``<option value='{{ {...} | tojson }}'>``，前端再解析它
+    回写 ``label`` / ``value`` / ``label_name2`` / ``type``，所以**四个键一个都
+    不能少**：
+
+    * ``type`` 是数据源类型（1=整机指标 2=存储指标 6=实时查询），
+      这里全是整机指标；
+    * ``label_name2`` 是存储类参数的二级键（如 ``storage_ssd[0]['used']``），
+      整机指标没有，给空串。
+
+    少了这两个键，Jinja 的 ``tojson`` 会在 Flask 下抛
+    ``TypeError: Object of type Undefined is not JSON serializable``（整页 500）；
+    内置 miniweb 的 ``tojson`` 会把 Undefined 静默转成 null，所以只有装了
+    Flask 的机器才看得出来——CI 就是这么抓到的。
     """
-    return [
-        {"label": "cpu_percent", "label_name": "CPU 占用", "value": "cpu_percent"},
-        {"label": "cpu_temperature", "label_name": "CPU 温度", "value": "cpu_temperature"},
-        {"label": "gpu_core", "label_name": "GPU 核心温度", "value": "gpu_core"},
-        {"label": "gpu_temperature", "label_name": "GPU 温度", "value": "gpu_temperature"},
-        {"label": "memory_usage", "label_name": "内存占用", "value": "memory_usage"},
-        {"label": "memory_Temperature", "label_name": "内存温度", "value": "memory_Temperature"},
-        {"label": "motherboard_temperature", "label_name": "主板温度",
-         "value": "motherboard_temperature"},
-        {"label": "net_download_speed", "label_name": "下行速率", "value": "net_download_speed"},
-        {"label": "net_upload_speed", "label_name": "上行速率", "value": "net_upload_speed"},
-        {"label": "net_ip_address", "label_name": "IP地址", "value": "net_ip_address"},
-        {"label": "DATE_m_d_h_m_2", "label_name": "日期时间", "value": "DATE_m_d_h_m_2"},
+    raw = [
+        ("cpu_percent", "CPU 占用"),
+        ("cpu_temperature", "CPU 温度"),
+        ("gpu_core", "GPU 核心温度"),
+        ("gpu_temperature", "GPU 温度"),
+        ("memory_usage", "内存占用"),
+        ("memory_Temperature", "内存温度"),
+        ("motherboard_temperature", "主板温度"),
+        ("net_download_speed", "下行速率"),
+        ("net_upload_speed", "上行速率"),
+        ("net_ip_address", "IP地址"),
+        ("DATE_m_d_h_m_2", "日期时间"),
     ]
+    return [{"label": label, "label_name": name, "value": label,
+             "label_name2": "", "type": 1} for label, name in raw]
 
 
 def run_web_server(host: str = "0.0.0.0", port: int = DEFAULT_WEB_PORT,

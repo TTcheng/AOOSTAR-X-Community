@@ -186,6 +186,57 @@ SVG 属性** —— 图标退化成默认黑色描边的空路径，在深色底
 用户名、伪造头在直连端口无效、网关头缺失回落登录等 8 条。另外用真 Unix Socket
 + `curl --unix-socket` 实测过三种请求（无头 302 / 带头 200 / `/` 302→/overview）。
 
+### 源码包别再夹带用户配置（发版前拦下）
+
+0.3.0 第一次打源码包时，`build_src.py` 的排除表只有「构建产物 / 依赖 / git」，
+于是 `.pkgtest/`（55 MB，一份解包出来的整程序）、`.backup-tmp/`、`.ui-shots/`、
+`.webui-check/`、`.webui-shots/`、`.uitest-cfg/`、`design/{pages,shots}/`
+全被收了进去，源码包从 20 MB 涨到 **51 MB**。
+
+体积还不是最要紧的：`.backup-tmp/.aox-config-backup.tgz` 里是**部署前备份的
+用户配置**——`Monitor3.json` 带着账号口令，另有三天的 `app.log`。这个包挂在
+Release 上就是公开下载。
+
+改法：顶层点目录一律不收（`.github` 例外），另外排除 `design/{pages,shots}/`
+与 `*.log`；`check_packages.py` 补两条断言（不含临时目录、不含
+`Monitor3.json` / `*.log`），package 校验 110 → **112 项**。重打后源码包
+**23.9 MB / 197 个条目**，与 0.2.4（20 MB / 152）同一量级。
+
+### 装了 Flask 才暴露的两个 bug（CI 抓到，本地一直绿）
+
+本地和 NAS 都没装 Flask，验证一直走内置 `miniweb`；CI 装了 Flask（requirements
+里是可选依赖，流水线会 `pip install -r`），两个后端行为不同之处当场炸出来。
+
+**1. 面板编辑页在 Flask 下整页 500**
+
+模板把监控参数整条字典塞进 `<option value='{{ {...} | tojson }}'>`，前端再读回
+`label` / `value` / `label_name2` / `type`。`_system_options()` 只给了前三个，
+`option.label_name2` 在 Flask 里是 `Undefined`，Jinja 的 `tojson` 直接抛
+`TypeError: Object of type Undefined is not JSON serializable`。
+
+miniweb 的 `tojson` 会把 Undefined 静默转成 `null`，所以页面「能打开」，
+只是那个选项永远匹配不上——两个后端一个崩、一个哑，都不对。
+
+改法：`_system_options()` 补齐 `label_name2`（整机指标为空串）与
+`type`（数据源类型，这里都是 1=整机指标）。
+
+**2. 断言里的上传写法只对 miniweb 成立**
+
+`client.post("/import_panel", data={"file": (_buf.getvalue(), "panel.zip")})`
+在 miniweb 下会被编成真正的 multipart 文件项，在 Flask（Werkzeug）下 bytes
+元组被当成普通表单字段——只进 `request.form`、不进 `request.files`，于是
+后端返回「缺少文件」。也就是说这条断言从来没测到 Flask 的导入路径。
+
+改法：断言统一用文件对象（`_io.BytesIO(...)`），并把 miniweb 的 multipart
+编码器也补上对文件对象的支持，两边都对同一个写法给出相同结果。
+
+**验证**
+
+`make verify` 143 → **145 项**（新增下拉项字段齐全、下拉值可被 `json.loads`
+读回），并且**两套后端各跑一遍**：`python3 src/verify.py`（miniweb）与
+`pip install -r requirements.txt` 后的 `python3 src/verify.py`（Flask）都是 145 项全过。
+CI 的 3.9 / 3.11 / 3.13 三档也正是这么分的。
+
 **升级注意**
 
 登录成功后现在跳 `/overview`（原来跳 `/config`）。`/config` 仍然可用，

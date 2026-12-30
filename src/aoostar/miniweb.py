@@ -1615,14 +1615,42 @@ class _HTTPError(Exception):
         self.reason = reason
 
 
+def _is_file_part(value: Any) -> bool:
+    """表单值是否是一个文件项：``(bytes, filename)`` 或 ``(file-like, filename)``。
+
+    两种都要认：Flask 的 ``test_client`` 对 bytes 元组会当成普通表单字段，
+    只认文件对象；而调用方（含本工程的断言）两种写法都用过。
+    """
+    if not (isinstance(value, tuple) and len(value) >= 2):
+        return False
+    first = value[0]
+    return isinstance(first, (bytes, bytearray)) or hasattr(first, "read")
+
+
 def _has_file_tuple(data: Any) -> bool:
-    """表单里是否含 ``(bytes, filename)`` 形式的文件项。"""
+    """表单里是否含文件项。"""
     if not isinstance(data, dict):
         return False
-    for value in data.values():
-        if isinstance(value, tuple) and len(value) >= 2 and isinstance(value[0], (bytes, bytearray)):
-            return True
-    return False
+    return any(_is_file_part(v) for v in data.values())
+
+
+def _read_file_content(value: Any) -> bytes:
+    """取出文件项的字节内容（bytes 直接用，文件对象读到末尾后复位）。"""
+    first = value[0]
+    if isinstance(first, (bytes, bytearray)):
+        return bytes(first)
+    pos = None
+    try:
+        pos = first.tell()
+    except Exception:
+        pos = None
+    data = first.read()
+    if pos is not None:
+        try:
+            first.seek(pos)
+        except Exception:
+            pass
+    return data if isinstance(data, bytes) else bytes(data)
 
 
 def _encode_multipart(data: Dict[str, Any]) -> tuple:
@@ -1630,9 +1658,9 @@ def _encode_multipart(data: Dict[str, Any]) -> tuple:
     boundary = "----aoxBoundary7MA4YWxkTrZu0gW"
     parts = []
     for name, value in data.items():
-        if isinstance(value, tuple) and len(value) >= 2 and isinstance(value[0], (bytes, bytearray)):
+        if _is_file_part(value):
             filename = value[1]
-            content = bytes(value[0])
+            content = _read_file_content(value)
             ctype = value[2] if len(value) > 2 else "application/octet-stream"
             parts.append(
                 ('--%s\r\nContent-Disposition: form-data; name="%s"; filename="%s"\r\n'
