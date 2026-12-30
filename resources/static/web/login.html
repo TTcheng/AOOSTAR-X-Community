@@ -43,6 +43,14 @@
     <h1>登录</h1>
     <div class="sub">使用副屏服务的账号进入后台</div>
 
+    {% if gateway_mode %}
+    <div class="aox-hint is-error">
+      <svg class="ic"><use href="#i-warn"/></svg>
+      <div>当前请求没有带上飞牛网关的登录身份。请从飞牛桌面里的
+        <b>AOOSTAR X Community</b> 图标打开，或在本机直连端口时用下面的账号登录。</div>
+    </div>
+    {% endif %}
+
     <form method="POST" action="">
       <div class="aox-field">
         <label for="username">用户名</label>

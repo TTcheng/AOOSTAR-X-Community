@@ -288,6 +288,38 @@ check("概览页给出副屏画面预览", 'id="liveScreen"' in _overview_html, 
 check("概览页轮询状态接口", "data-aox-status=" in _overview_html, "")
 check("面板库列出系统面板", "系统面板 1" in _library_html, "")
 
+# ---------------------------------------------------------- 6b. 飞牛网关免登录
+# 经统一网关打开（监听 Unix Socket）时，网关已校验 NAS 登录态并注入
+# X-Trim-Userid / X-Trim-Username / X-Trim-Isadmin，后台不该再要一次账号密码。
+_gw_app = web.create_app(cfg, gateway_origin="/var/apps/AOOSTAR-X-Community/app.sock")
+_gw = _gw_app.test_client()
+_gw_headers = {"X-Trim-Userid": "1000", "X-Trim-Username": "jesse",
+               "X-Trim-Isadmin": "true"}
+
+_g = _gw.get("/", headers=_gw_headers)
+check("网关形态：带 NAS 身份访问 / 直接跳概览（不显示登录页）",
+      _g.status_code in (301, 302)
+      and "/overview" in (_g.headers.get("Location") or ""),
+      "%s %s" % (_g.status_code, _g.headers.get("Location") or ""))
+for _p in ("/overview", "/library", "/config", "/api/status"):
+    _r = _gw.get(_p, headers=_gw_headers)
+    check("网关形态：免登录打开 %s" % _p, _r.status_code == 200, str(_r.status_code))
+_gw_html = _gw.get("/overview", headers=_gw_headers).get_data(as_text=True)
+check("网关形态：页面显示 NAS 用户名（不是写死的 admin）",
+      "jesse" in _gw_html, "")
+
+# 关键安全口径：直连 TCP 端口（无网关）时，同样的头必须被忽略。
+# 用全新客户端（不带登录 Cookie），否则上一段登录态会让断言恒真。
+_spoof_client = web.create_app(cfg).test_client()
+_spoof = _spoof_client.get("/overview", headers=_gw_headers)
+check("直连端口：伪造 X-Trim-* 头仍被拦（不能靠改请求头免登录）",
+      _spoof.status_code in (301, 302), str(_spoof.status_code))
+
+# 网关形态下网关头缺失（绕过网关直连 Socket / 网关没登录）时回落登录页。
+_bypass = _gw_app.test_client().get("/config")
+check("网关形态但无身份头：仍回落到本应用登录",
+      _bypass.status_code in (301, 302), str(_bypass.status_code))
+
 # ---------------------------------------------------------- 6c. 状态接口
 _js = client.get("/api/status")
 check("GET /api/status 返回 JSON", _js.status_code == 200

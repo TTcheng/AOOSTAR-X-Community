@@ -75,7 +75,11 @@ Linux 包仍在 5124 监听，需要改端口时设 `AOOSTAR_WEB_PORT`。配置�
 | **面板库** `/library` | 卡片网格管理全部面板：加入轮换、排序、启用、复制、删除、导入导出 |
 | **面板编辑** `/custom_panel` | 960×376 画布拖拽，三栏（元素 / 画布 / 属性），手机上画布吸顶 |
 | **设置** `/config` | 电源模式、Home Assistant、账号安全、备份与重置 |
-| **登录** `/` | 左品牌区 + 右表单，不再用背景图卡片 |
+| **登录** `/` | 左品牌区 + 右表单，不再用背景图卡片；**经飞牛网关打开时自动跳过** |
+
+从飞牛桌面进入（`/app/AOOSTAR-X-Community/`）时**免登录**：网关已校验 NAS 登录态并
+注入 `X-Trim-*` 身份头，后台按这个身份直接放行。Linux 包直连 `5124` 端口仍是
+「本应用账号 + 密码」登录，那里伪造同名头不会生效。细节见上方「免登录」一节。
 
 界面样式集中在 `resources/static/css/aox.css`（设计令牌 + 组件），图标是 58 个
 内联 SVG（`resources/static/images/icons.svg`），没有外部 CDN 依赖。
@@ -266,6 +270,21 @@ TRIM_UNINSTALL_DELETE=1 sudo -E appcenter-cli uninstall AOOSTAR-X-Community
 探测一个并不存在的端口。`cmd/main` 启动前后会清理残留 Socket、等 Socket 真正
 就绪才报成功（只看 PID 存活不够，Socket 没绑上等于网关 502）。
 
+#### 免登录：网关鉴权一次，后台不再问密码
+
+从飞牛桌面打开本应用时**不会看到登录页**：网关已经拦下未登录的人，并在每个
+请求里带上 `X-Trim-Userid` / `X-Trim-Username` / `X-Trim-Isadmin`，后台直接按
+这个身份放行，侧栏和「设置 → 账号安全」显示的就是 NAS 登录用户名。
+
+* 只在**监听 Unix Socket 时**信任这几个头。Linux 包 / systemd 直连 `5124` 端口
+  时没有任何可信身份来源，仍然是「本应用账号 + 密码」登录；那里带同名头进来
+  会被无视（`make verify` 有断言兜住，防止以后改成「看头就放行」）。
+* 网关头缺失（绕过网关直连 Socket，或网关自己没登录）时，退回本应用的登录页，
+  并提示「请从飞牛桌面打开」。
+* 免登录状态下「注销」只是回到概览：真正的退出入口是飞牛桌面右上角的 NAS 注销。
+  登录失败锁定、30 分钟自动退出这些只约束直连端口的登录。
+* 账号密码仍然保留（改密码照常可用），因为它同时是直连端口那条路的凭据。
+
 排障对照：
 
 ```bash
@@ -273,8 +292,15 @@ TRIM_UNINSTALL_DELETE=1 sudo -E appcenter-cli uninstall AOOSTAR-X-Community
 ls -l /usr/local/apps/@appcenter/AOOSTAR-X-Community/*.sock
 # 启动日志（含 socket ready / 回滚原因）
 sudo tail -50 /usr/local/apps/@appdata/AOOSTAR-X-Community/info.log
-# 本机直连 Socket（绕过网关，验证应用本身活着；未登录时网关才有鉴权）
-curl --unix-socket /usr/local/apps/@appcenter/AOOSTAR-X-Community/AOOSTAR-X-Community.sock http://localhost/app/AOOSTAR-X-Community/
+# 本机直连 Socket 且不带网关头：应 302 回登录页（证明「头缺失就回落」生效）
+curl -s -o /dev/null -w '%{http_code}\n' \
+  --unix-socket /usr/local/apps/@appcenter/AOOSTAR-X-Community/AOOSTAR-X-Community.sock \
+  http://localhost/app/AOOSTAR-X-Community/overview
+# 模拟网关注入身份：应 200 且直接是控制台页面（证明免登录生效）
+curl -s -o /dev/null -w '%{http_code}\n' \
+  --unix-socket /usr/local/apps/@appcenter/AOOSTAR-X-Community/AOOSTAR-X-Community.sock \
+  -H 'X-Trim-Userid: 1000' -H 'X-Trim-Username: jesse' -H 'X-Trim-Isadmin: true' \
+  http://localhost/app/AOOSTAR-X-Community/overview
 # 经网关（需已登录 NAS，否则返回 invalid token）
 curl -k https://<NAS>:5667/app/AOOSTAR-X-Community/
 ```

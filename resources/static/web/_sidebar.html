@@ -19,8 +19,8 @@
     </a>
   </nav>
   <div class="aox-side-foot">
-    <div class="who">admin<small>已登录 · 30 分钟后自动退出</small></div>
-    <a class="aox-ib" href="{{ url_for('logout') }}" title="注销">
+    <div class="who">{{ current_user.username }}<small>{% if gateway_mode %}飞牛登录态 · 免登录{% else %}已登录 · 30 分钟后自动退出{% endif %}</small></div>
+    <a class="aox-ib" href="{{ url_for('logout') }}" title="{{ '退出控制台' if gateway_mode else '注销' }}">
       <svg class="ic"><use href="#i-logout"/></svg>
     </a>
   </div>

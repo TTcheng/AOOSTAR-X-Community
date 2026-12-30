@@ -1319,6 +1319,7 @@ class Flask:
         self.config: Dict[str, Any] = {}
         self._before_request: List[Callable[[], Any]] = []
         self._after_request: List[Callable[[Any], Any]] = []
+        self._context_processors: List[Callable[[], Dict[str, Any]]] = []
         self._error_handlers: Dict[Any, Callable[[Any], Any]] = {}
         self._templates: Dict[str, Template] = {}
         if self.static_folder:
@@ -1339,6 +1340,11 @@ class Flask:
 
     def before_request(self, func: Callable[[], Any]) -> Callable[[], Any]:
         self._before_request.append(func)
+        return func
+
+    def context_processor(self, func: Callable[[], Dict[str, Any]]) -> Callable[[], Any]:
+        """对齐 flask.Flask.context_processor：每个模板渲染前注入公共变量。"""
+        self._context_processors.append(func)
         return func
 
     def after_request(self, func: Callable[[Any], Any]) -> Callable[[Any], Any]:
@@ -1766,6 +1772,11 @@ def render_template(template_name: str, **context: Any) -> str:
     template = app.get_template(template_name)
     ctx: Dict[str, Any] = {}
     ctx.update(app.config)
+    # 与 Flask 对齐：先合并 context_processor 的结果，显式传进来的变量优先。
+    for processor in app._context_processors:
+        extra = processor()
+        if extra:
+            ctx.update(extra)
     ctx.update(context)
     ctx["url_for"] = app.url_for
     ctx["get_flashed_messages"] = get_flashed_messages

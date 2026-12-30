@@ -193,8 +193,8 @@
       <div class="aox-card-head"><svg class="ic"><use href="#i-lock"/></svg><h3>账号安全</h3></div>
 
       <div class="aox-srow">
-        <div class="aox-lab"><b>用户名</b><span>登录后台用的账号</span></div>
-        <div class="aox-ctl"><b class="mono">admin</b></div>
+        <div class="aox-lab"><b>当前账号</b><span>{% if gateway_mode %}飞牛 NAS 登录用户 · 免登录进入{% else %}登录后台用的账号{% endif %}</span></div>
+        <div class="aox-ctl"><b class="mono">{{ current_user.username }}</b></div>
       </div>
 
       <div class="aox-srow">
@@ -205,8 +205,13 @@
       </div>
 
       <div class="aox-srow">
-        <div class="aox-lab"><b>自动退出</b><span>无操作多久后需要重新登录</span></div>
-        <div class="aox-ctl"><b class="mono">{{ auto_logout_minutes }}</b><span class="sm t2">分钟</span></div>
+        <div class="aox-lab"><b>自动退出</b>
+          <span>{% if gateway_mode %}免登录模式下由飞牛登录态决定{% else %}无操作多久后需要重新登录{% endif %}</span>
+        </div>
+        <div class="aox-ctl">
+          {% if gateway_mode %}<span class="sm t2">跟随 NAS</span>
+          {% else %}<b class="mono">{{ auto_logout_minutes }}</b><span class="sm t2">分钟</span>{% endif %}
+        </div>
       </div>
 
       <div class="aox-srow">

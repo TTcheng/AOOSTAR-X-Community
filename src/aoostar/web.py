@@ -82,6 +82,12 @@ AUTO_LOGOUT_SECONDS = 30 * 60
 MAX_FAILED_ATTEMPTS = 5
 LOCK_SECONDS = 300
 
+#: 飞牛统一网关校验 NAS 登录态后注入的身份头（见 fnOS 的 trim_http_cgi）。
+#: 值是网关自己从 NAS 会话里取出来的，客户端伪造同名头进来会被网关覆盖。
+GATEWAY_UID_HEADER = "X-Trim-Userid"
+GATEWAY_USER_HEADER = "X-Trim-Username"
+GATEWAY_ADMIN_HEADER = "X-Trim-Isadmin"
+
 #: 可选主题 / 电源模式的中文名（与原程序 theme_options / mode_options 对应）
 THEME_NAMES = ["默认主题", "赛博朋克", "星际穿越", "卡通像素"]
 MODE_NAMES = ["平衡模式", "性能模式", "节能模式", "30W", "20W", "10W"]
@@ -94,7 +100,18 @@ SWITCH_TIME_CHOICES = ["5", "10", "30", "60", "120"]
 SYSTEM_PANEL_NAMES = ["系统面板 %d" % i for i in range(1, 9)]
 
 
-def create_app(config: Dict[str, Any] | None = None) -> Flask:
+def create_app(config: Dict[str, Any] | None = None,
+               gateway_origin: str = "") -> Flask:
+    """构造 Web 应用。
+
+    ``gateway_origin`` 非空表示「这个实例只经由飞牛统一网关的 Unix Socket 被访问」
+    （值是 Socket 路径，仅用于页面提示）。此时网关已经校验过 NAS 登录态并注入了
+    ``X-Trim-Userid`` 等身份头，后台不再要求二次输入本应用的账号密码 —— 只有
+    网关头缺失（例如绕过网关直连 Socket）才回落到自己的登录页。
+
+    直连 TCP 端口（Linux 包 / systemd）永远是空串：那里没有任何可信的身份来源，
+    必须用本应用的账号密码登录。
+    """
     app = Flask(__name__,
                 template_folder=str(resource_path("static", "web")),
                 static_folder=str(resource_path("static")))
@@ -121,6 +138,7 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
             "page_title": title,
             "app_version": _version(),
         }
+        # current_user / gateway_mode 由 context_processor 统一注入（登录页也要用）
         data.update(extra)
         return data
 
@@ -146,10 +164,56 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
         except (TypeError, ValueError):
             return 0
 
+    # ---------------------------------------------------------- 网关身份
+
+    def _header(name: str) -> str:
+        """取请求头（两套后端的大小写规则不同：Flask 不区分，miniweb 全小写）。"""
+        value = request.headers.get(name)
+        if value is None:
+            value = request.headers.get(name.lower())
+        return (value or "").strip()
+
+    def gateway_identity() -> Dict[str, str]:
+        """飞牛网关注入的用户身份；不在网关形态下或网关头缺失时返回空字典。
+
+        ``X-Trim-Userid`` 是网关从 NAS 会话里取的，客户端自己带同名头进来会被
+        网关覆盖；而直连 TCP 端口时 ``gateway_origin`` 为空，这里一律不信 ——
+        否则任何人都能伪造一个请求头绕过登录。
+        """
+        if not gateway_origin:
+            return {}
+        uid = _header(GATEWAY_UID_HEADER)
+        if not uid:
+            return {}
+        return {
+            "uid": uid,
+            "username": _header(GATEWAY_USER_HEADER) or DEFAULT_USER,
+            "isadmin": _header(GATEWAY_ADMIN_HEADER).lower() == "true",
+        }
+
+    def current_user() -> Dict[str, str]:
+        """当前请求的操作者：网关模式下就是 NAS 登录用户，否则是本应用登录用户。"""
+        ident = gateway_identity()
+        if ident:
+            return {"username": ident["username"], "uid": ident["uid"],
+                    "isadmin": "true" if ident["isadmin"] else ""}
+        return {"username": session.get("username", "") or DEFAULT_USER,
+                "uid": "", "isadmin": ""}
+
+    app.config.update({
+        "gateway_mode": bool(gateway_origin),
+        "gateway_origin": gateway_origin,
+    })
+
     # ---------------------------------------------------------- 会话守卫
 
     @app.before_request
     def _guard():
+        # 网关形态下，网关已经用 NAS 登录态挡在前面；注入了身份头的请求直接放行。
+        # 网关头缺失（绕过网关直连 Socket / 网关没登录）时仍走本应用的登录页。
+        if gateway_identity():
+            state["last_activity"] = time.time()
+            return None
         if request.path == "/":
             return None
         # 静态资源不要求登录：CSS / JS / 图标 / 面板背景图 / 字体。
@@ -169,9 +233,17 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
 
     @app.after_request
     def _refresh_activity(resp: Response):
-        if session.get("logged_in"):
+        if session.get("logged_in") or gateway_identity():
             state["last_activity"] = time.time()
         return resp
+
+    # ---------------------------------------------------------- 页面上下文
+
+    @app.context_processor
+    def _inject_identity():
+        """所有模板都能拿到 ``current_user`` / ``gateway_mode``（Flask 与 miniweb 同款）。"""
+        return {"current_user": current_user(),
+                "gateway_mode": bool(gateway_origin)}
 
     # ---------------------------------------------------------- 登录
 
@@ -187,13 +259,21 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
             "hero_image": hero,
             # 还在用初始口令就明说，别让用户以为已经安全了
             "show_default_hint": creds["password"] == DEFAULT_PASSWORD,
+            "gateway_mode": bool(gateway_origin),
         }
         ctx.update(extra)
         return ctx
 
     @app.route("/", methods=["GET", "POST"])
     def index():
-        """GET 显示登录页，POST 校验账号密码。"""
+        """GET 显示登录页，POST 校验账号密码。
+
+        经飞牛网关打开时不需要这一步：网关已经拦住未登录的人，请求里带着
+        NAS 用户身份，直接进概览页。只有绕过网关（直连 Socket / 直连端口）
+        或网关没带身份头时，才走本应用自己的登录页。
+        """
+        if request.method == "GET" and gateway_identity():
+            return redirect("/overview")
         if request.method == "POST":
             username = request.form.get("username", "")
             password = request.form.get("password", "")
@@ -217,6 +297,11 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
     @app.route("/logout")
     def logout():
         session.clear()
+        # 网关形态下「注销」的本意是退出 NAS 登录，那只有飞牛桌面能做；
+        # 这里不能假装把头注销掉了（下一个请求网关照旧带身份），所以直说。
+        if gateway_origin:
+            flash("已退出副屏控制台；要彻底退出请在飞牛桌面右上角注销 NAS 账号", "success")
+            return redirect("/overview")
         return redirect("/")
 
     @app.route("/change_password", methods=["POST"])
@@ -224,7 +309,13 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
         current = request.form.get("current_password", "")
         new = request.form.get("new_password", "")
         confirm = request.form.get("confirm_password", "")
-        if not verify_credentials(session.get("username", ""), current):
+        # 网关形态下没有本应用会话的用户名，口令只能校验密码本身；
+        # 直连端口沿用「用户名 + 密码」一并核对的老口径。
+        if gateway_origin:
+            ok = secrets.compare_digest(current or "", _credentials()["password"])
+        else:
+            ok = verify_credentials(session.get("username", ""), current)
+        if not ok:
             flash("当前密码不正确", "error")
             return redirect("/config")
         if new != confirm:
@@ -233,6 +324,10 @@ def create_app(config: Dict[str, Any] | None = None) -> Flask:
         cfg = _cfg()
         cfg.setdefault("credentials", {})["password"] = new
         save_config(cfg)
+        if gateway_origin:
+            # 网关身份还在，清会话没意义；保持在设置页，避免又被弹回登录页
+            flash("密码修改成功（经飞牛网关访问时不需要重新登录）", "success")
+            return redirect("/config")
         session.clear()
         flash("密码修改成功，请重新登录", "success")
         return redirect("/")
@@ -842,7 +937,10 @@ def run_web_server(host: str = "0.0.0.0", port: int = DEFAULT_WEB_PORT,
     * **Linux 包 / systemd / 手动试跑**：监听 ``host:port``（默认 ``0.0.0.0:5124``）。
     """
     if unix_socket:
-        _serve_unix(create_app(), unix_socket, (script_name or "").rstrip("/"))
+        # 网关形态：网关为本应用挡下了 NAS 登录态，后台因此不再要求二次登录
+        # （见 create_app(..., gateway_origin=)）。
+        _serve_unix(create_app(gateway_origin=unix_socket),
+                    unix_socket, (script_name or "").rstrip("/"))
         return
     app = create_app()
     app.run(host=host, port=port, debug=debug, threaded=True)
