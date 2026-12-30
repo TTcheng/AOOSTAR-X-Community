@@ -289,6 +289,8 @@ check("设置页拿到 type 并显示正确型号（不是永远是 GEM12）",
       and "WTR MAX" in _config_html.split('id="typeInput"')[0][-400:], "")
 check("概览页给出副屏画面预览", 'id="liveScreen"' in _overview_html, "")
 check("概览页轮询状态接口", "data-aox-status=" in _overview_html, "")
+check("PC 概览页刷新按钮旁有「新标签打开」",
+      "新标签打开" in _overview_html and 'target="_blank"' in _overview_html, "")
 check("面板库列出系统面板", "系统面板 1" in _library_html, "")
 check("设置页不再包含 Home Assistant 接入项",
       "Home Assistant" not in _config_html and 'name="ha_url"' not in _config_html,
