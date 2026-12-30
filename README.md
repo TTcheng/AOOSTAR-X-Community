@@ -18,7 +18,8 @@
 
 协议与画面格式与官方 1.3.6 兼容，细节见 [`spec/PROTOCOL.md`](spec/PROTOCOL.md)。
 版本号以仓库根 [`VERSION`](VERSION) 为唯一来源，`make verify` 会断言包内
-`__version__` 与它一致；`pyproject.toml` 的 `version` 需手工同步。
+`__version__` 与它一致；`pyproject.toml` 的 `version` 与 `src/aoostar/__init__.py`
+的 `__version__` 都需手工同步（改完跑 `make verify` 确认）。
 
 ---
 
@@ -29,7 +30,7 @@
 | 维护状态 | 业余维护，**Beta**——行为已被真机验证，但 API 与内部结构仍可能调整 |
 | 已验证硬件 | WTR MAX（fnOS）、GEM12 |
 | 已验证系统 | fnOS（插件 / systemd）、Debian 系 Linux |
-| 测试方式 | `make verify`（75 项断言，不需要硬件）+ `make check`（107 项包结构）+ `make check-render`（逐字节比对） |
+| 测试方式 | `make verify`（143 项断言，不需要硬件）+ `make check`（110 项包结构，无 `vendor/` 时 106）+ `make check-render`（逐字节比对） |
 | 发布节奏 | 功能攒够 + 真机验证过才发版，没有固定周期 |
 | 接受 PR | 是（先读 [`CONTRIBUTING.md`](CONTRIBUTING.md)） |
 
@@ -49,7 +50,7 @@
 | systemd 服务 | `aoostar-x.service` | `aoostar-x-community.service` |
 | 配置目录 | `/etc/aoostar-x/`、`~/.config/AOOSTAR-X/` | `/etc/aoostar-x-community/`、`~/.config/AOOSTAR-X-Community/` |
 | 源码形态 | PyInstaller onefile（约 174 MiB） | 模块化 Python 源码 + 启动脚本（约 25 MiB） |
-| 运行时 | 内嵌 CPython 3.13 + 三方库 | 系统 Python 3.10+，缺失依赖自动走内置兜底 |
+| 运行时 | 内嵌 CPython 3.13 + 三方库 | 系统 Python 3.9+，缺失依赖自动走内置兜底 |
 | 字体 | 内嵌 HarmonyOS（约 114 MiB） | Noto Sans CJK SC Bold + DejaVu 兜底 |
 
 两个版本可在同一台 fnOS 上同时安装，互不抢端口、互不覆盖配置。
@@ -73,13 +74,13 @@ Linux 包仍在 5124 监听，需要改端口时设 `AOOSTAR_WEB_PORT`。配置�
 |---|---|
 | **概览** `/overview` | 副屏当前画面（每 5 秒刷新）、轮换进度、CPU/内存/网速、常用开关、主题一键切换 |
 | **面板库** `/library` | 卡片网格管理全部面板：加入轮换、排序、启用、复制、删除、导入导出 |
-| **面板编辑** `/custom_panel` | 960×376 画布拖拽，三栏（元素 / 画布 / 属性），手机上画布吸顶 |
+| **面板编辑** `/custom_panel` | 960×376 画布拖拽，三栏（元素 / 画布 / 属性），手机上画布排到最前 |
 | **设置** `/config` | 电源模式、Home Assistant、账号安全、备份与重置 |
 | **登录** `/` | 左品牌区 + 右表单，不再用背景图卡片；**经飞牛网关打开时自动跳过** |
 
 从飞牛桌面进入（`/app/AOOSTAR-X-Community/`）时**免登录**：网关已校验 NAS 登录态并
 注入 `X-Trim-*` 身份头，后台按这个身份直接放行。Linux 包直连 `5124` 端口仍是
-「本应用账号 + 密码」登录，那里伪造同名头不会生效。细节见上方「免登录」一节。
+「本应用账号 + 密码」登录，那里伪造同名头不会生效。细节见下方「免登录」一节。
 
 界面样式集中在 `resources/static/css/aox.css`（设计令牌 + 组件），图标是 58 个
 内联 SVG（`resources/static/images/icons.svg`），没有外部 CDN 依赖。
@@ -100,8 +101,9 @@ Linux 包仍在 5124 监听，需要改端口时设 `AOOSTAR_WEB_PORT`。配置�
 │   ├── verify.py           实现验证
 │   └── aoostar/            protocol / config / sensors / render / web / miniweb /
 │                           serialio / app / i18n 等模块
-├── resources/              模板 / 主题图 / 默认配置（与官方包逐字节一致）；
-│                           字体已替换为 Noto Sans CJK SC Bold + DejaVu
+├── resources/              模板 / 主题图 / 默认配置（主题图与默认配置与官方包
+│                           逐字节一致；模板与样式表为 0.3.0 重写；
+│                           字体已替换为 Noto Sans CJK SC Bold + DejaVu）
 ├── packaging/              Linux 启动脚本与 fnOS 插件素材
 ├── tools/                  构建与校验脚本、逆向工具
 ├── spec/                   逆向证据（协议、路由、文案、渲染基准）
@@ -126,22 +128,31 @@ Python import 包名仍为 `aoostar`（`spec/` 中的逆向证据按此路径引
 **NAS 上无需 pip、无需外网即可运行。** 装了可选依赖会自动优先使用。
 字体使用 Noto Sans CJK SC Bold（SIL OFL 1.1）+ DejaVu 兜底。
 
+在本机跑 `make verify` / `--render` / `make check-render` 之前先装一次依赖
+（NAS 上不需要这步）：`pip install -r requirements.txt`。
+
 飞牛插件以 root 运行，`~/.local` 里的 Pillow 对 root 不可见，因此
 **Pillow 必须随包提供**。`vendor/` 目录会被打进 Linux 包与 fpk（源码包不含）：
 
 ```bash
-make vendor          # 收集本机 Pillow / psutil 到 vendor/（不入库）
-ls -d vendor/PIL     # 必须存在：收集失败时构建不会报错，但包里就没有 Pillow
+make vendor          # 收集本机 Pillow 到 vendor/（不入库；psutil 需另加 --wheel-dir）
+ls -d vendor/PIL vendor/pillow.libs   # 两个都必须存在：缺一个 make check 就会 FAIL
 ./build.sh           # 构建时自动包含 vendor/
 ```
 
 `make vendor` 找不到 Pillow 时只打一行警告、退出码仍为 0，所以上面那行
-`ls -d vendor/PIL` 是必要的自检；缺了它，包在 fnOS 上会以
+`ls -d vendor/PIL vendor/pillow.libs` 是必要的自检；缺了它，包在 fnOS 上会以
 `ModuleNotFoundError: No module named 'PIL'` 启动失败。
+
+本机没有可探测的 Pillow 时，改用
+`python3 tools/make_vendor.py --site-packages <site-packages 目录>`，或先用
+`pip download -d wheels -r requirements.txt` 备好离线目录再
+`--wheel-dir wheels`（后者才会把 psutil / Flask / pyserial 一并收进 `vendor/`）。
 
 ## 构建
 
 ```bash
+make vendor          # 先收集 Pillow（见上方「依赖」；没有它 fnOS 上会启动失败）
 make dist            # 三包齐全：linux + fnos + src（推荐）
 ./build.sh           # 只构建 linux + fnos（默认目标，不含源码包）
 ./build.sh linux     # 或 make linux
@@ -150,7 +161,8 @@ make dist            # 三包齐全：linux + fnos + src（推荐）
 ```
 
 > `./build.sh` 与 `make dist` **不等价**：前者不产出源码包。
-> `./build.sh all` 会在校验阶段因缺源码包而失败，请改用 `make dist && make check`。
+> `./build.sh all` 会在校验阶段因缺源码包而失败，请改用 `make dist && make check`
+> （含验证的完整流程见下方「验证」）。
 
 产物：
 
@@ -181,10 +193,12 @@ make check → make check-render`，全绿后把三个包挂到对应 Release。
   字符（`-飞牛专用.fpk` 会变成 `-.fpk`），所以上传时复制一份 ASCII 名的副本；
   本地构建名保持 `-飞牛专用.fpk` 不变。
 
-
 ## 运行
 
-Linux 通用包解压后直接运行（后台 `http://<IP>:5124`）：
+Linux 通用包解压后直接运行（后台 `http://<IP>:5124`）。
+
+下文 `<IP>` 是这台机器的局域网地址，`<NAS>` 是飞牛 NAS 地址（Web 入口按你实际的
+填，默认 5667），`/path/to/...` 是该文件在你机器上的实际路径。
 
 ```bash
 tar xzf dist/AOOSTAR-X-Community-linux-0.3.0.tar.gz
@@ -192,7 +206,7 @@ cd AOOSTAR-X-Community-linux-0.3.0
 chmod +x AOOSTAR-X-Community
 
 ./AOOSTAR-X-Community                  # 试跑，配置写入 ~/.config/AOOSTAR-X-Community/
-CONFIG_PATH="$HOME/.config/aoostar-x-community" ./AOOSTAR-X-Community   # 自定义配置目录
+CONFIG_PATH="$HOME/aox-config" ./AOOSTAR-X-Community   # 自定义配置目录
 
 sudo ./create_service.sh               # 装成 systemd 服务（脚本自带 /etc/aoostar-x-community）
 sudo ./remove_service.sh               # 卸载服务，保留配置
@@ -209,7 +223,7 @@ sudo ./remove_service.sh               # 卸载服务，保留配置
 | `AOOSTAR_RESOURCES` | 资源目录 |
 | `AOOSTAR_WEB_PORT` | 后台端口，默认 5124（仅非网关模式） |
 | `AOOSTAR_X_GATEWAY_SOCK` | 置为 Socket 路径时改为监听该 Unix Socket（飞牛插件用） |
-| `AOOSTAR_X_GATEWAY_PREFIX` | 网关挂载前缀，默认配合上面用 `/app/AOOSTAR-X-Community` |
+| `AOOSTAR_X_GATEWAY_PREFIX` | 网关挂载前缀（无默认值；飞牛插件由 `cmd/main` 传入 `/app/AOOSTAR-X-Community`） |
 | `AOOSTAR_DISABLE_SERIAL` | 置 1 只开后台、不连副屏（离线自检） |
 | `AOOSTAR_PYTHON` | 指定解释器 |
 
@@ -292,12 +306,14 @@ TRIM_UNINSTALL_DELETE=1 sudo -E appcenter-cli uninstall AOOSTAR-X-Community
 ls -l /usr/local/apps/@appcenter/AOOSTAR-X-Community/*.sock
 # 启动日志（含 socket ready / 回滚原因）
 sudo tail -50 /usr/local/apps/@appdata/AOOSTAR-X-Community/info.log
+# 下面两条 curl 都要 sudo：Socket 权限是 srw-rw---- root:root，
+# 非 root 会直接拿到 000（curl exit 7），容易被误判成「Socket 掉了」
 # 本机直连 Socket 且不带网关头：应 302 回登录页（证明「头缺失就回落」生效）
-curl -s -o /dev/null -w '%{http_code}\n' \
+sudo curl -s -o /dev/null -w '%{http_code}\n' \
   --unix-socket /usr/local/apps/@appcenter/AOOSTAR-X-Community/AOOSTAR-X-Community.sock \
   http://localhost/app/AOOSTAR-X-Community/overview
 # 模拟网关注入身份：应 200 且直接是控制台页面（证明免登录生效）
-curl -s -o /dev/null -w '%{http_code}\n' \
+sudo curl -s -o /dev/null -w '%{http_code}\n' \
   --unix-socket /usr/local/apps/@appcenter/AOOSTAR-X-Community/AOOSTAR-X-Community.sock \
   -H 'X-Trim-Userid: 1000' -H 'X-Trim-Username: jesse' -H 'X-Trim-Isadmin: true' \
   http://localhost/app/AOOSTAR-X-Community/overview
@@ -314,7 +330,9 @@ make verify          # 实现断言：协议 / 渲染 / 帧 / 路由 / 字体 / 
 make check           # 产物结构完整性（要求三个包都已存在）+ manifest 校验
 make check-render    # 包内 resources 渲染结果与样张 sha256 比对
 
-make dist && make check    # 构建三包后校验（完整流程）
+make verify && make dist && make check && make check-render   # 完整流程
+# verify 会重生成 evidence/rendered_panel.png；check-render 拿它当基准，
+# 改了 resources 却没跑 verify 时会以「哈希不一致」失败
 ```
 
 `make check` 会同时校验三个包，所以**先跑 `make dist`**；只跑过 `./build.sh`
@@ -324,19 +342,23 @@ make dist && make check    # 构建三包后校验（完整流程）
 
 ```bash
 python3 src/main.py --render /tmp/panel.png
-AOOSTAR_DISABLE_SERIAL=1 AOOSTAR_WEB_PORT=15124 python3 src/main.py
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:15124/    # 200
+AOOSTAR_DISABLE_SERIAL=1 AOOSTAR_WEB_PORT=15199 python3 src/main.py
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:15199/    # 200
 ```
+
+`15199` 是下面「手机 / 平板访问」里几个检查脚本的默认 base，起服务时用同一个端口
+就能直接跑那些脚本；换端口时给脚本加 `BASE=http://127.0.0.1:<端口>`。
 
 运行日志写入 `<CONFIG_PATH 目录>/aoostar-x-community-logs/app.log`。
 
 ## 手机 / 平板访问
 
-后台三页（登录、配置、自定义面板）都已适配移动端，用手机浏览器直接打开即可：
+后台五个入口（登录、概览、面板库、面板编辑、设置）都已适配移动端，用手机浏览器直接打开即可：
 
-* 卡片、表单、按钮随屏宽流式排布，**320px 起无横向滚动**；
-* 输入框字号固定不小于 16px，iOS Safari 聚焦时不会把页面放大；
-* 触控热区不小于 36px；
+* 卡片、表单、按钮随屏宽流式排布；
+* 手机宽度（`<=860px`）下输入框字号不小于 16px，iOS Safari 聚焦时不会把页面放大；
+  PC 宽度下为 13–14px；
+* 触控热区不小于 44px（列表项里的 `×` 删除按钮是 28px，属已知例外）；
 * 自定义面板页的画布仍是 **960×376 逻辑尺寸**（副屏的分辨率，坐标都按它存），
   显示时按容器宽度等比缩放；**拖拽元素时坐标会按缩放比换算回画布坐标**，
   所以拖到哪就存到哪，不会因为在手机上操作而产生偏移；
@@ -346,20 +368,29 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:15124/    # 200
 窄屏下自定义面板页的布局是：画布优先在上，父面板列表、子面板列表依次堆叠。
 
 想自己验证移动端效果，`tools/` 下有几个基于 Chrome DevTools Protocol 的脚本
-（只依赖 Node 内置模块，需要本机有 Chrome/Chromium，用 `CHROME=/path/to/chrome` 指定）：
+（需要 Node 22+，建议 24——脚本用全局 `WebSocket` / `fetch`；只依赖 Node 内置模块，
+需要本机有 Chrome/Chromium，用 `CHROME=/path/to/chrome` 指定）。
+脚本默认用 `admin` / `123456` 登录；改过密码时 `webui-mobile-check.mjs` 加
+`--user <账号> --pass <密码>`，`webui-probe.mjs` 与 `webui-touch-drag.mjs` 需临时改脚本里的账号密码。
 
 ```bash
+# 先起一个只开后台的实例（端口必须与下面的 base 一致）
+CONFIG_PATH=/tmp/aox-webui AOOSTAR_DISABLE_SERIAL=1 AOOSTAR_WEB_PORT=15199 \
+  python3 src/main.py &
+
 # 在多个视口下截图，并测量横向溢出 / 小热区 / 小字号输入
 node tools/webui-mobile-check.mjs --base http://127.0.0.1:15199 --out /tmp/shots
 
 # 打印关键元素几何信息
-W=375 PAGE=/custom_panel node tools/webui-probe.mjs
+BASE=http://127.0.0.1:15199 W=375 PAGE=/custom_panel node tools/webui-probe.mjs
 
-# 找出把布局撑宽的元素
-W=375 node tools/webui-find-wide.mjs
+# 找出把布局撑宽的元素（PAGE 是位置参数，不带前导斜杠）
+BASE=http://127.0.0.1:15199 W=375 node tools/webui-probe-overflow.mjs custom_panel
 
 # 验证触摸拖拽，并检查坐标换算是否符合缩放比
-node tools/webui-touch-drag.mjs
+# 前提：先在「面板编辑」页新建一个父面板并拖入至少一个元素，否则脚本报
+# no-parent 并以 1 退出
+BASE=http://127.0.0.1:15199 node tools/webui-touch-drag.mjs
 ```
 
 ## 已知限制
@@ -367,7 +398,7 @@ node tools/webui-touch-drag.mjs
 1. 后台口令明文存储与比对（沿袭官方）；
 2. Web 后台自身无 TLS / CSRF：飞牛插件由统一网关转发并校验 NAS 登录态；
    Linux 包直连 `0.0.0.0:5124`，无网关保护，请勿直接暴露到公网；
-3. 进程需 root：`/dev/ttyACM0` 是 `root:dialout 640`，读硬盘温度用的 `smartctl`
+3. 进程需 root：`/dev/ttyACM0` 是 `root:dialout 660`，读硬盘温度用的 `smartctl`
    也要 root。非 root 试跑需把用户加入 `dialout` 组，且硬盘温度会缺失；
 4. 首帧与全屏变化时按 15 360 次 write 下发（已按块增量刷新，但未做批量写合并）。
 

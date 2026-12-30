@@ -110,6 +110,19 @@ def check_src(tar_path: Path, version: str) -> None:
         check("不含 .worktrees（worktree 工作目录）",
               not any("/.worktrees/" in n or n.endswith("/.worktrees") for n in names),
               f"命中: {[n for n in names if '.worktrees' in n][:3]}")
+        # 源码包会随 Release 公开：本地临时目录里常带用户配置与运行日志
+        # （0.3.0 首次打包就把 .backup-tmp/.aox-config-backup.tgz 打了进去）
+        _temp_hits = [n for n in names
+                      if any(p in n for p in (
+                          "/.pkgtest/", "/.backup-tmp/", "/.ui-shots/",
+                          "/.webui-check/", "/.webui-shots/", "/.uitest-cfg/",
+                          "/design/shots/", "/design/pages/"))]
+        check("不含本地临时目录（.pkgtest / .backup-tmp / .ui-shots ……）",
+              not _temp_hits, f"命中: {_temp_hits[:3]}")
+        _user_hits = [n for n in names
+                      if n.endswith("Monitor3.json") or n.endswith(".log")]
+        check("不含用户配置与日志（Monitor3.json / *.log）",
+              not _user_hits, f"命中: {_user_hits[:3]}")
         dupes = sorted({n for n in names if names.count(n) > 1})
         check("无重复条目", not dupes, f"重复: {dupes[:5]}" if dupes else "")
         _check_modes(tf, "源码包")

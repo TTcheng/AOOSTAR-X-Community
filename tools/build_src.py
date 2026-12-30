@@ -6,6 +6,17 @@
     dist/AOOSTAR-X-Community-project-<版本>-src.tar.gz
 
 排除：build/、dist/、vendor/、__pycache__、*.pyc。
+
+另外排除两类**本地临时产物**（与 ``.gitignore`` 同一口径）：
+
+* 以点开头的顶层目录（``.pkgtest/``、``.webui-check/``、``.ui-shots/``、
+  ``.backup-tmp/`` ……），只有 ``.github/`` 例外——它是开源发布必备的；
+* 设计稿的生成产物 ``design/pages/``、``design/shots/``（源在 ``design/src/``）；
+* ``*.log``。
+
+这条规则不是洁癖：0.3.0 首次打包就把 ``.pkgtest/`` 与 ``.backup-tmp/`` 打了进去，
+源码包从 20 MB 涨到 51 MB，而 ``.backup-tmp/.aox-config-backup.tgz`` 里是
+**用户自己的 Monitor3.json 与运行日志**，会随 Release 一起公开。
 """
 
 from __future__ import annotations
@@ -19,6 +30,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 #: 不进源码包的目录：构建产物、依赖缓存、git 元数据、worktree 工作目录
 SKIP_DIRS = {"build", "dist", "vendor", "__pycache__", ".git", ".venv", ".worktrees"}
+
+#: 顶层点目录里唯一要收的：CI / ISSUE 模板等发布必需文件
+KEEP_DOT_DIRS = {".github"}
+
+#: 生成物目录（相对仓库根）：由 design/README 里的命令重新生成，不入包
+SKIP_REL_DIRS = {("design", "pages"), ("design", "shots")}
 
 #: 产品名（社区版身份：与官方 AOOSTAR-X 区分开）
 PRODUCT = "AOOSTAR-X-Community"
@@ -45,7 +62,16 @@ def main() -> int:
             rel = path.relative_to(ROOT)
             if any(part in SKIP_DIRS for part in rel.parts):
                 continue
-            if path.suffix in (".pyc", ".pyo"):
+            # 本地临时点目录（.pkgtest / .ui-shots / .backup-tmp ……）不收：
+            # 里面常带用户配置、日志与解包出来的整份程序。顶层的点文件
+            # （.gitignore 等）照旧保留，它们是工程配置的一部分。
+            _top = rel.parts[0]
+            if _top.startswith(".") and _top not in KEEP_DOT_DIRS \
+                    and (path.is_dir() or len(rel.parts) > 1):
+                continue
+            if tuple(rel.parts[:2]) in SKIP_REL_DIRS:
+                continue
+            if path.suffix in (".pyc", ".pyo", ".log"):
                 continue
             if path.is_dir():
                 # 目录条目单独写入：tf.add() 会递归，导致同一文件被写多次
