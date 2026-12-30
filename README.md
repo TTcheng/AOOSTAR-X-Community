@@ -181,17 +181,37 @@ git tag -a v0.3.0 -m "v0.3.0" && git push origin v0.3.0
 ```
 
 `.github/workflows/release.yml` 会依次跑 `make vendor → make dist →
-make check → make check-render`，全绿后把三个包挂到对应 Release。
+make check → make check-render`，全绿后把产物挂到对应 Release。
 漏了 tag 或想补挂产物时，用 `workflow_dispatch` 指定已有 tag 重跑即可。
 
-两件事值得知道：
+三件事值得知道：
 
 * **CI 会先 `make vendor`**。仓库里没有 `vendor/`，而飞牛插件以 root 运行、
   看不到用户 site-packages，Pillow 必须随包提供；不收集的话包在 fnOS 上会
   `ModuleNotFoundError: No module named 'PIL'`。
+* **上架的 .fpk 由流水线用开发者证书签名**。`make dist` 里的 `fnos-auto`
+  目标检测到证书就调 `fnpack build` 出 `dist/…-x86-fnos.fpk`（内含
+  `META-INF/{checksums.json,developer.crt,signature.json}`）；没有证书时退回
+  未签名包并打印 `::warning::`，那种包**不能上架**。证书来自仓库 secret：
+
+  | Secret | 内容 |
+  |---|---|
+  | `FNOS_DEV_KEY` | `developer.key` 全部文本（含 `BEGIN/END` 行） |
+  | `FNOS_DEV_CRT` | `developer.crt` 全部文本 |
+
+  流水线把两者写到 `$RUNNER_TEMP`、`fnpack cert import` 导入、用完 `rm -rf`，
+  私钥不落盘到工作区、不进产物。缺 secret 时构建仍会成功（方便 fork 与 PR），
+  只是产物未签名。
 * **Release 上的插件包叫 `…-x86-fnos.fpk`**。GitHub 会规范化资产名里的非 ASCII
-  字符（`-飞牛专用.fpk` 会变成 `-.fpk`），所以上传时复制一份 ASCII 名的副本；
-  本地构建名保持 `-飞牛专用.fpk` 不变。
+  字符（`-飞牛专用.fpk` 会变成 `-.fpk`），签名包本身已是 ASCII 名；未签名包
+  上传时改名兜底，且**有签名包时不上传未签名包**，免得用户下错。
+
+本地想验证签名包（需要事先 `fnpack cert import`，或传 `--key/--crt`）：
+
+```bash
+make fnos-signed        # → dist/AOOSTAR-X-Community-<版本>-x86-fnos.fpk
+make check              # 签名包会额外校验 META-INF 与 checksums
+```
 
 ## 运行
 
@@ -257,10 +277,10 @@ TRIM_UNINSTALL_DELETE=1 sudo -E appcenter-cli uninstall AOOSTAR-X-Community
 
 * `install-fpk` **必须带 `-e <env 文件>`**。安装向导里 `wizard_agree_terms` 是
   必填项，缺 `-e` 会报 `Something wrong with environment variables.`。
-* 本包的 fpk **未签名**。fnOS 对本地包会打印
+* 从 Release 下载的是**已签名**包（流水线用开发者证书签的，含 `META-INF/`）；
+  本地 `make fnos` 出的则是未签名包。fnOS 对未签名包会打印
   `Accepting package signature risk for local application` 并继续安装，
-  这是系统自带流程，不需要导入任何证书；确需签名时用
-  `fnpack build --key developer.key --cert developer.crt` 重新打包。
+  这是系统自带流程；上架商店的包必须带签名，见上面「发版」。
 * 本包**不带卸载向导**（与官方包唯一的成员差异），因此 `appcenter-cli uninstall`
   可直接使用；带卸载向导的应用会被 CLI 拒绝。
 * 安装后脚本落在 `/var/apps/AOOSTAR-X-Community/`，负载落在

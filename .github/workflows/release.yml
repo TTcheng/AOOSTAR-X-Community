@@ -47,11 +47,60 @@ jobs:
           make vendor
           ls -d vendor/PIL vendor/pillow.libs
 
+      # 上架用的 .fpk 必须由开发者证书签名（--nosign 的包开发者中心会拒绝）。
+      # fnpack 是官方固定版本的打包工具，只有它会写 META-INF/{checksums,signature}。
+      - name: 安装 fnpack（官方 1.3.3）
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /usr/local/bin/fnpack \
+            https://static2.fnnas.com/fnpack/fnpack-1.3.3-linux-amd64
+          chmod +x /usr/local/bin/fnpack
+          fnpack cert status || true
+
+      # 证书与私钥只在这台 runner 的临时目录里存在，用完即随 runner 销毁。
+      # 两个 secret 都叫同一个前缀，缺任何一个就不签名（并在 job summary 里警告）。
+      - name: 落盘开发者证书（来自 secrets）
+        id: cert
+        env:
+          FNOS_DEV_KEY_PEM: ${{ secrets.FNOS_DEV_KEY }}
+          FNOS_DEV_CRT_PEM: ${{ secrets.FNOS_DEV_CRT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir="$RUNNER_TEMP/fnos-cert"
+          mkdir -p "$dir"
+          if [ -n "${FNOS_DEV_KEY_PEM:-}" ] && [ -n "${FNOS_DEV_CRT_PEM:-}" ]; then
+            printf '%s\n' "$FNOS_DEV_KEY_PEM" > "$dir/developer.key"
+            printf '%s\n' "$FNOS_DEV_CRT_PEM" > "$dir/developer.crt"
+            chmod 600 "$dir/developer.key" "$dir/developer.crt"
+            fnpack cert import -key "$dir/developer.key" -crt "$dir/developer.crt"
+            fnpack cert status
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::未配置 FNOS_DEV_KEY / FNOS_DEV_CRT，本次产出未签名 fpk，不能上架"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: 构建三个包
         run: make dist
 
-      - name: 校验包结构 + manifest
+      - name: 校验包结构 + manifest（签名包额外校验 META-INF）
         run: make check
+
+      - name: 确认上架包已签名
+        if: steps.cert.outputs.signed == 'true'
+        run: |
+          set -euo pipefail
+          fpk=$(ls dist/*-x86-fnos.fpk)
+          echo "上架包: $fpk"
+          tar tzf "$fpk" | grep -qx 'META-INF/signature.json'
+          tar tzf "$fpk" | grep -qx 'META-INF/developer.crt'
+          echo "签名成员齐全"
+
+      # 私钥用完立刻从 runner 上抹掉，别留给后续步骤
+      - name: 清除证书临时文件
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/fnos-cert" || true
 
       - name: 校验包内渲染与样张逐字节一致
         run: make check-render
@@ -64,6 +113,11 @@ jobs:
             echo
             echo "- \`make check\`：通过"
             echo "- \`make check-render\`：包内渲染与工程样张逐字节一致"
+            if [ "${{ steps.cert.outputs.signed }}" = "true" ]; then
+              echo "- 签名：已用开发者证书签名（含 META-INF）"
+            else
+              echo "- 签名：**未签名**（未配置 FNOS_DEV_KEY / FNOS_DEV_CRT，产物不能上架）"
+            fi
             echo
             echo '```'
             ls -lh dist/
@@ -73,15 +127,26 @@ jobs:
       # Release 资产名不能带非 ASCII：GitHub 会把它规范化掉，
       # 「…-x86-飞牛专用.fpk」在 Assets 里会变成「…-x86-.fpk」，
       # 连 REST API 上传也一样（包本身完好，只是名字被改写）。
-      # 所以上传前准备一份 ASCII 名字的副本；本地构建名保持不变，
-      # 免得 README 与校验脚本里的路径对不上。
+      # 签名包本身就叫 `-x86-fnos.fpk`；这里再把未签名包改名兜底，
+      # 并且**签名包存在时只上传签名包**，免得用户下到没签的那个。
       - name: 准备上传用文件名（ASCII 化）
         run: |
           set -euo pipefail
           mkdir -p dist/release
+          signed=$(ls dist/*-x86-fnos.fpk 2>/dev/null | head -1 || true)
           for f in dist/*.tar.gz dist/*.fpk; do
             base=$(basename "$f")
-            ascii=$(printf '%s' "$base" | sed 's/-飞牛专用\.fpk$/-fnos.fpk/')
+            case "$base" in
+              *-x86-飞牛专用.fpk)
+                # 已经有签名包就不再上传未签名包
+                if [ -n "$signed" ]; then
+                  echo "跳过未签名包: $base（本次有签名包）"
+                  continue
+                fi
+                ascii=$(printf '%s' "$base" | sed 's/-飞牛专用\.fpk$/-fnos.fpk/')
+                ;;
+              *) ascii="$base" ;;
+            esac
             cp "$f" "dist/release/$ascii"
             [ "$base" = "$ascii" ] || echo "改名上传: $base → $ascii"
           done

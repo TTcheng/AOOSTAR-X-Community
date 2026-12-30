@@ -36,6 +36,17 @@ PRODUCT = "AOOSTAR-X-Community"
 #: 飞牛插件改走统一网关的 Unix Socket，manifest 不声明端口。
 SERVICE_PORT = "5124"
 
+#: 签名包（流水线产物）用 ASCII 名，未签名包保持本地的「-飞牛专用.fpk」
+SIGNED_SUFFIX = "-x86-fnos.fpk"
+UNSIGNED_SUFFIX = "-x86-飞牛专用.fpk"
+
+#: 签名包必须带的三个成员（fnpack 生成）
+SIGNATURE_MEMBERS = (
+    "META-INF/checksums.json",
+    "META-INF/developer.crt",
+    "META-INF/signature.json",
+)
+
 #: 飞牛统一网关的接入点：ui/config 的 gatewaySocket / gatewayPrefix
 GATEWAY_SOCK = f"{PRODUCT}.sock"
 GATEWAY_PREFIX = f"/app/{PRODUCT}"
@@ -189,7 +200,12 @@ def check_linux(tar_path: Path, version: str) -> None:
 
 def check_fpk(fpk_path: Path, version: str, appname: str) -> None:
     print(f"\n=== fnOS 插件包: {fpk_path.name} ===")
+    signed = fpk_path.name.endswith(SIGNED_SUFFIX)
+    print("[INFO] 签名状态: " + ("已签名（上架用）" if signed else
+                                 "未签名（仅本地调试；上架会被开发者中心拒绝）"))
     with tarfile.open(fpk_path, "r:gz") as tf:
+        if signed:
+            _check_signature(tf)
         names = _members(tf)
         check("含 app.tgz", "app.tgz" in names)
         check("含 manifest", "manifest" in names)
@@ -308,6 +324,53 @@ def check_fpk(fpk_path: Path, version: str, appname: str) -> None:
         _check_modes(tf, "fpk")
 
 
+def _check_signature(tf: tarfile.TarFile) -> None:
+    """校验签名包的 META-INF：成员齐全、checksums 与实体一致、证书指纹自洽。
+
+    只断言「离线能证明的部分」：数量、哈希、证书与 signature.json 是否同一张。
+    密码学验签由 fnOS 安装器完成——这里的目标是让「包被动过 / 证书贴错」
+    这类上架前最常见的事故在本机就暴露。
+    """
+    import base64
+    import hashlib
+    import json as _json
+
+    names = set(tf.getnames())
+    for member in SIGNATURE_MEMBERS:
+        check(f"签名包含 {member}", member in names)
+
+    try:
+        checksums = _json.loads(tf.extractfile("META-INF/checksums.json").read().decode("utf-8"))
+        signature = _json.loads(tf.extractfile("META-INF/signature.json").read().decode("utf-8"))
+        crt_pem = tf.extractfile("META-INF/developer.crt").read()
+    except Exception as exc:  # noqa: BLE001
+        check(f"签名包 META-INF 可解析: {exc}", False)
+        return
+
+    check("signature.json 版本为 1", signature.get("version") == 1, str(signature.get("version")))
+    check("signature.json 算法为 RSA-SHA256",
+          signature.get("algorithm") == "RSA-SHA256", str(signature.get("algorithm")))
+
+    bad = []
+    for item in checksums.get("files") or []:
+        member = item.get("path", "")
+        if member not in names:
+            bad.append(f"{member}(缺失)")
+            continue
+        if hashlib.sha256(tf.extractfile(member).read()).hexdigest() != item.get("sha256"):
+            bad.append(member)
+    check(f"checksums.json 覆盖 {len(checksums.get('files') or [])} 个文件且哈希一致",
+          not bad, ", ".join(bad[:5]))
+
+    body = b"".join(line for line in crt_pem.splitlines() if not line.startswith(b"-----"))
+    fingerprint = hashlib.sha256(base64.b64decode(body)).hexdigest()
+    check("signature.json 绑定的证书即包内 developer.crt",
+          fingerprint == signature.get("certificate_sha256"),
+          str(signature.get("certificate_sha256", ""))[:16] + "…")
+    check("签名为 RSA-2048（256 字节）",
+          len(base64.b64decode(signature.get("signature", ""))) == 256)
+
+
 def _default_version() -> str:
     """从 VERSION 文件读取版本号；文件缺失时回退到 0.1.0。"""
     version_file = ROOT / "VERSION"
@@ -325,7 +388,10 @@ def main() -> int:
 
     dist = Path(args.dist)
     linux = dist / f"{PRODUCT}-linux-{args.version}.tar.gz"
-    fpk = dist / f"{args.appname}-{args.version}-x86-飞牛专用.fpk"
+    # 上架用签名包优先；没有就退回未签名包（会打印警告）
+    fpk = dist / f"{args.appname}-{args.version}{SIGNED_SUFFIX}"
+    if not fpk.exists():
+        fpk = dist / f"{args.appname}-{args.version}{UNSIGNED_SUFFIX}"
     src = dist / f"{PRODUCT}-project-{args.version}-src.tar.gz"
 
     print("=" * 70)
