@@ -14,8 +14,6 @@
         "operationMode": 0,
         "theme": 0,
         "diskUpdate": 300,
-        "ha_url": "",
-        "ha_token": "",
         "refresh": 1
     },
     "mianban": [

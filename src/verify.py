@@ -287,6 +287,12 @@ check("设置页拿到 type 并显示正确型号（不是永远是 GEM12）",
 check("概览页给出副屏画面预览", 'id="liveScreen"' in _overview_html, "")
 check("概览页轮询状态接口", "data-aox-status=" in _overview_html, "")
 check("面板库列出系统面板", "系统面板 1" in _library_html, "")
+check("设置页不再包含 Home Assistant 接入项",
+      "Home Assistant" not in _config_html and 'name="ha_url"' not in _config_html,
+      "")
+check("默认配置不再含 HA 凭据字段",
+      "ha_url" not in config.DEFAULT_SETUP and "ha_token" not in config.DEFAULT_SETUP,
+      "")
 
 # ---------------------------------------------------------- 6b. 飞牛网关免登录
 # 经统一网关打开（监听 Unix Socket）时，网关已校验 NAS 登录态并注入

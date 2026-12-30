@@ -615,48 +615,6 @@ def get_net_ip_address() -> Optional[str]:
         return None
 
 
-# ------------------------------------------------------------------ Home Assistant
-
-
-class HomeAssistantClient:
-    """按配置里的 url/data/interval 轮询 HA 传感器。"""
-
-    def __init__(self, url: str = "", token: str = "") -> None:
-        self.url = (url or "").rstrip("/")
-        self.token = token or ""
-        self._cache: Dict[str, Any] = {}
-
-    def enabled(self) -> bool:
-        return bool(self.url)
-
-    def _headers(self) -> Dict[str, str]:
-        h = {"Content-Type": "application/json"}
-        if self.token:
-            h["Authorization"] = "Bearer " + self.token
-        return h
-
-    def fetch_state(self, sensor_id: str) -> Any:
-        import requests
-
-        try:
-            r = requests.get(self.url + "/api/states/" + sensor_id,
-                             headers=self._headers(), timeout=5)
-            r.raise_for_status()
-            return (r.json() or {}).get("state")
-        except Exception:
-            return None
-
-    def poll(self, specs: List[Dict[str, Any]]) -> Dict[str, Any]:
-        """specs: [{'url':..., 'data':..., 'interval':...}] → {key: value}"""
-        out: Dict[str, Any] = {}
-        for spec in specs:
-            key = spec.get("data") or spec.get("url")
-            if not key:
-                continue
-            out[key] = self.fetch_state(spec.get("url") or "")
-        return out
-
-
 # ------------------------------------------------------------------ 汇总
 
 
@@ -666,7 +624,6 @@ class SensorCollector:
     def __init__(self, config: Dict[str, Any]) -> None:
         self.config = config
         setup = config.get("setup") or {}
-        self.ha = HomeAssistantClient(setup.get("ha_url", ""), setup.get("ha_token", ""))
         self.net = NetworkMonitor()
         self._disk_cache: Dict[str, Any] = {}
         self._disk_time = 0.0
@@ -695,8 +652,6 @@ class SensorCollector:
             values["storage_ssd[%d]['temperature']" % i] = disk.get("temperature")
             values["storage_ssd[%d]['used']" % i] = disk.get("used")
 
-        if self.ha.enabled():
-            values.update(self.ha.poll([]))
         return values
 
     def _storage(self) -> Dict[str, Any]:

@@ -29,7 +29,6 @@
     operationMode 电源模式
     theme         主题
     diskUpdate    硬盘轮询周期（秒，默认 300）
-    ha_url/ha_token Home Assistant 接入
     refresh       刷新标记
 """
 
@@ -68,8 +67,6 @@ DEFAULT_SETUP: Dict[str, Any] = {
     "operationMode": 0,
     "theme": 0,
     "diskUpdate": 300,
-    "ha_url": "",
-    "ha_token": "",
     "refresh": 1,
 }
 

@@ -287,6 +287,16 @@ SuperIO 芯片的机器会走新加的 hwmon 兜底。
 `make verify` 145 → **150 项**：新增「系统面板 2 预览使用完整采集值」
 （固定样本对比像素）、虚拟设备过滤、HDD/NVMe SMART 解析、磁盘占用率口径。
 
+### 移除 Home Assistant 接入
+
+设置页删掉 Home Assistant 卡片（服务地址 / 长期令牌），后台不再保存这两个字段；
+采集器里的 `HomeAssistantClient`（以及可选的 `requests` 调用）一并删除，
+默认配置模板和 Linux 包说明里的 `ha_url` / `ha_token` 也清掉。旧配置里残留的
+凭据会在下次在设置页保存时顺手移除。
+
+`make verify` 150 → **152 项**：新增「设置页不再包含 Home Assistant 接入项」和
+「默认配置不再含 HA 凭据字段」。
+
 ## 0.2.4（2026-12-29）
 
 ### 修三个真 Bug：型号显示、复选框点不动、配置页超出框线

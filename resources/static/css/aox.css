@@ -673,8 +673,6 @@ textarea.aox-inp { height: auto; padding: 8px 12px; resize: vertical; }
   .aox-step .aox-ib { width: 42px; height: 42px; }
   /* 输入框字号 >= 16px，否则 iOS 聚焦时会放大页面 */
   .aox-inp, .aox-sel { height: 44px; font-size: 16px; }
-  .aox-ha .rowf .aox-inp,
-  .aox-ha .rowf .aox-inp.mono { font-size: 16px; }
   .aox-seg > button, .aox-seg > span { padding: 9px 10px; }
   .aox-switch, .aox-switch-input, .aox-switch-wrap { width: 48px; height: 28px; }
   .aox-switch::after { width: 22px; height: 22px; }
@@ -1008,15 +1006,6 @@ textarea.aox-inp { height: auto; padding: 8px 12px; resize: vertical; }
   gap: 16px;
   align-items: start;
 }
-.aox-ha { display: flex; flex-direction: column; gap: 12px; }
-.aox-ha .rowf {
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-}
-.aox-ha .rowf > label { font-size: 13px; color: var(--tx-2); }
-.aox-ha .rowf .aox-inp.mono { font-family: var(--mono); }
 .aox-about {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1034,12 +1023,6 @@ textarea.aox-inp { height: auto; padding: 8px 12px; resize: vertical; }
   font-size: 12px;
   color: var(--tx-3);
   margin-top: 12px;
-}
-
-/* PC 上 Home Assistant 输入框用 14px（手机上会被断点里的 16px 覆盖） */
-@media (min-width: 861px) {
-  .aox-ha .rowf .aox-inp { font-size: 14px; }
-  .aox-ha .rowf .aox-inp.mono { font-size: 13px; }
 }
 
 /* ============================================================
