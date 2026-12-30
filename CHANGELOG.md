@@ -246,6 +246,47 @@ CI 的 3.9 / 3.11 / 3.13 三档也正是这么分的。
 `install-fpk` 对已安装的同名包会静默跳过（报 success 但文件没换）。
 配置目录 `/usr/local/apps/@appconf/AOOSTAR-X-Community/` 在卸载时保留。
 
+### 轮换到系统面板 2 全是默认值（7 ℃ / 98.0 ℃）
+
+用户截图报的：概览页「副屏画面」轮到系统面板 2（硬盘面板）时，
+SSD/HDD 全显示 `7 ℃`、主板 `98.0 ℃`，一模一样都是面板 JSON 里的占位值。
+
+**1. 预览渲染拿错了字典（主因）**
+
+`/api/panel.png` 走 `_render_current()` → `_cached_metrics()`。后者是给
+状态接口挑出来的 8 个标量指标（CPU/内存/网速等），**所有 `storage_*` 标签
+（以及 `memory_Temperature` / `gpu_core`）都不在里面**，渲染器查不到值
+就回落到 `element.value`，于是整屏都是默认占位。物理副屏走的是另一条
+`SensorCollector.collect()` 完整字典，所以只有网页预览这样。
+
+改法：缓存改成存**完整采集结果** `_cached_values()`，`_cached_metrics()`
+只负责再挑出状态接口要的几项；`_render_current()` 用完整字典渲染。
+
+**2. 采集侧：虚拟盘混进硬盘槽位 + 温度源太依赖外部工具**
+
+* `get_hdd_devices()` 之前把所有带 `queue` 的 `/sys/block/*` 都当硬盘，
+  `md0..md4` 这些 RAID 阵列排在前面，占满 HDD1–HDD5 槽位且读不到温度，
+  真盘被挤到后面。恢复原程序口径：只认 `^sd[a-z]+$` 且 `rotational=1`，
+  排除 removable / USB；NVMe 独立按 `^nvme[0-9]+n[0-9]+$` 枚举。
+* 温度读取原来只认 Python `sensors` 模块（NAS 上没装）和 `smartctl`，
+  没有用内核 `/sys/class/hwmon`。现在硬盘/NVMe/内存/GPU 都优先读 hwmon
+  （drivetemp / nvme / spd5118 / amdgpu），`smartctl` 作为兜底并补上
+  `/usr/sbin` 等路径查找；同时修了 ATA 温度把十六进制 FLAG 当数值的解析
+  错误（应取 `RAW_VALUE`）。
+* `get_disk_usage_percent()` 漏乘 `f_frsize`，占用率算成 0.01% 级；
+  一并修正。
+
+真机（WTR MAX）实测采集结果：HDD `sda 34℃ / sdb 36℃ / sdd 25℃`，
+NVMe `37.85℃ / 35.85℃`，内存 `42.75℃`，GPU `53℃`。本机没有暴露
+主板温度传感器（hwmon 里只有 k10temp/amdgpu/spd5118/nvme/drivetemp），
+`motherboard_temperature` 仍为 `None`，面板继续显示占位；有 nct/it87 等
+SuperIO 芯片的机器会走新加的 hwmon 兜底。
+
+**验证**
+
+`make verify` 145 → **150 项**：新增「系统面板 2 预览使用完整采集值」
+（固定样本对比像素）、虚拟设备过滤、HDD/NVMe SMART 解析、磁盘占用率口径。
+
 ## 0.2.4（2026-12-29）
 
 ### 修三个真 Bug：型号显示、复选框点不动、配置页超出框线

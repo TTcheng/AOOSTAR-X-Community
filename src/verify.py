@@ -346,6 +346,34 @@ except Exception as _exc:  # noqa: BLE001
     _size = str(_exc)
 check("画面预览尺寸为 960×376", _size == (960, 376), str(_size))
 
+# 系统面板 2（硬盘面板）的标签全是 storage_*。预览渲染曾直接拿
+# `_cached_metrics()`（只有 8 个标量指标）去画，SSD/HDD 标签查不到值，
+# 全部回落到面板 JSON 里的默认占位 7 ℃。这里固定采集结果，断言预览
+# 与直接渲染完全一致，防止以后又把精简字典塞给渲染器。
+from aoostar import runtime as _runtime  # noqa: E402
+
+_orig_collect = sensors.SensorCollector.collect
+_orig_state = _runtime.snapshot()
+try:
+    sensors.SensorCollector.collect = lambda self: sample_values()
+    _panels = render.active_panels(cfg)
+    _hdd_idx = next(i for i, p in enumerate(_panels)
+                    if "_hdd" in str(p.get("img") or ""))
+    _runtime.update(panel_index=_hdd_idx, panel_count=len(_panels))
+    web._METRICS_CACHE.update({"at": 0.0, "data": {}})
+    web._RENDER_CACHE.update({"at": 0.0, "key": "", "image": None})
+    _want = render.render_panel(_panels[_hdd_idx], sample_values())
+    _got = web._render_current(cfg)
+    _same = _got is not None and _got.tobytes() == _want.tobytes()
+    check("系统面板 2 预览使用完整采集值（SSD/HDD 不是默认占位）",
+          _same, "")
+finally:
+    sensors.SensorCollector.collect = _orig_collect
+    _runtime.update(panel_index=_orig_state.get("panel_index", 0),
+                    panel_count=_orig_state.get("panel_count", 0))
+    web._METRICS_CACHE.update({"at": 0.0, "data": {}})
+    web._RENDER_CACHE.update({"at": 0.0, "key": "", "image": None})
+
 # ---------------------------------------------------------- 6d. 面板库操作
 _rot_before = list(cfg.get("mianban") or [])
 _r = client.post("/panel/rotate", data={"id": "sys-1", "op": "remove"})
@@ -499,6 +527,28 @@ col = sensors.SensorCollector(cfg)
 vals = col.collect()
 check("采集器返回指标字典", isinstance(vals, dict) and len(vals) > 5,
       "%d 个指标" % len(vals))
+
+# 存储枚举不能把 md/dm/loop 之类的虚拟设备当成物理盘（否则前几个槽位
+# 全是读不到温度的虚拟设备，面板上整排显示默认 7 ℃）。
+check("存储设备枚举不含 md/dm/loop 等虚拟设备",
+      all(not d.startswith(("md", "dm-", "loop", "zram", "sr"))
+          for d in sensors.get_hdd_devices() + sensors.get_nvme_devices()),
+      str(sensors.get_hdd_devices() + sensors.get_nvme_devices()))
+check("HDD SMART 温度取 RAW_VALUE（不是十六进制 FLAG）",
+      sensors._parse_hdd_smartctl(
+          "194 Temperature_Celsius     0x0022   034   000   000    Old_age"
+          "   Always       -       34\n") == 34.0, "")
+check("NVMe SMART 温度解析 Temperature 行",
+      sensors._parse_ssd_smartctl(
+          "Temperature:                        37 Celsius\n") == 37.0, "")
+import shutil as _shutil  # noqa: E402
+
+_disk_ref = _shutil.disk_usage("/")
+_disk_ref_pct = (_disk_ref.used / _disk_ref.total * 100.0) if _disk_ref.total else 0.0
+_disk_pct = sensors.get_disk_usage_percent("/")
+check("磁盘占用率是百分比（修复漏乘 f_frsize）",
+      abs(_disk_pct - _disk_ref_pct) < 1.0,
+      "%.2f vs %.2f" % (_disk_pct, _disk_ref_pct))
 
 # ---------------------------------------------------------- 8. 工程化新增项
 # 8.1 资源路径必须绝对（本次修复的根因）
