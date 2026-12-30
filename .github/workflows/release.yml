@@ -4,6 +4,12 @@ name: Release
 #
 # 原则：谁发布谁构建。不在本地构建再手动上传——外网慢，几十 MB 传一次要很久，
 # 而且本地产物与 CI 产物可能不一致，出问题时分不清是谁构建的。
+#
+# 两种触发方式的区别（踩过坑，别混）：
+#   * push tag：checkout 那个 tag 的代码，挂到同名 Release —— 正常发版。
+#   * workflow_dispatch：**checkout 当前分支的最新代码**，`tag` 输入只决定挂到
+#     哪个 Release。补挂/重跑时用最新代码更好：签名、校验这些逻辑本身在演进，
+#     拿旧代码重打老 tag 会把「旧构建脚本」的产物当成新逻辑的成果。
 
 on:
   push:
@@ -11,14 +17,14 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "已有 tag（如 v0.2.1）；填了就在该 tag 上补挂产物，留空则用当前 ref"
+        description: "要挂产物的已有 Release tag（如 v0.3.2）；代码始终取当前分支最新"
         required: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -26,9 +32,23 @@ jobs:
     name: 构建三包并校验
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      # 只有 push tag 才 checkout tag 的代码；dispatch 一律用当前 ref（分支最新）
+      - name: checkout（push tag 用 tag 的代码）
+        if: github.event_name == 'push'
+        uses: actions/checkout@v7
+
+      - name: checkout（dispatch 用当前分支最新代码）
+        if: github.event_name != 'push'
+        uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ github.ref }}
+
+      - name: 记录构建上下文
+        run: |
+          echo "触发方式: ${{ github.event_name }}"
+          echo "代码 commit: $(git rev-parse HEAD)"
+          echo "目标 Release: ${{ inputs.tag || github.ref_name }}"
+          echo "构建脚本: $(test -f tools/build_fpk_fnpack.py && echo 含签名支持 || echo 旧脚本-无签名)"
 
       - uses: actions/setup-python@v7
         with:

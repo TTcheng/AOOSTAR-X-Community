@@ -183,6 +183,8 @@ git tag -a v0.3.0 -m "v0.3.0" && git push origin v0.3.0
 `.github/workflows/release.yml` 会依次跑 `make vendor → make dist →
 make check → make check-render`，全绿后把产物挂到对应 Release。
 漏了 tag 或想补挂产物时，用 `workflow_dispatch` 指定已有 tag 重跑即可。
+注意两种触发的差别：`push tag` 构建**那个 tag 的代码**；`workflow_dispatch`
+构建**当前分支最新代码**，输入框里的 tag 只决定产物挂到哪个 Release。
 
 三件事值得知道：
 
