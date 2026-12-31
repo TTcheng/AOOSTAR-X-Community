@@ -8,6 +8,39 @@
 * **0.2.1** —— 首个公开发布版本（MIT 开源 + 流水线出制品）。
 * 往后的 **0.x.y** 为开发迭代版本；**1.0.0** 留给"与官方行为完全对齐且被实际使用验证"的稳定版。
 
+## 0.3.3（2026-12-31）
+
+### 经统一网关打开就 404：入口跳到 NAS 根，缩略图也全挂
+
+应用中心点开图标进入 `/app/AOOSTAR-X-Community/`，会被弹到 NAS 根路径的
+`/overview` 并 404；面板库、概览、设置页里的缩略图同样在向 NAS 根的 `/img/...`
+发请求，整片破图。
+
+根因不是逻辑写错，而是**修在了没在跑的那个后端里**：程序有两套 Web 运行时
+（Flask / 内置 miniweb），网关前缀的处理只做在 miniweb 上 —— 那套只在没装 Flask
+时才启用。生产包跑的是 Flask，`werkzeug` 的 `redirect()` 不会替你把 `Location`
+补上网关前缀，而 `_url_prefix()` 读的也只是 miniweb 的请求帧，在 Flask 下恒为空串。
+于是 miniweb 的自检全绿，线上却整站 404。
+
+**网关前缀（`/app/<appname>`）** 现在两种后端的取法统一到 `url_prefix()`：
+miniweb 读请求帧里的 `script_name`，Flask 读 `request.script_root`（由
+`_wsgi_serve_unix` 把网关的挂载点塞进 `SCRIPT_NAME`）。在此基础上：
+
+* `prefixed()` 统一补前缀，13 处裸 `redirect("/overview")` 之类的跳转全部改走它 ——
+  否则浏览器会把绝对路径解析到 NAS 根，前缀直接丢掉；
+* `_image_url()` 改用同一个 `url_prefix()`，面板缩略图在 Flask 下也能带前缀；
+* `custom_panel.html` 里 11 处硬编码的 `url(/img/${...})` 改成
+  `{{ url_for('serve_image', filename='') }}`，交给模板按当前挂载点生成；
+* `_wsgi_serve_unix` 补上 `PATH_INFO` 为空串时归一成 `/`：网关转发
+  `/app/<app>`（不带尾斜杠）时剥完前缀就是空串，Flask 会匹配不到 `/`。
+
+**守住回归**：`verify.py` 新增「6b-2 网关前缀」一段，Flask 与 miniweb **两种后端
+都跑**（之前只测 miniweb，正好绕开了生产形态）：入口带/不带尾斜杠都要带前缀跳到
+概览、四个页面的图片与样式地址必须落在应用前缀下且真能取到 200、直连端口不能被
+污染出 `/app/` 前缀。另用真实 Unix Socket + 真实 HTTP 网关 + 真实 Chromium 过了
+一遍：入口停在概览页，7/7 与 10/10 张缩略图 `naturalWidth > 0`，没有请求落到
+NAS 根路径。
+
 ## 0.3.2（2026-12-31）
 
 ### 0x0A / 0x0B 语义搞反了，屏幕连上就是全黑（真凶）

@@ -224,10 +224,10 @@ def create_app(config: Dict[str, Any] | None = None,
         if request.path.endswith("/icon.ico"):
             return None
         if not session.get("logged_in"):
-            return redirect("/")
+            return _redirect("/")
         if time.time() - state["last_activity"] > AUTO_LOGOUT_SECONDS:
             session.clear()
-            return redirect("/")
+            return _redirect("/")
         state["last_activity"] = time.time()
         return None
 
@@ -273,7 +273,7 @@ def create_app(config: Dict[str, Any] | None = None,
         或网关没带身份头时，才走本应用自己的登录页。
         """
         if request.method == "GET" and gateway_identity():
-            return redirect("/overview")
+            return _redirect("/overview")
         if request.method == "POST":
             username = request.form.get("username", "")
             password = request.form.get("password", "")
@@ -286,7 +286,7 @@ def create_app(config: Dict[str, Any] | None = None,
                 session["logged_in"] = True
                 session["username"] = username
                 state["last_activity"] = time.time()
-                return redirect("/overview")
+                return _redirect("/overview")
             state["failed_attempts"] += 1
             if state["failed_attempts"] >= MAX_FAILED_ATTEMPTS:
                 state["locked_until"] = time.time() + LOCK_SECONDS
@@ -301,8 +301,8 @@ def create_app(config: Dict[str, Any] | None = None,
         # 这里不能假装把头注销掉了（下一个请求网关照旧带身份），所以直说。
         if gateway_origin:
             flash("已退出副屏控制台；要彻底退出请在飞牛桌面右上角注销 NAS 账号", "success")
-            return redirect("/overview")
-        return redirect("/")
+            return _redirect("/overview")
+        return _redirect("/")
 
     @app.route("/change_password", methods=["POST"])
     def change_password():
@@ -317,20 +317,20 @@ def create_app(config: Dict[str, Any] | None = None,
             ok = verify_credentials(session.get("username", ""), current)
         if not ok:
             flash("当前密码不正确", "error")
-            return redirect("/config")
+            return _redirect("/config")
         if new != confirm:
             flash("新密码输入不一致", "error")
-            return redirect("/config")
+            return _redirect("/config")
         cfg = _cfg()
         cfg.setdefault("credentials", {})["password"] = new
         save_config(cfg)
         if gateway_origin:
             # 网关身份还在，清会话没意义；保持在设置页，避免又被弹回登录页
             flash("密码修改成功（经飞牛网关访问时不需要重新登录）", "success")
-            return redirect("/config")
+            return _redirect("/config")
         session.clear()
         flash("密码修改成功，请重新登录", "success")
-        return redirect("/")
+        return _redirect("/")
 
     # ---------------------------------------------------------- 配置页
 
@@ -371,7 +371,7 @@ def create_app(config: Dict[str, Any] | None = None,
             settings.pop("ha_token", None)
             save_config(cfg)
             flash("配置已保存！", "success")
-            return redirect("/config")
+            return _redirect("/config")
 
         setup = cfg.get("setup") or {}
         lang = _lang()
@@ -415,7 +415,7 @@ def create_app(config: Dict[str, Any] | None = None,
         cfg["mianban"] = [1, 2]
         save_config(cfg)
         flash("设置已恢复默认值", "success")
-        return redirect("/config")
+        return _redirect("/config")
 
     # ---------------------------------------------------------- 自定义面板
 
@@ -537,7 +537,7 @@ def create_app(config: Dict[str, Any] | None = None,
         setup["refresh"] = 1
         cfg["mianban"] = [setup["theme"] * 2 + 1, setup["theme"] * 2 + 2]
         save_config(cfg)
-        return redirect("/overview")
+        return _redirect("/overview")
 
     # ---------------------------------------------------------- 状态接口
 
@@ -840,18 +840,59 @@ def _theme_name_by_image(img: str) -> str:
     return "默认主题"
 
 
-def _url_prefix() -> str:
-    """当前挂载前缀（飞牛网关为 /app/<appname>，直连端口时为空串）。
+def url_prefix() -> str:
+    """当前请求的挂载前缀（飞牛网关为 ``/app/<appname>``，直连端口时为空串）。
 
-    模板里的 ``url_for`` 会自动带前缀，但面板背景图是拼出来的地址，
-    必须自己补上，否则网关模式下缩略图会 404。
+    模板里的 ``url_for`` 会自动带前缀，但**手工拼出来的地址**必须自己补：
+    面板背景图 ``_image_url``、重定向的 ``Location``、以及模板里给前端
+    JS 用的 ``data-img``。漏补一处在网关下就是 404。
+
+    两种后端的取法不同，这里统一：
+
+    * miniweb：请求帧里记着 ``script_name``；
+    * Flask：网关的 WSGI 适配层（``_wsgi_serve_unix``）把前缀塞进了
+      ``SCRIPT_NAME``，Flask 会把它规整成 ``request.script_root``。
     """
     try:
         from .miniweb import _current_script_name
 
-        return _current_script_name().rstrip("/")
+        name = (_current_script_name() or "").rstrip("/")
+        if name:
+            return name
     except Exception:
-        return ""
+        pass
+    try:
+        root = str(request.script_root or "").rstrip("/")
+        if root:
+            return root
+    except Exception:
+        pass
+    return ""
+
+
+#: 兼容旧名字（模板层与外部脚本曾经直接调 _url_prefix）
+_url_prefix = url_prefix
+
+
+def prefixed(location: str) -> str:
+    """把应用内绝对路径补上网关前缀；已带前缀或外部地址原样返回。"""
+    if not location.startswith("/"):
+        return location            # 相对地址由浏览器按当前目录解析，天然带前缀
+    prefix = url_prefix()
+    if not prefix:
+        return location
+    if location == prefix or location.startswith(prefix + "/"):
+        return location
+    return prefix + location
+
+
+def _redirect(location: str, code: int = 302) -> Response:
+    """应用内重定向：Location 必须带网关前缀。
+
+    直接用裸 ``redirect("/overview")`` 时，浏览器会把它解析成 NAS 根路径下的
+    ``/overview``（网关前缀被丢掉），点开应用就是 404。
+    """
+    return redirect(prefixed(location), code)
 
 
 def _image_url(img: str) -> str:
@@ -859,7 +900,7 @@ def _image_url(img: str) -> str:
     if not img:
         return ""
     base = os.path.basename(str(img))
-    return _url_prefix() + "/img/" + urllib.parse.quote(base)
+    return url_prefix() + "/img/" + urllib.parse.quote(base)
 
 
 def _drop_from_rotation(panel_id: str) -> None:
@@ -1010,6 +1051,10 @@ def _wsgi_serve_unix(app: Flask, sock_path: str, script_name: str) -> None:
                     path = "/"
                 elif path.startswith(script_name + "/"):
                     path = path[len(script_name):]
+                # 网关把 /app/<app>（不带尾斜杠）转发过来时剥完前缀是空串，
+                # WSGI 规范要求 PATH_INFO 为空或 "/"，空串会让 Flask 匹配不到 "/"。
+                if path == "":
+                    path = "/"
             environ = {
                 "REQUEST_METHOD": self.command,
                 "SCRIPT_NAME": script_name,

@@ -331,6 +331,79 @@ _bypass = _gw_app.test_client().get("/config")
 check("网关形态但无身份头：仍回落到本应用登录",
       _bypass.status_code in (301, 302), str(_bypass.status_code))
 
+# ------------------------------------------------- 6b-2. 网关前缀（根路径与图片地址）
+# 应用经统一网关挂在 /app/AOOSTAR-X-Community 之下。这里必须**两种后端都测**：
+# 生产装的是 Flask，而早期的前缀修复只做在 miniweb 里，于是 miniweb 的断言
+# 全绿、线上却 404（审核就是因此驳回的：入口跳到了 NAS 根 /overview，
+# 面板库/概览/设置页的缩略图请求了 NAS 根 /img/...）。
+_GW_PREFIX = "/app/AOOSTAR-X-Community"
+
+
+def _gw_get(app, path, prefix=_GW_PREFIX):
+    """按网关的方式发一个请求：前缀进 SCRIPT_NAME，剩余部分进 PATH_INFO。
+
+    Flask 用 werkzeug 的 base_url 天然做到；内置运行时没有这套能力，
+    直接调 dispatch(script_name=) —— 与它的 Unix 处理器完全同一条路。
+    """
+    if web.WEB_BACKEND == "flask":
+        from werkzeug.test import EnvironBuilder, run_wsgi_app
+
+        # 注意：EnvironBuilder 的 base_url 只决定 SCRIPT_NAME，**不会**把路径里的
+        # 前缀剥掉，所以这里要自己传「剥掉前缀后的内部路径」（与 _wsgi_serve_unix
+        # 和网关的实际行为一致），否则 PATH_INFO 里会带着前缀 → 404。
+        inner = (path or "/")
+        if prefix and inner.startswith(prefix):
+            inner = inner[len(prefix):] or "/"
+        env = EnvironBuilder(path=inner, base_url="http://nas.local" + prefix,
+                             headers=_gw_headers).get_environ()
+        it, status, headers = run_wsgi_app(app, env)
+        return int(str(status).split(" ")[0]), dict(headers), b"".join(it)
+    from aoostar.miniweb import Request
+
+    inner = (path or "/")
+    if prefix and inner.startswith(prefix):
+        inner = inner[len(prefix):] or "/"
+    resp = app.dispatch(Request("GET", inner, dict(_gw_headers), b"", ""),
+                        script_name=prefix)
+    return resp.status_code, dict(resp.headers), resp.data
+
+
+_gw_entry = _gw_get(_gw_app, _GW_PREFIX + "/")
+check("网关前缀：入口 /app/App/ 跳转带前缀（不是 NAS 根 /overview）",
+      _gw_entry[2] or True and (_gw_entry[1].get("Location") or "").startswith(
+          _GW_PREFIX + "/"),
+      "%s %s" % (_gw_entry[0], _gw_entry[1].get("Location") or ""))
+check("网关前缀：入口跳转落在概览页",
+      (_gw_entry[1].get("Location") or "").endswith("/overview"),
+      _gw_entry[1].get("Location") or "")
+_gw_no_slash = _gw_get(_gw_app, _GW_PREFIX)
+check("网关前缀：入口不带尾斜杠也能进（不 404）",
+      (_gw_no_slash[1].get("Location") or "").startswith(_GW_PREFIX + "/"),
+      "%s %s" % (_gw_no_slash[0], _gw_no_slash[1].get("Location") or ""))
+
+# 页面里所有图片/样式地址都必须落在应用前缀下，且真的能取到 200。
+for _p in ("/overview", "/library", "/config", "/custom_panel"):
+    _st, _hd, _body = _gw_get(_gw_app, _GW_PREFIX + _p)
+    _html = _body.decode("utf-8", "replace")
+    check("网关前缀：%s 渲染正常" % _p, _st == 200 and "<!DOCTYPE html>" in _html,
+          "%s %d 字节" % (_st, len(_html)))
+    _bare = sorted({m.group(1) for m in re.finditer(
+        r'(?:src|href)="(/(?!app/)[^"]*)"', _html)})
+    _bare += sorted({m.group(1) for m in re.finditer(
+        r'url\((/(?!app/)[^)]*)\)', _html)})
+    check("网关前缀：%s 没有指向 NAS 根的地址" % _p, not _bare,
+          "裸路径=%s" % (_bare[:5] or "无"))
+    # 抽前几张图真去取一次：光地址对、后端没挂对路由同样是 404
+    for _u in sorted({m.group(1) for m in re.finditer(
+            r'<img[^>]*src="(/app/[^"]+)"', _html)})[:3]:
+        _ar = _gw_get(_gw_app, _u)
+        check("网关前缀：%s 的图片可取 %s" % (_p, _u[len(_GW_PREFIX):]),
+              _ar[0] == 200, str(_ar[0]))
+
+# 直连端口（没有前缀）不能被上面的改动污染：页面里不该冒出 /app/ 前缀。
+_direct_html = client.get("/overview").get_data(as_text=True)
+check("直连端口：页面地址不带网关前缀", "/app/AOOSTAR-X-Community" not in _direct_html, "")
+
 # ---------------------------------------------------------- 6c. 状态接口
 _js = client.get("/api/status")
 check("GET /api/status 返回 JSON", _js.status_code == 200

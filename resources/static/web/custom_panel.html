@@ -880,7 +880,7 @@
                 previewPanel.style.backgroundImage = `url(${parentElement.childData.bgImage})`;
             } else if (parentElement.dataset.img) {
                 // 添加时间戳避免缓存
-                previewPanel.style.backgroundImage = `url(/img/${parentElement.dataset.img}?t=${Date.now()})`;
+                previewPanel.style.backgroundImage = `url({{ url_for('serve_image', filename='') }}${parentElement.dataset.img}?t=${Date.now()})`;
             } else {
                 previewPanel.style.backgroundImage = '';
             }
@@ -1143,7 +1143,7 @@
                     // 扇形类型使用中心点定位
                     previewItem.style.left = `${childData.x - childData.width/2}px`;
                     previewItem.style.top = `${childData.y - childData.height/2}px`;
-                    previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                    previewItem.style.backgroundImage = `url({{ url_for('serve_image', filename='') }}${childData.pic}?t=${Date.now()})`;
                     previewItem.classList.remove('missing-image');
                 }
                 // 没有图片时显示缺失状态
@@ -1172,7 +1172,7 @@
                     // 扇形类型使用中心点定位
                     previewItem.style.left = `${childData.x}px`;
                     previewItem.style.top = `${childData.y}px`;
-                    previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                    previewItem.style.backgroundImage = `url({{ url_for('serve_image', filename='') }}${childData.pic}?t=${Date.now()})`;
                     previewItem.classList.remove('missing-image');
                 }
                 // 没有图片时显示缺失状态
@@ -1208,7 +1208,7 @@
 
                     previewItem.style.left = `${finalX}px`;
                     previewItem.style.top = `${finalY}px`;
-                    previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                    previewItem.style.backgroundImage = `url({{ url_for('serve_image', filename='') }}${childData.pic}?t=${Date.now()})`;
                     previewItem.classList.remove('missing-image');
                 }
                 // 没有图片时显示缺失状态
@@ -1398,7 +1398,7 @@
 
                 // 强制刷新图片显示
                 if (childData.pic) {
-                    previewElement.style.backgroundImage = `url(/img/${childData.pic}?${Math.random()})`;
+                    previewElement.style.backgroundImage = `url({{ url_for('serve_image', filename='') }}${childData.pic}?${Math.random()})`;
                 }
             }
 
@@ -1527,7 +1527,7 @@
                     previewItem.classList.add('fan-type');
                     if (childData.pic) {
                         // 添加随机参数强制刷新
-                        previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                        previewItem.style.backgroundImage = `url({{ url_for('serve_image', filename='') }}${childData.pic}?t=${Date.now()})`;
                         previewItem.classList.remove('missing-image');
                     }
                 }
@@ -1678,7 +1678,7 @@
                 previewItem.textContent = '';
                 if (childData.pic) {
                     // 使用服务器路径
-                    previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                    previewItem.style.backgroundImage = `url({{ url_for('serve_image', filename='') }}${childData.pic}?t=${Date.now()})`;
                     previewItem.classList.remove('missing-image');
                 } else {
                     previewItem.classList.add('missing-image');
@@ -1879,7 +1879,7 @@
                     // 应用中心点转换后的左上角坐标
                     previewItem.style.left = `${childData.x - childData.width/2}px`;
                     previewItem.style.top = `${childData.y - childData.height/2}px`;
-                    previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                    previewItem.style.backgroundImage = `url({{ url_for('serve_image', filename='') }}${childData.pic}?t=${Date.now()})`;
                     previewItem.classList.remove('missing-image');
                 }
                 // 没有图片时显示缺失状态
@@ -1913,7 +1913,7 @@
                     // 应用中心点转换后的左上角坐标
                     previewItem.style.left = `${childData.x}px`;
                     previewItem.style.top = `${childData.y}px`;
-                    previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                    previewItem.style.backgroundImage = `url({{ url_for('serve_image', filename='') }}${childData.pic}?t=${Date.now()})`;
                     previewItem.classList.remove('missing-image');
                 }
                 // 没有图片时显示缺失状态
@@ -1949,7 +1949,7 @@
 
                     previewItem.style.left = `${finalX}px`;
                     previewItem.style.top = `${finalY}px`;
-                    previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                    previewItem.style.backgroundImage = `url({{ url_for('serve_image', filename='') }}${childData.pic}?t=${Date.now()})`;
                     previewItem.classList.remove('missing-image');
                 }
                 // 没有图片时显示缺失状态
@@ -2850,7 +2850,7 @@
                 // 强制刷新图片显示
                 if (childData.mode === 2 || childData.mode === 3 || childData.mode === 4) {
                     if (childData.pic) {
-                        previewItem.style.backgroundImage = `url(/img/${childData.pic}?t=${Date.now()})`;
+                        previewItem.style.backgroundImage = `url({{ url_for('serve_image', filename='') }}${childData.pic}?t=${Date.now()})`;
                         previewItem.classList.remove('missing-image');
                     } else {
                         previewItem.classList.add('missing-image');
