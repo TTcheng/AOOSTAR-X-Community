@@ -6,7 +6,14 @@
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
 ![Platform](https://img.shields.io/badge/platform-fnOS%20%7C%20Linux-lightgrey)
 
-天钡 **WTR MAX / GEM12** 副屏控制程序（社区重建版，v**0.3.0**）。
+天钡 **WTR MAX / GEM12** 副屏控制程序（社区重建版，v**0.3.2**）。
+
+<p align="center">
+  <img src="packaging/fnos/store/screenshots/desktop/01-overview.png" alt="后台概览" />
+</p>
+
+> 下面是真实运行界面。更多截图（桌面 / 手机各三张）见下方
+> [后台界面](#后台界面) 一节。
 
 > **非官方包。** 本工程基于官方 AOOSTAR-X 1.3.6 安装包的只读逆向分析重建：
 > 协议、资源、文案与路由表逐项还原，业务逻辑等价重写，并补齐构建、打包与验证能力。
@@ -41,7 +48,7 @@
 
 ## 与官方版的差异
 
-| 项 | 官方 1.3.6 | 社区版 0.3.0 |
+| 项 | 官方 1.3.6 | 社区版 0.3.2 |
 |---|---|---|
 | 应用名 | `AOOSTAR-X` | `AOOSTAR-X-Community` |
 | 后台端口 | 5123 | **5124**（Linux 包）；飞牛插件**不占端口**，走统一网关 |
@@ -75,8 +82,42 @@ Linux 包仍在 5124 监听，需要改端口时设 `AOOSTAR_WEB_PORT`。配置�
 | **概览** `/overview` | 副屏当前画面（每 5 秒刷新）、轮换进度、CPU/内存/网速、常用开关、主题一键切换 |
 | **面板库** `/library` | 卡片网格管理全部面板：加入轮换、排序、启用、复制、删除、导入导出 |
 | **面板编辑** `/custom_panel` | 960×376 画布拖拽，三栏（元素 / 画布 / 属性），手机上画布排到最前 |
-| **设置** `/config` | 电源模式、Home Assistant、账号安全、备份与重置 |
+| **设置** `/config` | 屏幕与轮换、数据采集、电源模式、账号安全、备份与重置、关于 |
 | **登录** `/` | 左品牌区 + 右表单，不再用背景图卡片；**经飞牛网关打开时自动跳过** |
+
+### 桌面端
+
+**概览** —— 实时同步副屏画面，轮换进度与系统指标一处尽收眼底：
+
+![桌面 · 概览](packaging/fnos/store/screenshots/desktop/01-overview.png)
+
+**面板库** —— 卡片式管理，拖动排序、一键启用、复制、导入导出：
+
+![桌面 · 面板库](packaging/fnos/store/screenshots/desktop/02-library.png)
+
+**设置** —— 电源模式、账号安全、备份与重置集中在一处：
+
+![桌面 · 设置](packaging/fnos/store/screenshots/desktop/03-settings.png)
+
+### 手机端
+
+同一套模板在窄屏下收起为顶栏 + 底部标签栏，触控目标 ≥44×44，
+输入框字号 ≥16px（iOS 聚焦不放大）：
+
+<p align="center">
+  <img src="packaging/fnos/store/screenshots/mobile/01-overview.png" width="250" alt="手机 · 概览" />
+  <img src="packaging/fnos/store/screenshots/mobile/02-library.png" width="250" alt="手机 · 面板库" />
+  <img src="packaging/fnos/store/screenshots/mobile/03-settings.png" width="250" alt="手机 · 设置" />
+</p>
+
+### 副屏画面
+
+副屏是 960×376 的 RGB565 屏幕。下面这张由 `python3 src/main.py --render` 离线渲染，
+与真机推帧内容一致（`make check-render` 会逐字节比对包内渲染与此图）：
+
+<p align="center">
+  <img src="evidence/rendered_panel.png" width="640" alt="副屏画面样张" />
+</p>
 
 从飞牛桌面进入（`/app/AOOSTAR-X-Community/`）时**免登录**：网关已校验 NAS 登录态并
 注入 `X-Trim-*` 身份头，后台按这个身份直接放行。Linux 包直连 `5124` 端口仍是
@@ -102,7 +143,7 @@ Linux 包仍在 5124 监听，需要改端口时设 `AOOSTAR_WEB_PORT`。配置�
 │   └── aoostar/            protocol / config / sensors / render / web / miniweb /
 │                           serialio / app / i18n 等模块
 ├── resources/              模板 / 主题图 / 默认配置（主题图与默认配置与官方包
-│                           逐字节一致；模板与样式表为 0.3.0 重写；
+│                           逐字节一致；模板与样式表为 0.3.0 重写（0.3.2 为副屏显示修复）；
 │                           字体已替换为 Noto Sans CJK SC Bold + DejaVu）
 ├── packaging/              Linux 启动脚本与 fnOS 插件素材
 ├── tools/                  构建与校验脚本、逆向工具
@@ -168,16 +209,16 @@ make dist            # 三包齐全：linux + fnos + src（推荐）
 
 | 包 | 路径 |
 |---|---|
-| Linux 通用包 | `dist/AOOSTAR-X-Community-linux-0.3.0.tar.gz` |
-| 飞牛 fnOS 插件包 | `dist/AOOSTAR-X-Community-0.3.0-x86-飞牛专用.fpk` |
-| 工程源码包 | `dist/AOOSTAR-X-Community-project-0.3.0-src.tar.gz` |
+| Linux 通用包 | `dist/AOOSTAR-X-Community-linux-0.3.2.tar.gz` |
+| 飞牛 fnOS 插件包 | `dist/AOOSTAR-X-Community-0.3.2-x86-飞牛专用.fpk` |
+| 工程源码包 | `dist/AOOSTAR-X-Community-project-0.3.2-src.tar.gz` |
 
 ### 发版
 
 **制品由流水线构建，不要本地构建再手动上传。** 打 tag 即可：
 
 ```bash
-git tag -a v0.3.0 -m "v0.3.0" && git push origin v0.3.0
+git tag -a v0.3.2 -m "v0.3.2" && git push origin v0.3.2
 ```
 
 `.github/workflows/release.yml` 会依次跑 `make vendor → make dist →
@@ -223,8 +264,8 @@ Linux 通用包解压后直接运行（后台 `http://<IP>:5124`）。
 填，默认 5667），`/path/to/...` 是该文件在你机器上的实际路径。
 
 ```bash
-tar xzf dist/AOOSTAR-X-Community-linux-0.3.0.tar.gz
-cd AOOSTAR-X-Community-linux-0.3.0
+tar xzf dist/AOOSTAR-X-Community-linux-0.3.2.tar.gz
+cd AOOSTAR-X-Community-linux-0.3.2
 chmod +x AOOSTAR-X-Community
 
 ./AOOSTAR-X-Community                  # 试跑，配置写入 ~/.config/AOOSTAR-X-Community/
@@ -252,7 +293,7 @@ sudo ./remove_service.sh               # 卸载服务，保留配置
 ### 飞牛 fnOS 插件包
 
 从 [Release](https://github.com/TTcheng/AOOSTAR-X-Community/releases) 下载的插件包
-叫 `AOOSTAR-X-Community-0.3.0-x86-fnos.fpk`；本地 `make fnos` 构建出来的是
+叫 `AOOSTAR-X-Community-0.3.2-x86-fnos.fpk`；本地 `make fnos` 构建出来的是
 `…-x86-飞牛专用.fpk`。两者是同一个包，只是名字不同（原因见上面「发版」）。
 
 ```bash
@@ -262,7 +303,7 @@ printf 'wizard_agree_terms=true\n' > /tmp/aox.env
 sudo appcenter-cli stop      AOOSTAR-X-Community
 sudo appcenter-cli uninstall AOOSTAR-X-Community   # 配置目录保留
 sudo appcenter-cli install-fpk -e /tmp/aox.env \
-    /path/to/AOOSTAR-X-Community-0.3.0-x86-fnos.fpk
+    /path/to/AOOSTAR-X-Community-0.3.2-x86-fnos.fpk
 sudo appcenter-cli start     AOOSTAR-X-Community
 
 # 启停与状态
