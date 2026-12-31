@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- 应用图标（小尺寸版，≤32px）：只留青绿底和白屏，屏内不画细节。 -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4ceeb4"/>
+      <stop offset="1" stop-color="#1fb47c"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bg)"/>
+  <rect x="28" y="88" width="200" height="80" rx="15" fill="#ffffff"/>
+</svg>

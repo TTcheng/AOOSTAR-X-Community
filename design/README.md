@@ -52,6 +52,36 @@ SCALE=1 node design/src/shoot.mjs     # 出 1x 图
 依赖：Python 3 + Pillow（项目已有）、Node 22+（用内置 WebSocket 直连 CDP，不需要 puppeteer）、
 Playwright 缓存里的 Chromium（`~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome`，可用 `CHROME` 环境变量指定别的）。
 
+## 应用图标
+
+图标不再只有位图：源文件是 `src/icon.svg`（完整版，≥48px）与 `src/icon-small.svg`
+（简化版，≤32px，只留白屏，屏内不画细节）。改图标只改这两个 SVG，然后：
+
+```bash
+node design/src/render_icon.mjs design/shots \
+  'icon~应用图标=design/src/icon.svg::design/src/icon-small.svg'   # 256 透明底母版 + 对比板
+python3 design/src/make_icons.py                                     # 落正式文件
+```
+
+`make_icons.py` 的产物：`packaging/fnos/ICON.PNG`（64）、`ICON_256.PNG`、
+`ui/images/icon_64.png`、`ui/images/icon_256.png`，以及
+`resources/static/images/icon.ico`（16/24/32/48/64/72/80/96/128 共 9 档，32bpp，各档都是 PNG）。
+64 与 256 两对文件始终逐字节相同。
+
+方向：亮青绿底（`#4ceeb4 → #1fb47c`）+ 白屏，屏内一个环形进度 + 两条读数（第二条琥珀 `#ffb454` 点缀），
+不用字母 X —— 旧版红底白 X 近乎复刻官方标，而商店介绍里已声明「非官方社区版」。
+没有外圈描边：亮青绿块本身在飞牛桌面的深色背景上就是轮廓。
+
+进度环的渐变**沿弧线**从起点（12 点）到头部（9 点）由浅到深（`#5ff0c0 → #129f8f`），头部最实，
+第一条读数同向（左浅右深）。SVG 没有锥形渐变，实现方式是把 270° 弧切成 9 段、每段沿弦向线性渐变、
+相邻两段在接缝处同色；圆头垫在弧段下面。要改渐变方向就改 `icon.svg` 里 ring1…ring9 的色值顺序。
+
+历次草图留在 `design/sketches/`（已入 git），可作参考：命名按轮次 `d`（青绿底白屏）→ `e`（加色）→ `f`（换屏内图形）
+→ `g`（加渐变）→ `h`（沿弧线渐变）→ `i`（深墨 / 蓝）→ `j` `k`（暖色）→ `g1x`（最终采用的一版）。
+每个变体含 `<名>.svg`、`<名>-small.svg` 与渲染出的 `<名>-256.png`、`<名>-small-256.png`；
+`row-256.png` / `sizes.png` / `zoom.png` / `icon-board.png` 是当轮的对比图。当前图标的多尺寸对比板见
+`design/shots/icon-board.png`。
+
 ## 目录
 
 ```text
@@ -62,9 +92,13 @@ design/
 │   ├── tokens.css          设计令牌：颜色 / 间距 / 圆角 / 字号 / 字体
 │   ├── ui.css              组件样式
 │   ├── icons.svg           58 个内联图标
+│   ├── icon.svg            应用图标（完整版）
+│   ├── icon-small.svg      应用图标（≤32px 简化版）
 │   ├── pages/*.html        每页的内容片段（改设计改这里）
 │   ├── build.mjs           把片段包进 PC / 手机骨架
 │   ├── shoot.mjs           无头 Chromium 截图
+│   ├── render_icon.mjs     SVG 图标 → 256 母版 + 多尺寸/多底色对比板
+│   ├── make_icons.py       母版 → 各档 PNG 与 icon.ico
 │   └── make_assets.py      用项目渲染器生成面板预览素材
 └── assets/panels/          面板预览图 + boxes.json（元素包围盒）+ pics/（自定义面板贴图）
 ```
