@@ -66,13 +66,38 @@ desc                  = {desc}
 platform              = x86
 source                = thirdparty
 maintainer            = AOOSTAR-X-Community
+maintainer_url        = {repo_url}
 distributor           = AOOSTAR-X-Community
+distributor_url       = {repo_url}
 ctl_stop              = true
 install_type          = root
 desktop_uidir         = ui
 desktop_applaunchname = {appname}.Application
 checksum              = {checksum}
 """
+
+#: 项目开源地址（写进 manifest 的 maintainer_url / distributor_url，
+#: 应用中心会把它显示成可点击的开发者链接）
+REPO_URL = "https://github.com/TTcheng/AOOSTAR-X-Community"
+
+
+def store_desc(version: str) -> str:
+    """manifest.desc —— 应用中心列表页与详情页展示的应用介绍。
+
+    写成产品化表述：说的是用户能得到什么，而不是实现用了什么。
+    仓库地址同时写进 manifest 的 maintainer_url / distributor_url，
+    详情页会渲染成可点击的开发者链接。
+    """
+    return (
+        "为天钡 WTR MAX / GEM12 副屏款打造的控制台，在手机或电脑上"
+        "随时查看、调整那块小屏显示的一切。"
+        "全新设计的后台界面：概览页实时同步副屏画面，轮换进度与系统负载一处尽收眼底；"
+        "面板库以卡片管理所有面板，可拖动排序、一键启用、复制微调、导出备份与导入换机；"
+        "内置文本、仪表盘、进度条、指针四种元素，八套面板与四套主题开箱即用。"
+        "手机端自动收起为顶栏加底部标签栏，每个按钮都留有足够的点击空间。"
+        "装机即出现在应用中心，点击图标直接打开，无需记端口、无需另行登录。"
+        f"开源地址：{REPO_URL}"
+    )
 
 #: fnOS 插件负载里的启动脚本（路径相对 server/ 目录）
 PAYLOAD_LAUNCHER = """#!/bin/sh
@@ -211,9 +236,8 @@ def build(version: str, out_dir: Path, appname: str, vendor_dir: Path | None) ->
     manifest = MANIFEST_TEMPLATE.format(
         appname=appname,
         version=version,
-        desc="天钡WTR MAX、天钡GEM12副屏款，小屏幕软件，可通过网页后台进行管理"
-             f"（社区工程化重建版 AOOSTAR-X-Community {version}，经飞牛统一网关"
-             " /app/AOOSTAR-X-Community 访问，不占用独立端口）",
+        desc=store_desc(version),
+        repo_url=REPO_URL,
         checksum=_md5_of(staging / "app.tgz"),
     )
     _write(staging / "manifest", manifest)

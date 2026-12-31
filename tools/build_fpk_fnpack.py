@@ -98,12 +98,11 @@ def _stage(src: Path, version: str, vendor_dir: Path | None) -> None:
         if (ROOT / "packaging" / "fnos" / icon).exists():
             shutil.copyfile(ROOT / "packaging" / "fnos" / icon, src / icon)
 
-    desc = ("天钡WTR MAX、天钡GEM12副屏款，小屏幕软件，可通过网页后台进行管理"
-            f"（社区工程化重建版 {B.PRODUCT} {version}，经飞牛统一网关"
-            f" {B.GATEWAY_PREFIX} 访问，不占用独立端口）")
-    # checksum 由 fnpack 打包时自行计算，这里留空
+    # checksum 由 fnpack 打包时自行计算，这里留空；
+    # desc 与仓库地址复用 build_fpk 的口径，两个构建脚本产出一致的 manifest
     B._write(src / "manifest", B.MANIFEST_TEMPLATE.format(
-        appname=B.PRODUCT, version=version, desc=desc, checksum=""))
+        appname=B.PRODUCT, version=version, desc=B.store_desc(version),
+        repo_url=B.REPO_URL, checksum=""))
 
     # NAS 挂载点会把新建目录设成 000，必须整体归一化，否则 fnpack 复制时 permission denied
     B._normalize_modes(src)

@@ -88,6 +88,10 @@ CPU 与内存占用、处理器和主板温度、每块硬盘的温度与容量�
 
 ## 上架前还要补的 manifest 字段（改完需重新签名打包）
 
+`desc` 与两个开发者链接已在构建脚本里生成（`tools/build_fpk.py` 的
+`store_desc()`；`maintainer_url` / `distributor_url` 都指向项目开源地址）。
+还差系统版本下限与更新说明：
+
 ```ini
 os_min_version = 1.1.3100
 changelog      = 0.3.2：修复副屏显示异常与断线重连问题。0.3.0：后台界面全面重做，新增实时预览、面板库管理与手机适配。
@@ -95,5 +99,10 @@ changelog      = 0.3.2：修复副屏显示异常与断线重连问题。0.3.0�
 
 `os_min_version` 取 1.1.3100 是统一网关的最低系统版本要求；`changelog` 是应用中心更新界面展示的更新说明。
 
-> 注意：`desc` 字段若要填这份应用介绍，飞牛应用中心的列表页只显示简短摘要，
-> 长文本建议放在控制台上架流程的「应用介绍」输入框里，`desc` 保持一句话即可。
+打包后的 `manifest` 实际长相（已核对）：
+
+```ini
+desc            = 为天钡 WTR MAX / GEM12 副屏款打造的控制台……开源地址：https://github.com/TTcheng/AOOSTAR-X-Community
+maintainer_url  = https://github.com/TTcheng/AOOSTAR-X-Community
+distributor_url = https://github.com/TTcheng/AOOSTAR-X-Community
+```
