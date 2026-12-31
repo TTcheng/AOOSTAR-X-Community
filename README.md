@@ -56,9 +56,9 @@
 | 负载目录 | `/usr/local/apps/@appcenter/AOOSTAR-X/` | `/usr/local/apps/@appcenter/AOOSTAR-X-Community/` |
 | systemd 服务 | `aoostar-x.service` | `aoostar-x-community.service` |
 | 配置目录 | `/etc/aoostar-x/`、`~/.config/AOOSTAR-X/` | `/etc/aoostar-x-community/`、`~/.config/AOOSTAR-X-Community/` |
-| 源码形态 | PyInstaller onefile（约 174 MiB） | 模块化 Python 源码 + 启动脚本（约 25 MiB） |
+| 源码形态 | PyInstaller onefile（182.8 MB ≈ 174 MiB） | 模块化 Python 源码 + 启动脚本（26.0 MB ≈ 24.8 MiB） |
 | 运行时 | 内嵌 CPython 3.13 + 三方库 | 系统 Python 3.9+，缺失依赖自动走内置兜底 |
-| 字体 | 内嵌 HarmonyOS（约 114 MiB） | Noto Sans CJK SC Bold + DejaVu 兜底 |
+| 字体 | 内嵌 31 个字体文件（含 HarmonyOS Sans SC 六个字重，合计 119 MB） | Noto Sans CJK SC Bold + DejaVu 兜底；官方那套字体未获再分发授权，故不收录 |
 
 两个版本可在同一台 fnOS 上同时安装，互不抢端口、互不覆盖配置。
 飞牛插件经**飞牛统一网关**访问（`/app/AOOSTAR-X-Community/`），不监听任何 TCP 端口；
