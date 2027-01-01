@@ -76,14 +76,15 @@ python3 design/src/make_icons.py                                     # 落正式
 第一条读数同向（左浅右深）。SVG 没有锥形渐变，实现方式是把 270° 弧切成 9 段、每段沿弦向线性渐变、
 相邻两段在接缝处同色；圆头垫在弧段下面。要改渐变方向就改 `icon.svg` 里 ring1…ring9 的色值顺序。
 
-历次草图留在 `design/sketches/`（已入 git），只留 SVG 源文件，渲染图不存：命名按轮次
+历次草图留在 `design/sketches/`（已入 git），只留 24 个完整版 SVG，渲染图与小尺寸版都不存：命名按轮次
 `d`（青绿底白屏）→ `e`（加色）→ `f`（换屏内图形）→ `g`（加渐变）→ `h`（沿弧线渐变）→ `i`（深墨 / 蓝）。
-每个变体含 `<名>.svg` 与 `<名>-small.svg`。最终采用的是 **h1**（与 `packaging/fnos/ICON_256.PNG` 逐像素相同）。
+最终采用的是 **h1**（与 `packaging/fnos/ICON_256.PNG` 逐像素相同）。
 `g1x` 是 G1 修正弧线后的参照版；暖色两轮（`j` `k`）试过后弃用，已删。
-要重看某张草图：
+草图的小尺寸版原本每个变体都配了一份，但屏内图形怎么变小尺寸版都一样（24 个文件只有 9 种内容），
+没有保留价值，已删；重看草图时小尺寸档统一借用 `src/icon-small.svg`：
 
 ```bash
-node design/src/render_icon.mjs design/shots 'h1~h1=design/sketches/h1.svg::design/sketches/h1-small.svg'
+node design/src/render_icon.mjs design/shots 'h1~h1=design/sketches/h1.svg::design/src/icon-small.svg'
 ```
 
 当前图标的多尺寸对比板见 `design/shots/icon-board.png`。
