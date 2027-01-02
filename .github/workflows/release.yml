@@ -67,7 +67,7 @@ jobs:
           echo "触发方式: ${{ github.event_name }}"
           echo "代码 commit: $(git rev-parse HEAD)"
           echo "目标 Release: ${{ inputs.tag || github.ref_name }}"
-          echo "构建脚本: $(test -f tools/build_fpk_fnpack.py && echo 含签名支持 || echo 旧脚本-无签名)"
+          echo "构建脚本: tools/build_fpk.py"
 
       - uses: actions/setup-python@v7
         with:
@@ -163,32 +163,11 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Release 资产名不能带非 ASCII：GitHub 会把它规范化掉，
-      # 「…-x86-飞牛专用.fpk」在 Assets 里会变成「…-x86-.fpk」，
-      # 连 REST API 上传也一样（包本身完好，只是名字被改写）。
-      # 签名包本身就叫 `-x86-fnos.fpk`；这里再把未签名包改名兜底，
-      # 并且**签名包存在时只上传签名包**，免得用户下到没签的那个。
-      - name: 准备上传用文件名（ASCII 化）
+      - name: 收集待上传产物
         run: |
           set -euo pipefail
           mkdir -p dist/release
-          signed=$(ls dist/*-x86-fnos.fpk 2>/dev/null | head -1 || true)
-          for f in dist/*.tar.gz dist/*.fpk; do
-            base=$(basename "$f")
-            case "$base" in
-              *-x86-飞牛专用.fpk)
-                # 已经有签名包就不再上传未签名包
-                if [ -n "$signed" ]; then
-                  echo "跳过未签名包: $base（本次有签名包）"
-                  continue
-                fi
-                ascii=$(printf '%s' "$base" | sed 's/-飞牛专用\.fpk$/-fnos.fpk/')
-                ;;
-              *) ascii="$base" ;;
-            esac
-            cp "$f" "dist/release/$ascii"
-            [ "$base" = "$ascii" ] || echo "改名上传: $base → $ascii"
-          done
+          cp dist/*.tar.gz dist/*.fpk dist/release/
           ls -lh dist/release/
 
       - name: 留存产物（先存进构建，便于事后取证）

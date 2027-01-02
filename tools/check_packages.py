@@ -36,9 +36,8 @@ PRODUCT = "AOOSTAR-X-Community"
 #: 飞牛插件改走统一网关的 Unix Socket，manifest 不声明端口。
 SERVICE_PORT = "5124"
 
-#: 签名包（流水线产物）用 ASCII 名，未签名包保持本地的「-飞牛专用.fpk」
-SIGNED_SUFFIX = "-x86-fnos.fpk"
-UNSIGNED_SUFFIX = "-x86-飞牛专用.fpk"
+#: 签名包与未签名包统一使用 ASCII 文件名
+FPK_SUFFIX = "-x86-fnos.fpk"
 
 #: 签名包必须带的三个成员（fnpack 生成）
 SIGNATURE_MEMBERS = (
@@ -219,13 +218,13 @@ def check_linux(tar_path: Path, version: str) -> None:
 
 def check_fpk(fpk_path: Path, version: str, appname: str) -> None:
     print(f"\n=== fnOS 插件包: {fpk_path.name} ===")
-    signed = fpk_path.name.endswith(SIGNED_SUFFIX)
-    print("[INFO] 签名状态: " + ("已签名（上架用）" if signed else
-                                 "未签名（仅本地调试；上架会被开发者中心拒绝）"))
     with tarfile.open(fpk_path, "r:gz") as tf:
+        names = _members(tf)
+        signed = "META-INF/signature.json" in names
+        print("[INFO] 签名状态: " + ("已签名（上架用）" if signed else
+                                     "未签名（仅本地调试；上架会被开发者中心拒绝）"))
         if signed:
             _check_signature(tf)
-        names = _members(tf)
         check("含 app.tgz", "app.tgz" in names)
         check("含 manifest", "manifest" in names)
         check("含 cmd/main", "cmd/main" in names)
@@ -415,10 +414,7 @@ def main() -> int:
 
     dist = Path(args.dist)
     linux = dist / f"{PRODUCT}-linux-{args.version}.tar.gz"
-    # 上架用签名包优先；没有就退回未签名包（会打印警告）
-    fpk = dist / f"{args.appname}-{args.version}{SIGNED_SUFFIX}"
-    if not fpk.exists():
-        fpk = dist / f"{args.appname}-{args.version}{UNSIGNED_SUFFIX}"
+    fpk = dist / f"{args.appname}-{args.version}{FPK_SUFFIX}"
     src = dist / f"{PRODUCT}-project-{args.version}-src.tar.gz"
 
     print("=" * 70)

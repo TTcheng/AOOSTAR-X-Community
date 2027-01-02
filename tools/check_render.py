@@ -34,9 +34,8 @@ EVIDENCE = ROOT / "evidence" / "rendered_panel.png"
 #: 产品名（社区版身份：与官方 AOOSTAR-X 区分开）
 PRODUCT = "AOOSTAR-X-Community"
 
-#: 签名包（流水线产物，含 META-INF）与未签名包（本地调试）的文件名后缀
-SIGNED_SUFFIX = "-x86-fnos.fpk"
-UNSIGNED_SUFFIX = "-x86-飞牛专用.fpk"
+#: 签名包与未签名包统一使用 ASCII 文件名
+FPK_SUFFIX = "-x86-fnos.fpk"
 
 FAILS = []
 PASSES = 0
@@ -120,10 +119,7 @@ def main() -> int:
 
     dist = Path(args.dist)
     linux = dist / f"{PRODUCT}-linux-{args.version}.tar.gz"
-    # 有签名包就校验签名包（上架用的就是它），否则退回未签名包
-    fpk = dist / f"{args.appname}-{args.version}{SIGNED_SUFFIX}"
-    if not fpk.exists():
-        fpk = dist / f"{args.appname}-{args.version}{UNSIGNED_SUFFIX}"
+    fpk = dist / f"{args.appname}-{args.version}{FPK_SUFFIX}"
 
     print("=" * 70)
     print("AOOSTAR-X-Community 产物离线渲染校验")

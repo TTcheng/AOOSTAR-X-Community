@@ -105,7 +105,7 @@ make dist            # 三包齐全：linux + fnos + src（推荐）
 | 包 | 路径 |
 |---|---|
 | Linux 通用包 | `dist/AOOSTAR-X-Community-linux-0.3.4.tar.gz` |
-| 飞牛 fnOS 插件包 | `dist/AOOSTAR-X-Community-0.3.4-x86-飞牛专用.fpk` |
+| 飞牛 fnOS 插件包 | `dist/AOOSTAR-X-Community-0.3.4-x86-fnos.fpk` |
 | 工程源码包 | `dist/AOOSTAR-X-Community-project-0.3.4-src.tar.gz` |
 
 **发版由 CI 完成**：打 tag 推送即可。流水线用仓库 secret（`FNOS_DEV_KEY` / `FNOS_DEV_CRT`）签名；
