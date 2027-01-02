@@ -1,29 +1,11 @@
-"""零依赖 Web 运行时（Flask / Jinja2 的最小子集实现）。
+"""零依赖 Web 运行时（Flask / Jinja2 的最小子集实现，只用标准库）。
 
-为什么需要它
-------------
-原程序用 Flask + Jinja2 打包。飞牛 NAS 上运行的插件无法 `pip install`，
-而通用 Linux 包也经常落在没有外网的机器上。为了让本工程产出的安装包
-**开箱即用**，这里内置一套只用标准库的等价实现：
+``aoostar.web`` 优先使用 Flask，装不了时自动落到本模块，共用同一份视图与模板。
 
-* ``Flask``      —— 路由、请求上下文、会话、测试客户端、静态文件；
-* ``render_template`` —— Jinja2 子集模板引擎（见下方「支持的语法」）。
-
-``aoostar.web`` 的策略是：**能装 Flask 就用 Flask**（与原程序行为一致），
-装不了就自动落到本模块。两套实现共用同一份 ``web.py`` 与同一批模板，
-验证脚本的 38 项断言对两者都成立。
-
-支持的模板语法
---------------
-``{{ expr }}`` / ``{% if %}{% elif %}{% else %}{% endif %}`` /
-``{% for a, b in items %}{% endfor %}`` / ``{% with x = expr %}{% endwith %}`` /
-``{% set x = expr %}``；表达式支持字面量、列表、字典、属性/下标访问、
-函数调用、过滤器（``tojson`` / ``forceescape`` / ``escape`` / ``default`` /
-``length`` / ``upper`` / ``lower`` / ``int`` / ``float`` / ``join`` / ``trim`` /
-``replace`` / ``list`` / ``first`` / ``last``）、比较与逻辑运算、
-以及 ``{{ a if cond else b }}`` 内联条件表达式。
-
-未定义变量按 Jinja2 的行为处理：渲染成空字符串、布尔值为假、比较为假。
+支持 ``{{ expr }}``、``{% if/elif/else/endif %}``、``{% for/endfor %}``、
+``{% with/endwith %}``、``{% set %}``、``{% extends/block/include %}``、
+属性/下标访问、函数调用、若干过滤器与内联条件表达式；未定义变量渲染为空串、
+布尔为假。
 """
 
 from __future__ import annotations
@@ -410,9 +392,7 @@ def _filter_forceescape(value: Any) -> _SafeString:
 
 
 def _filter_default(value: Any, default: Any = "", boolean: bool = False) -> Any:
-    if isinstance(value, Undefined):
-        return default
-    if boolean and not value:
+    if isinstance(value, Undefined) or (boolean and not value):
         return default
     return value
 
@@ -428,21 +408,10 @@ FILTERS: Dict[str, Callable[..., Any]] = {
     "d": _filter_default,
     "length": lambda v: len(v) if hasattr(v, "__len__") else 0,
     "count": lambda v: len(v) if hasattr(v, "__len__") else 0,
-    "upper": lambda v: str(v).upper(),
-    "lower": lambda v: str(v).lower(),
-    "title": lambda v: str(v).title(),
-    "trim": lambda v: str(v).strip(),
-    "striptags": lambda v: re.sub(r"<[^>]*>", "", str(v)),
     "int": lambda v, default=0: _safe_int(v, default),
     "float": lambda v, default=0.0: _safe_float(v, default),
     "string": lambda v: str(v),
-    "list": lambda v: list(v) if isinstance(v, (list, tuple)) else ([] if isinstance(v, Undefined) else [v]),
-    "first": lambda v: (list(v)[0] if isinstance(v, (list, tuple)) and v else UNDEFINED),
-    "last": lambda v: (list(v)[-1] if isinstance(v, (list, tuple)) and v else UNDEFINED),
     "join": lambda v, sep="": (sep.join(str(x) for x in v) if isinstance(v, (list, tuple)) else str(v)),
-    "replace": lambda v, old="", new="": str(v).replace(old, new),
-    "abs": lambda v: abs(v) if isinstance(v, (int, float)) else v,
-    "round": lambda v, prec=0: round(v, prec) if isinstance(v, (int, float)) else v,
 }
 
 
@@ -1031,7 +1000,6 @@ class Response:
             parts.append("HttpOnly")
         if samesite:
             parts.append(f"SameSite={samesite}")
-        self.headers.setdefault("Set-Cookie", "")
         existing = self.headers.get("Set-Cookie", "")
         cookie = "; ".join(parts)
         self.headers["Set-Cookie"] = (existing + "\n" + cookie) if existing else cookie
@@ -1161,12 +1129,6 @@ class Request:
                 else:
                     raise
         return self._json
-
-    @property
-    def values(self) -> Dict[str, str]:
-        merged = dict(self.form)
-        merged.update({k: v[0] for k, v in urllib.parse.parse_qs(self.query_string).items()})
-        return merged
 
     def __repr__(self) -> str:  # pragma: no cover - 调试用
         return f"<Request {self.method} {self.path}>"
@@ -1323,9 +1285,6 @@ class _UrlMap:
     def iter_rules(self):
         return iter(self._rules)
 
-    def __iter__(self):
-        return iter(self._rules)
-
 
 # ======================================================================
 # 应用
@@ -1349,7 +1308,6 @@ class Flask:
         self._before_request: List[Callable[[], Any]] = []
         self._after_request: List[Callable[[Any], Any]] = []
         self._context_processors: List[Callable[[], Dict[str, Any]]] = []
-        self._error_handlers: Dict[Any, Callable[[Any], Any]] = {}
         self._templates: Dict[str, Template] = {}
         if self.static_folder:
             # Flask 会自动注册 /static/<path:filename>；这里补上同样的行为
@@ -1379,13 +1337,6 @@ class Flask:
     def after_request(self, func: Callable[[Any], Any]) -> Callable[[Any], Any]:
         self._after_request.append(func)
         return func
-
-    def errorhandler(self, code: Any):
-        def decorator(func: Callable[[Any], Any]) -> Callable[[Any], Any]:
-            self._error_handlers[code] = func
-            return func
-
-        return decorator
 
     # -- 模板 -------------------------------------------------------
     def get_template(self, name: str) -> Template:
@@ -1425,21 +1376,13 @@ class Flask:
         _ctx.push(frame)
         try:
             rule, params = self._match(req.method, req.path)
-            if rule is None:
-                raise _HTTPError(404, "Not Found")
             for hook in self._before_request:
                 result = hook()
                 if result is not None:
-                    resp = self._make_response(result)
-                    return self._finish(resp, sess)
-            resp = self._make_response(rule.view(**params))
-            return self._finish(resp, sess)
+                    return self._finish(self._make_response(result), sess)
+            return self._finish(self._make_response(rule.view(**params)), sess)
         except _HTTPError as exc:
-            handler = self._error_handlers.get(exc.code)
-            if handler:
-                resp = self._make_response(handler(exc))
-            else:
-                resp = Response(f"{exc.code} {exc.reason}", status=exc.code)
+            resp = Response(f"{exc.code} {exc.reason}", status=exc.code)
             return self._finish(resp, sess)
         finally:
             _ctx.pop()

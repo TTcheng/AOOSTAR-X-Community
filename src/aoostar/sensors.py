@@ -1,104 +1,54 @@
-"""系统指标采集（等价还原自官方 AOOSTAR-X.py 的 get_system_info 等函数）。
+"""系统指标采集（浮点指标 + 存储设备温度/占用 + 网速）。
 
-标签词表（来自打包内 Monitor3.json 的实际取值）：
-
-  cpu_percent                CPU 占用率 %
-  cpu_temperature            CPU 温度 ℃
-  gpu_core                   GPU 核心温度 ℃
-  gpu_temperature            GPU 温度 ℃
-  memory_Temperature         内存温度 ℃
-  memory_usage               内存占用 %
-  motherboard_temperature    主板温度 ℃
-  net_download_speed         下行速率
-  net_upload_speed           上行速率
-  net_ip_address             外网 IP
-  DATE_m_d_h_m_2             日期时间
-  storage_hdd[N]['temperature'] / ['used']
-  storage_ssd[N]['temperature'] / ['used']
-
-所有采集函数都做降级处理：缺依赖或读不到就返回 None，不让整个刷新链路挂掉。
+所有采集函数缺依赖或读不到时返回 None，不让刷新链路挂掉。
 """
 
 from __future__ import annotations
 
 import os
-import platform
 import re
 import shutil
 import subprocess
 import time
+from collections import namedtuple
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 # ------------------------------------------------------------------ 基础工具
 
-
-def _fmt_bytes(n: float) -> str:
-    for unit in ("B", "KB", "MB", "GB", "TB", "PB"):
-        if abs(n) < 1024.0:
-            return "%.2f %s" % (n, unit)
-        n /= 1024.0
-    return "%.2f EB" % n
+_Counter = namedtuple("_Counter", "bytes_recv bytes_sent")
 
 
 def bytes_to_speed(n: float, interval: float = 1) -> str:
-    """字节速率 → 自适应单位（与原程序 ``bytes_to_speed`` 同口径）。
-
-    原程序用 **1000 进制**，单位表 ``('B/s','KB/s','MB/s','GB/s')``，
-    数值 ≥100 用 ``%.0f``，否则用 ``%.1f``。
-    """
+    """字节速率 → 1000 进制自适应单位。"""
     units = ("B/s", "KB/s", "MB/s", "GB/s")
-    unit_index = 0
     try:
         speed = float(n) / (interval or 1)
     except (TypeError, ValueError):
         return str(n)
+    unit_index = 0
     while speed >= 1000 and unit_index < len(units) - 1:
         speed /= 1000
         unit_index += 1
-    if speed >= 100:
-        return "%.0f %s" % (speed, units[unit_index])
-    return "%.1f %s" % (speed, units[unit_index])
-
-
-def bytes_to_storage(n: float, interval: float = 1) -> str:
-    """字节数 → 存储单位（与原程序 ``bytes_to_storage`` 同口径）。
-
-    原程序用 **1024 进制**，单位表 ``('GB','TB','PB')``。
-    """
-    units = ("GB", "TB", "PB")
-    unit_index = 0
-    try:
-        speed = float(n) / (interval or 1)
-    except (TypeError, ValueError):
-        return str(n)
-    while speed >= 1024 and unit_index < len(units) - 1:
-        speed /= 1024
-        unit_index += 1
-    if speed >= 100:
-        return "%.0f %s" % (speed, units[unit_index])
-    return "%.1f %s" % (speed, units[unit_index])
+    return ("%.0f %s" if speed >= 100 else "%.1f %s") % (speed, units[unit_index])
 
 
 def format_bytes(n: float) -> str:
-    """字节数 → GB/TB/PB（与原程序 ``format_bytes`` 同口径）。"""
+    """字节数 → GB/TB/PB。"""
     try:
         if isinstance(n, str):
             n = float(n)
         gb = int(n) / 1073741824
-        tb = gb / 1024
-        pb = tb / 1024
     except (TypeError, ValueError):
         return str(n)
-    if pb >= 1:
-        return "%.1f PB" % pb
-    if tb >= 1:
-        return "%.1f TB" % tb
+    if gb / 1024 / 1024 >= 1:
+        return "%.1f PB" % (gb / 1024 / 1024)
+    if gb / 1024 >= 1:
+        return "%.1f TB" % (gb / 1024)
     return "%.1f GB" % gb
 
 
 # ------------------------------------------------------------------ CPU / 内存
-
 
 def get_cpu_percent() -> Optional[float]:
     try:
@@ -111,10 +61,10 @@ def get_cpu_percent() -> Optional[float]:
 
 
 def _cpu_percent_proc() -> Optional[float]:
-    """无 psutil 时的 /proc/stat 兜底实现（Linux）。"""
+    """无 psutil 时的 /proc/stat 兜底。"""
     try:
         def _ticks() -> Optional[tuple]:
-            with open("/proc/stat", "r", encoding="utf-8") as fh:
+            with open("/proc/stat", encoding="utf-8") as fh:
                 for line in fh:
                     if line.startswith("cpu "):
                         parts = [int(x) for x in line.split()[1:]]
@@ -130,9 +80,9 @@ def _cpu_percent_proc() -> Optional[float]:
         if second is None:
             return None
         total_delta = second[0] - first[0]
-        idle_delta = second[1] - first[1]
         if total_delta <= 0:
             return None
+        idle_delta = second[1] - first[1]
         return max(0.0, min(100.0, (1.0 - idle_delta / total_delta) * 100.0))
     except Exception:
         return None
@@ -149,10 +99,10 @@ def get_memory_usage() -> Optional[float]:
 
 
 def _memory_usage_proc() -> Optional[float]:
-    """无 psutil 时的 /proc/meminfo 兜底实现（Linux）。"""
+    """无 psutil 时的 /proc/meminfo 兜底。"""
     try:
         info: Dict[str, int] = {}
-        with open("/proc/meminfo", "r", encoding="utf-8") as fh:
+        with open("/proc/meminfo", encoding="utf-8") as fh:
             for line in fh:
                 key, _, rest = line.partition(":")
                 parts = rest.split()
@@ -165,14 +115,13 @@ def _memory_usage_proc() -> Optional[float]:
         if available is None:
             available = (info.get("MemFree", 0) + info.get("Cached", 0)
                          + info.get("Buffers", 0))
-        used = total - available
-        return max(0.0, min(100.0, used / total * 100.0))
+        return max(0.0, min(100.0, (total - available) / total * 100.0))
     except Exception:
         return None
 
 
 def _valid_temp(value: Optional[float]) -> Optional[float]:
-    """过滤明显无效的读数（未就绪的 drivetemp 会给出 0，负值/离谱高温同理）。"""
+    """过滤明显无效的读数（未就绪的 drivetemp 会给 0）。"""
     if value is None:
         return None
     try:
@@ -185,11 +134,7 @@ def _valid_temp(value: Optional[float]) -> Optional[float]:
 
 
 def _hwmon_chips() -> List[Dict[str, Any]]:
-    """扫描 /sys/class/hwmon，返回每个芯片的名称、设备路径与温度读数。
-
-    不依赖第三方 ``sensors`` / ``psutil``：NAS 上经常两者都没装，但内核
-    暴露的 hwmon（nvme / drivetemp / spd5118 / k10temp / amdgpu 等）一直可读。
-    """
+    """扫描 /sys/class/hwmon，返回各芯片的名称、设备路径与温度读数。"""
     base = Path("/sys/class/hwmon")
     chips: List[Dict[str, Any]] = []
     if not base.exists():
@@ -222,29 +167,13 @@ def _hwmon_chips() -> List[Dict[str, Any]]:
     return chips
 
 
+CPU_CHIP_NAMES = ("coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz")
+
+
 def get_cpu_temperature() -> Optional[float]:
-    """CPU 温度：优先 lm-sensors 的 coretemp/Package id 0，其次 /sys/class/hwmon。"""
-    try:
-        import sensors
-
-        for name in ("coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz"):
-            try:
-                chips = sensors.get_chips(name)
-            except Exception:
-                continue
-            for chip in chips:
-                for key, label in chip.items():
-                    if "package id 0" in label.lower() or label.lower() == "tdie" or label.lower() == "tctl":
-                        try:
-                            return float(chip.get(label))
-                        except Exception:
-                            pass
-    except Exception:
-        pass
-
+    """CPU 温度：hwmon 的 coretemp/k10temp 等，优先 Package/Tdie。"""
     for chip in _hwmon_chips():
-        chip_name = chip["name"].lower()
-        if chip_name not in ("coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz"):
+        if chip["name"].lower() not in CPU_CHIP_NAMES:
             continue
         for entry in chip["temps"]:
             label = entry["label"].lower()
@@ -256,22 +185,9 @@ def get_cpu_temperature() -> Optional[float]:
 
 
 def get_motherboard_temperature() -> Optional[float]:
-    """主板温度：sensors 模块 → hwmon 的 SuperIO 芯片（nct/it87 等）。"""
-    try:
-        import sensors
-
-        for chip in sensors.get_chips():
-            for label in chip:
-                low = label.lower()
-                if low in ("temp1", "syst temp", "cpu temp", "aux temp") or "motherboard" in low:
-                    try:
-                        return float(chip.get(label))
-                    except Exception:
-                        pass
-    except Exception:
-        pass
-
-    board_chip_keys = ("nct", "it87", "it86", "it8", "f718", "w836", "asus", "gigabyte", "msi", "asrock")
+    """主板温度：hwmon 的 SuperIO 芯片（nct/it87 等），无标签时退回 temp1。"""
+    board_chip_keys = ("nct", "it87", "it86", "it8", "f718", "w836",
+                       "asus", "gigabyte", "msi", "asrock")
     board_label_keys = ("systin", "system", "motherboard", "mainboard", "board")
     for chip in _hwmon_chips():
         if not any(key in chip["name"].lower() for key in board_chip_keys):
@@ -282,7 +198,6 @@ def get_motherboard_temperature() -> Optional[float]:
                 value = _valid_temp(entry["value"])
                 if value is not None:
                     return value
-        # 没有标签时退回 temp1（SuperIO 的 temp1 通常是主板/系统温度）
         for entry in chip["temps"]:
             if entry["name"] == "temp1_input":
                 value = _valid_temp(entry["value"])
@@ -292,20 +207,7 @@ def get_motherboard_temperature() -> Optional[float]:
 
 
 def get_memory_temperature() -> Optional[float]:
-    """内存温度：优先 LM75/SPD5118 之类的 hwmon 芯片，读不到返回 None。"""
-    try:
-        import sensors
-
-        for chip in sensors.get_chips():
-            for label in chip:
-                if "spd" in label.lower() or "dimm" in label.lower():
-                    try:
-                        return float(chip.get(label))
-                    except Exception:
-                        pass
-    except Exception:
-        pass
-
+    """内存温度：SPD5118 之类的 hwmon 芯片。"""
     for chip in _hwmon_chips():
         chip_name = chip["name"].lower()
         if "spd" not in chip_name and "dimm" not in chip_name:
@@ -319,21 +221,27 @@ def get_memory_temperature() -> Optional[float]:
 
 # ------------------------------------------------------------------ GPU
 
-
-def get_gpu_temperature() -> Optional[float]:
-    """GPU 温度：Intel 用打包内 intel_gpu_top，AMD/NVIDIA 用 hwmon。"""
+def _intel_gpu_value(pattern: str) -> Optional[float]:
     for exe in ("intel_gpu_top", "intel_gpu_top22"):
         path = Path(__file__).resolve().parent.parent / "intel" / exe
         if not path.exists():
             continue
         try:
-            out = subprocess.run([str(path), "-J"], capture_output=True, timeout=5).stdout.decode(errors="replace")
+            out = subprocess.run([str(path), "-J"], capture_output=True,
+                                 timeout=5).stdout.decode(errors="replace")
         except Exception:
             continue
-        m = re.search(r'"gpu-temp"\s*:\s*"?(\d+)', out)
+        m = re.search(pattern, out)
         if m:
             return float(m.group(1))
+    return None
 
+
+def get_gpu_temperature() -> Optional[float]:
+    """GPU 温度：Intel 用 intel_gpu_top，AMD/NVIDIA 用 hwmon。"""
+    value = _intel_gpu_value(r'"gpu-temp"\s*:\s*"?(\d+)')
+    if value is not None:
+        return value
     for chip in _hwmon_chips():
         if chip["name"].lower() not in ("amdgpu", "radeon", "nouveau", "i915"):
             continue
@@ -346,19 +254,9 @@ def get_gpu_temperature() -> Optional[float]:
 
 def get_gpu_core() -> Optional[float]:
     """GPU 核心占用率。"""
-    for exe in ("intel_gpu_top", "intel_gpu_top22"):
-        path = Path(__file__).resolve().parent.parent / "intel" / exe
-        if not path.exists():
-            continue
-        try:
-            out = subprocess.run([str(path), "-J"], capture_output=True, timeout=5).stdout.decode(errors="replace")
-        except Exception:
-            continue
-        m = re.search(r'"Render3D"\s*:\s*"?(\d+)', out)
-        if m:
-            return float(m.group(1))
-
-    # amdgpu 直接在 sysfs 暴露 GPU 占用率
+    value = _intel_gpu_value(r'"Render3D"\s*:\s*"?(\d+)')
+    if value is not None:
+        return value
     drm = Path("/sys/class/drm")
     if drm.exists():
         for busy in sorted(drm.glob("card*/device/gpu_busy_percent")):
@@ -369,13 +267,7 @@ def get_gpu_core() -> Optional[float]:
     return None
 
 
-def get_amd_gpu_usage() -> Optional[float]:
-    """AMD GPU：调用打包内的 libryzenadj.so（需要 root）。"""
-    return None
-
-
 # ------------------------------------------------------------------ 存储
-
 
 def get_disk_usage_percent(path: str = "/") -> float:
     try:
@@ -418,18 +310,15 @@ def get_hdd_devices() -> List[str]:
 
 def get_nvme_devices() -> List[str]:
     """列出 NVMe 设备（/sys/block/nvmeXnY）。"""
-    out: List[str] = []
     base = Path("/sys/block")
     if not base.exists():
-        return out
-    for dev in sorted(base.iterdir(), key=lambda p: p.name):
-        if re.match(r"^nvme\d+n\d+$", dev.name):
-            out.append(dev.name)
-    return out
+        return []
+    return [dev.name for dev in sorted(base.iterdir(), key=lambda p: p.name)
+            if re.match(r"^nvme\d+n\d+$", dev.name)]
 
 
 def get_smartctl_bin() -> Optional[str]:
-    """找 smartctl：打包内 bin/linux/smartctl，其次系统路径（含 /usr/sbin）。"""
+    """找 smartctl：打包内 bin/linux，其次系统路径。"""
     here = Path(__file__).resolve()
     for bundled in (
         here.parent.parent / "bin" / "linux" / "smartctl",
@@ -440,7 +329,6 @@ def get_smartctl_bin() -> Optional[str]:
     found = shutil.which("smartctl")
     if found:
         return found
-    # 服务进程的 PATH 可能不含 /usr/sbin
     for path in (Path("/usr/sbin/smartctl"), Path("/usr/local/sbin/smartctl"),
                  Path("/sbin/smartctl")):
         if path.exists() and os.access(path, os.X_OK):
@@ -461,12 +349,13 @@ def _smartctl_attribute_text(device: str) -> str:
 
 
 def _parse_hdd_smartctl(text: str) -> Optional[float]:
-    """解析 ATA 硬盘温度：取属性 194（Temperature_Celsius）/ 190 的 RAW_VALUE。"""
+    """解析 ATA 硬盘温度：取属性 194 / 190 的 RAW_VALUE。"""
     for attr in ("194", "190"):
         m = re.search(r"^\s*%s\s+\S+.*?\s-\s+(\d+)" % attr, text, re.MULTILINE)
         if m:
             return float(m.group(1))
-    m = re.search(r"Temperature_Celsius\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+-\s+(\d+)", text)
+    m = re.search(
+        r"Temperature_Celsius\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+-\s+(\d+)", text)
     if m:
         return float(m.group(1))
     return None
@@ -509,7 +398,6 @@ def _hwmon_disk_temperature(device: str) -> Optional[float]:
 
 
 def get_hdd_disk_temperature(device: str) -> Optional[float]:
-    """HDD 温度：优先 drivetemp hwmon，其次 SMART attribute 194 / 190。"""
     temp = _hwmon_disk_temperature(device)
     if temp is not None:
         return temp
@@ -517,37 +405,25 @@ def get_hdd_disk_temperature(device: str) -> Optional[float]:
 
 
 def get_ssd_disk_temperature(device: str) -> Optional[float]:
-    """SSD/NVMe 温度：优先 nvme hwmon，其次 smartctl（NVMe 温度行）。"""
     temp = _hwmon_disk_temperature(device)
     if temp is not None:
         return temp
     return _parse_ssd_smartctl(_smartctl_attribute_text(device))
 
 
-def collect_storage() -> Dict[str, Dict[str, Any]]:
+def collect_storage() -> Dict[str, List[Dict[str, Any]]]:
     """返回 {hdd: [...], ssd: [...]}，每项含 temperature / used。"""
     used = get_disk_usage_percent("/")
-    hdd: List[Dict[str, Any]] = []
-    for dev in get_hdd_devices():
-        hdd.append({
-            "device": dev,
-            "temperature": get_hdd_disk_temperature(dev),
-            "used": used,
-            "size": 0,
-        })
-    ssd: List[Dict[str, Any]] = []
-    for dev in get_nvme_devices():
-        ssd.append({
-            "device": dev,
-            "temperature": get_ssd_disk_temperature(dev),
-            "used": used,
-            "size": 0,
-        })
-    return {"hdd": hdd, "ssd": ssd}
+
+    def _items(devices: List[str], reader) -> List[Dict[str, Any]]:
+        return [{"device": dev, "temperature": reader(dev), "used": used, "size": 0}
+                for dev in devices]
+
+    return {"hdd": _items(get_hdd_devices(), get_hdd_disk_temperature),
+            "ssd": _items(get_nvme_devices(), get_ssd_disk_temperature)}
 
 
 # ------------------------------------------------------------------ 网络
-
 
 class NetworkMonitor:
     """按网卡累计收发字节，算出速率。"""
@@ -560,13 +436,12 @@ class NetworkMonitor:
         now = time.time()
         elapsed = max(1e-3, now - self._last_time)
         down = up = 0.0
-        counters = self._counters()
-        for nic, c in counters.items():
+        for nic, counter in self._counters().items():
             prev = self._last.get(nic)
             if prev:
-                down += max(0.0, c.bytes_recv - prev[0])
-                up += max(0.0, c.bytes_sent - prev[1])
-            self._last[nic] = (c.bytes_recv, c.bytes_sent)
+                down += max(0.0, counter.bytes_recv - prev[0])
+                up += max(0.0, counter.bytes_sent - prev[1])
+            self._last[nic] = (counter.bytes_recv, counter.bytes_sent)
         self._last_time = now
         return {"net_download_speed": down / elapsed, "net_upload_speed": up / elapsed}
 
@@ -580,21 +455,16 @@ class NetworkMonitor:
             pass
         out: Dict[str, Any] = {}
         try:
-            with open("/proc/net/dev", "r", encoding="utf-8") as fh:
+            with open("/proc/net/dev", encoding="utf-8") as fh:
                 for line in fh:
                     if ":" not in line:
                         continue
                     nic, _, rest = line.partition(":")
                     nic = nic.strip()
-                    if nic in ("lo",) or not nic:
-                        continue
                     fields = rest.split()
-                    if len(fields) < 9:
+                    if not nic or nic == "lo" or len(fields) < 9:
                         continue
-                    out[nic] = type("Counter", (), {
-                        "bytes_recv": int(fields[0]),
-                        "bytes_sent": int(fields[8]),
-                    })()
+                    out[nic] = _Counter(int(fields[0]), int(fields[8]))
         except Exception:
             return {}
         return out
@@ -605,18 +475,15 @@ def get_net_ip_address() -> Optional[str]:
     import socket
 
     try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.settimeout(1.0)
-        s.connect(("223.5.5.5", 80))
-        ip = s.getsockname()[0]
-        s.close()
-        return ip
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.settimeout(1.0)
+            s.connect(("223.5.5.5", 80))
+            return s.getsockname()[0]
     except Exception:
         return None
 
 
 # ------------------------------------------------------------------ 汇总
-
 
 class SensorCollector:
     """按 label 汇总所有指标，返回可直接喂给渲染器的字典。"""
@@ -630,45 +497,35 @@ class SensorCollector:
         self.update_config(config)
 
     def update_config(self, config: Dict[str, Any]) -> None:
-        """更新配置但保留网速差分基线与磁盘温度缓存。
-
-        主循环与 Web 预览都会反复传新配置进来；如果每次新建实例，
-        NetworkMonitor 没有上一次计数（速率恒为 0），磁盘缓存也会丢，
-        diskUpdate 轮询周期形同虚设。
-        """
+        """更新配置但保留网速差分基线与磁盘温度缓存。"""
         self.config = config or {}
         setup = self.config.get("setup") or {}
         try:
             interval = float(setup.get("diskUpdate", 300))
         except (TypeError, ValueError):
             interval = 300.0
-        if interval <= 0:
-            interval = 300.0
-        self._disk_interval = interval
+        self._disk_interval = interval if interval > 0 else 300.0
 
     def collect(self) -> Dict[str, Any]:
         from datetime import datetime
 
-        values: Dict[str, Any] = {}
-        values["cpu_percent"] = get_cpu_percent()
-        values["memory_usage"] = get_memory_usage()
-        values["cpu_temperature"] = get_cpu_temperature()
-        values["motherboard_temperature"] = get_motherboard_temperature()
-        values["memory_Temperature"] = get_memory_temperature()
-        values["gpu_temperature"] = get_gpu_temperature()
-        values["gpu_core"] = get_gpu_core()
-        values["net_ip_address"] = get_net_ip_address()
+        values: Dict[str, Any] = {
+            "cpu_percent": get_cpu_percent(),
+            "memory_usage": get_memory_usage(),
+            "cpu_temperature": get_cpu_temperature(),
+            "motherboard_temperature": get_motherboard_temperature(),
+            "memory_Temperature": get_memory_temperature(),
+            "gpu_temperature": get_gpu_temperature(),
+            "gpu_core": get_gpu_core(),
+            "net_ip_address": get_net_ip_address(),
+            "DATE_m_d_h_m_2": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        }
         values.update(self.net.sample())
-        values["DATE_m_d_h_m_2"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
         storage = self._storage()
-        for i, disk in enumerate(storage["hdd"]):
-            values["storage_hdd[%d]['temperature']" % i] = disk.get("temperature")
-            values["storage_hdd[%d]['used']" % i] = disk.get("used")
-        for i, disk in enumerate(storage["ssd"]):
-            values["storage_ssd[%d]['temperature']" % i] = disk.get("temperature")
-            values["storage_ssd[%d]['used']" % i] = disk.get("used")
-
+        for kind in ("hdd", "ssd"):
+            for i, disk in enumerate(storage[kind]):
+                values["storage_%s[%d]['temperature']" % (kind, i)] = disk.get("temperature")
+                values["storage_%s[%d]['used']" % (kind, i)] = disk.get("used")
         return values
 
     def _storage(self) -> Dict[str, Any]:
