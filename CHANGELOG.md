@@ -18,8 +18,8 @@
 这个字段其实早就在 `packaging/fnos/store/listing.md` 里写成「上架前还要补」，
 但一直停在文档里没落到构建脚本 —— 文档说该补，代码没补，打包时自然不会出现。
 现改为在 `tools/build_fpk.py` 的 `MANIFEST_TEMPLATE` 里生成（新增
-`OS_MIN_VERSION = "1.1.3100"`），`build_fpk.py` 与 `build_fpk_fnpack.py`
-共用同一份模板与常量，未签名包与签名包不会再漂移；本地只提交 x86 一种架构
+`OS_MIN_VERSION = "1.1.3100"`），未签名包与签名包共用同一份模板与常量，
+不会再漂移；本地只提交 x86 一种架构
 （`platform = x86`），因此「所有提交架构」即这一个 manifest。
 
 **守住回归**：`tools/check_packages.py` 新增 `GATEWAY_MIN_OS_VERSION` 与

@@ -3,7 +3,7 @@
 #
 #   ./build.sh              构建 Linux 通用包 + 飞牛 fnOS .fpk
 #   ./build.sh linux        只构建 Linux 通用包
-#   ./build.sh fnos         只构建飞牛 .fpk
+#   ./build.sh fnos         只构建飞牛 .fpk（未签名；上架用 make fnos-signed）
 #   ./build.sh verify       只跑实现验证
 #   ./build.sh check        只校验已产出的包结构
 #   ./build.sh all          验证 + 构建 + 校验

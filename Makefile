@@ -3,7 +3,7 @@
 #   make verify       运行实现验证（协议 / 渲染 / 帧 / 路由 / 字体 / 身份与端口）
 #   make linux        构建 Linux 通用包（tar.gz）
 #   make fnos         构建飞牛 fnOS 插件包（.fpk，未签名，本地调试用）
-#   make fnos-signed  用 fnpack + 开发者证书构建**已签名**插件包（上架用）
+#   make fnos-signed  用 fnpack + 开发者证书构建已签名插件包（上架用）
 #   make src          打包工程源码
 #   make dist         构建三种包（含签名包；没有证书时自动退回未签名包）
 #   make check        校验已产出的包结构（签名包会额外校验 META-INF）
@@ -29,12 +29,12 @@ linux:
 	$(PYTHON) tools/build_linux.py --version $(VERSION)
 
 fnos:
-	$(PYTHON) tools/build_fpk.py --version $(VERSION)
+	$(PYTHON) tools/build_fpk.py --nosign --version $(VERSION)
 
 # 签名包：需要 fnpack + 开发者证书（--key/--crt、FNOS_DEV_KEY/FNOS_DEV_CRT，
 # 或事先 fnpack cert import）。没有证书时这个目标会直接失败，不会悄悄出未签名包。
 fnos-signed:
-	$(PYTHON) tools/build_fpk_fnpack.py --version $(VERSION)
+	$(PYTHON) tools/build_fpk.py --signed --version $(VERSION)
 
 # dist 用这个：有证书就签名，没证书退回未签名包并打印警告（CI 里靠 secret 判断）
 fnos-auto:
