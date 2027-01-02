@@ -8,14 +8,11 @@
     web       后台管理 Web 服务（默认端口 5124）
     app       主循环（连接 → 采集 → 渲染 → 推帧）
     i18n      三语文案表
-    miniweb   零依赖 Web 运行时（Flask 不可用时的兜底实现）
-    serialio  零依赖串口实现（pyserial 不可用时的兜底实现）
+    miniweb   内置 Web 运行时（标准库实现）
+    serialio  内置串口实现（termios2 BOTHER）
 
 依赖策略
-    * Pillow    —— 必需，用于画面渲染
-    * Flask     —— 可选，缺省时使用内置的 miniweb
-    * psutil    —— 可选，缺省时使用 /proc 读取
-    * pyserial  —— 可选，缺省时使用内置的 termios 串口实现
+    仅 Pillow（画面渲染）为必需依赖；Web / 采集 / 串口均由标准库实现。
 """
 
 __version__ = "0.3.4"

@@ -38,7 +38,7 @@
 | 安装 / 负载目录 | `/var/apps/AOOSTAR-X/` | `/var/apps/AOOSTAR-X-Community/` |
 | systemd 服务 | `aoostar-x.service` | `aoostar-x-community.service` |
 | 配置目录 | `/etc/aoostar-x/`、`~/.config/AOOSTAR-X/` | `/etc/aoostar-x-community/`、`~/.config/AOOSTAR-X-Community/` |
-| 源码 / 运行时 | PyInstaller onefile + 内嵌 CPython 3.13 | 模块化源码 + 系统 Python 3.9+（缺失依赖自动兜底） |
+| 源码 / 运行时 | PyInstaller onefile + 内嵌 CPython 3.13 | 模块化源码 + 系统 Python 3.9+（仅需 Pillow） |
 | 字体 | 内嵌 HarmonyOS Sans SC （119 MB） | Noto Sans CJK SC Bold + DejaVu 兜底 |
 
 两版可在同一台 fnOS 并存，互不抢端口、互不覆盖配置。
@@ -67,12 +67,12 @@ fnOS 插件用 `/usr/local/apps/@appconf/AOOSTAR-X-Community/`。
 
 ## 依赖
 
-| 依赖 | 必需 | 缺失时 |
+| 依赖 | 必需 | 说明 |
 |---|---|---|
-| Pillow | 是 | 无法渲染画面 |
-| Flask | 否 | 自动改用内置 `miniweb`（stdlib 实现） |
-| psutil | 否 | 自动改用 `/proc` |
-| pyserial | 否 | 自动改用内置 `serialio`（termios2 BOTHER） |
+| Pillow | 是 | 画面渲染（随包 `vendor/` 提供） |
+
+Web 后台（`miniweb`）、指标采集（`/proc` + hwmon）、串口（`serialio`）均使用标准库实现，
+无需 Flask / psutil / pyserial。
 
 **NAS 上无需 pip、无需外网即可运行。** 本机开发前先执行 `pip install -r requirements.txt`。
 
@@ -86,8 +86,7 @@ ls -d vendor/PIL vendor/pillow.libs   # 缺一个 make check 就会失败
 
 `make vendor` 找不到 Pillow 时只警告、退出码仍为 0，务必自检；否则包在 fnOS 上会报
 `ModuleNotFoundError: No module named 'PIL'`。也可用
-`python3 tools/make_vendor.py --site-packages <目录>` 或 `--wheel-dir wheels`
-（后者会同时收集 psutil / Flask / pyserial）。
+`python3 tools/make_vendor.py --site-packages <目录>` 指定来源。
 
 ## 构建与发版
 

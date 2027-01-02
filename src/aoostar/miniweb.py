@@ -1,6 +1,6 @@
 """零依赖 Web 运行时（Flask / Jinja2 的最小子集实现，只用标准库）。
 
-``aoostar.web`` 优先使用 Flask，装不了时自动落到本模块，共用同一份视图与模板。
+``aoostar.web`` 直接基于本模块。
 
 支持 ``{{ expr }}``、``{% if/elif/else/endif %}``、``{% for/endfor %}``、
 ``{% with/endwith %}``、``{% set %}``、``{% extends/block/include %}``、

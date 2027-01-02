@@ -18,14 +18,14 @@
 
 ## 开发环境
 
-只需 Python 3.9+；Pillow 是渲染的必需依赖，其余都可选：
+只需 Python 3.9+；运行时依赖只有 Pillow：
 
 ```bash
 git clone <你的 fork>
 cd AOOSTAR-X-Community
 
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt        # Pillow 必需，Flask/psutil/pyserial 可选
+pip install -r requirements.txt        # 只装 Pillow
 
 make verify                            # 实现断言，秒级完成，不需要硬件
 ```
@@ -54,8 +54,8 @@ CI 也会跑这三条，红了的 PR 不会被合并。
 ## 代码风格
 
 * Python 3.9 兼容（用 `from __future__ import annotations`，别用 3.10+ 的语法）。
-* 不新增硬依赖。新增第三方库前先想清楚：**没有它能不能用标准库兜底**？
-  现有模块都遵循这个约定（`miniweb` 兜底 Flask、`serialio` 兜底 pyserial）。
+* 除 Pillow 外不新增第三方依赖：Web（`miniweb`）、采集（`/proc` + hwmon）、
+  串口（`serialio`）都用标准库实现。
 * 面向用户的文案走 `aoostar/i18n.py`，**三种语言一起加**（中文 / English / 日本語）。
 * 提交信息用 `type: 一句话` 的形式，type 取 `feat` / `fix` / `docs` / `refactor` /
   `test` / `build` / `chore` / `evidence`，正文说清楚**为什么**改。

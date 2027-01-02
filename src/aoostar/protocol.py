@@ -14,6 +14,8 @@ from __future__ import annotations
 import struct
 from typing import Iterator, Sequence
 
+from .serialio import PosixSerial, find_tty_by_vid_pid
+
 MAGIC = b"\xaa\x55\xaa\x55"
 
 CMD_FRAME_START = 0x05
@@ -100,20 +102,7 @@ def iter_frame_packets(
 
 
 def find_serial_port(vid: int = USB_VID, pid: int = USB_PID) -> str | None:
-    """按 VID/PID 查找串口设备节点（优先 pyserial，其次 sysfs）。"""
-    try:
-        from serial.tools import list_ports
-
-        for port in list_ports.comports():
-            if port.vid == vid and port.pid == pid:
-                return port.device
-        return None
-    except ImportError:
-        pass
-    except Exception:
-        pass
-    from .serialio import find_tty_by_vid_pid
-
+    """按 VID/PID 通过 sysfs 查找串口设备节点。"""
     return find_tty_by_vid_pid(vid, pid)
 
 
@@ -123,21 +112,12 @@ def open_serial(port: str | None = None):
         port = find_serial_port()
         if port is None:
             raise RuntimeError("未找到副屏串口设备 (VID=%d PID=%d)" % (USB_VID, USB_PID))
-    try:
-        import serial
-    except ImportError:
-        from .serialio import PosixSerial
-
-        ser = PosixSerial(
-            port, BAUDRATE, timeout=TIMEOUT, write_timeout=WRITE_TIMEOUT,
-            bytesize=BYTESIZE, stopbits=STOPBITS,
-        )
-        ser.open()
-        return ser
-    return serial.Serial(
+    ser = PosixSerial(
         port, BAUDRATE, timeout=TIMEOUT, write_timeout=WRITE_TIMEOUT,
         bytesize=BYTESIZE, stopbits=STOPBITS,
     )
+    ser.open()
+    return ser
 
 
 def send_data(ser, data: bytes, retries: int = 3) -> bool:

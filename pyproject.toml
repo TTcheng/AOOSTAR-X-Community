@@ -30,9 +30,7 @@ classifiers = [
 dependencies = ["Pillow>=9.2"]
 
 [project.optional-dependencies]
-# 可选：装了就用官方实现，不装则走内置兜底
-full = ["Flask>=2.2", "psutil>=5.9", "pyserial>=3.5"]
-dev = ["Flask>=2.2", "psutil>=5.9", "pyserial>=3.5", "build>=1.0"]
+dev = ["build>=1.0"]
 
 [project.urls]
 Homepage = "https://github.com/TTcheng/AOOSTAR-X-Community"

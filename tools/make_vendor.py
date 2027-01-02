@@ -1,19 +1,10 @@
 #!/usr/bin/env python3
-"""生成 vendor/ 目录：把第三方依赖收集到包内，让安装包不依赖系统 pip。
-
-收集内容（默认）：
-  * Pillow     —— 必需（渲染）
-  * psutil     —— 可选（CPU/内存/网卡采集）
-
-两种来源：
-  1. 本机已安装的 site-packages（``--site-packages``，默认自动探测）；
-  2. 本地 wheel 文件（``--wheel-dir``，例如离线 pip download 出来的目录）。
+"""生成 vendor/ 目录：把 Pillow 收集到包内，让安装包不依赖系统 pip。
 
 用法::
 
     python3 tools/make_vendor.py
-    python3 tools/make_vendor.py --site-packages /usr/lib/python3/dist-packages \\
-        --wheel-dir ./wheels
+    python3 tools/make_vendor.py --site-packages /usr/lib/python3/dist-packages
 
 产物写入 ``<项目根>/vendor/``，构建脚本会自动把它打进两种安装包。
 """
@@ -23,7 +14,6 @@ from __future__ import annotations
 import argparse
 import shutil
 import sys
-import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -91,28 +81,10 @@ def _copy_pillow(site_packages: Path) -> int:
     return count
 
 
-def _extract_wheels(wheel_dir: Path) -> int:
-    count = 0
-    if not wheel_dir.exists():
-        return 0
-    for wheel in sorted(wheel_dir.glob("*.whl")):
-        name = wheel.name.split("-")[0].lower()
-        if name not in ("psutil", "pyserial", "flask", "werkzeug", "jinja2",
-                        "itsdangerous", "click", "blinker", "markupsafe"):
-            continue
-        with zipfile.ZipFile(wheel) as zf:
-            zf.extractall(VENDOR)
-        count += 1
-        print(f"  解包 {wheel.name}")
-    return count
-
-
 def main() -> int:
-    parser = argparse.ArgumentParser(description="收集第三方依赖到 vendor/")
+    parser = argparse.ArgumentParser(description="收集 Pillow 到 vendor/")
     parser.add_argument("--site-packages", default=None,
                         help="Pillow 来源目录（默认自动探测）")
-    parser.add_argument("--wheel-dir", default=None,
-                        help="本地 wheel 目录（可选）")
     args = parser.parse_args()
 
     VENDOR.mkdir(parents=True, exist_ok=True)
@@ -130,9 +102,6 @@ def main() -> int:
             break
     if total == 0:
         print("警告：没有找到 Pillow，安装包将依赖系统已安装的 Pillow", file=sys.stderr)
-
-    if args.wheel_dir:
-        total += _extract_wheels(Path(args.wheel_dir))
 
     print(f"\nvendor/ 完成：{VENDOR}")
     if VENDOR.exists():

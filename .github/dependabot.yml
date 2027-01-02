@@ -1,7 +1,7 @@
 version: 2
 
 updates:
-  # 运行时依赖（Pillow 必需；Flask/psutil/pyserial 可选）
+  # 运行时依赖（仅 Pillow）
   - package-ecosystem: pip
     directory: "/"
     schedule:

@@ -57,9 +57,6 @@
 | 依赖 | 许可 | 用途 |
 |---|---|---|
 | [Pillow](https://python-pillow.org/) | HPND / PIL License | 画面渲染（必需） |
-| [Flask](https://flask.palletsprojects.com/) | BSD-3-Clause | 后台 Web（可选，缺省用内置 miniweb） |
-| [psutil](https://github.com/giampaolo/psutil) | BSD-3-Clause | 指标采集（可选，缺省读 /proc） |
-| [pyserial](https://github.com/pyserial/pyserial) | BSD-3-Clause | 串口（可选，缺省用内置 serialio） |
 
 ## 五、商标
 

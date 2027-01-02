@@ -63,7 +63,7 @@ def get_resource_root() -> Path:
 
 
 def resource_path(*parts: str) -> Path:
-    """资源路径（必须绝对路径，Flask 模板查找依赖它）。"""
+    """资源路径（必须绝对路径，模板查找依赖它）。"""
     return get_resource_root().joinpath(*parts)
 
 

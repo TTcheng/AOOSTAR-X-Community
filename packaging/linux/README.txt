@@ -15,14 +15,11 @@ AOOSTAR-X-Community 副屏控制程序 —— Linux 通用包
 ------------
 * Python 3.9 或更高（发行版自带的 python3 即可）
 * Pillow（渲染画面必需）
-* psutil（可选：没有时自动改用 /proc 读取 CPU/内存/网卡数据）
-* pyserial（可选：没有时自动改用内置 termios 串口实现）
-* Flask（可选：没有时自动改用内置的零依赖 Web 运行时）
 
-即：**没有 Flask 也能跑**，后台界面由内置的 miniweb 运行时提供；
-装上 Flask 后会自动优先使用 Flask（与官方版行为一致）。
+后台 Web（miniweb）、指标采集（/proc + hwmon）与串口（serialio）均由标准库实现，
+无需 Flask、psutil、pyserial。
 
-有外网时可以一键装齐依赖：
+有外网时可以一键安装 Pillow：
 
     chmod +x install_deps.sh && ./install_deps.sh
     AOOSTAR_PYTHON=$PWD/.venv/bin/python ./AOOSTAR-X-Community
