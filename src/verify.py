@@ -278,6 +278,26 @@ for _asset in ("/img/default_1_index.jpg", "/fonts/DejaVuSans-Bold.ttf", "/icon.
     _ar = client.get(_asset)
     check("未登录可取静态素材 %s" % _asset, _ar.status_code == 200,
           str(_ar.status_code))
+
+# /icon.ico 必须带缓存校验头。没有它浏览器会按启发式规则长期缓存，
+# 换了图标但文件名没变时，浏览器继续用旧的（0.3.3 换图标后实际踩到：
+# 代码、路由、href 全对，用户看到的还是那张旧的红底白 X）。
+_ic = client.get("/icon.ico")
+_ic_hd = {k.lower(): v for k, v in dict(_ic.headers).items()}
+check("/icon.ico 带 ETag（浏览器可回源校验）", bool(_ic_hd.get("etag")),
+      "ETag=%s" % _ic_hd.get("etag"))
+check("/icon.ico 带 Last-Modified", bool(_ic_hd.get("last-modified")),
+      "Last-Modified=%s" % _ic_hd.get("last-modified"))
+check("/icon.ico 的 Cache-Control 要求每次回源校验",
+      "no-cache" in (_ic_hd.get("cache-control") or "").lower(),
+      "Cache-Control=%s" % _ic_hd.get("cache-control"))
+# 带着同一个 ETag 再请求，必须回 304 且不带 body（校验省带宽）
+_ic2 = client.get("/icon.ico", headers={"If-None-Match": _ic_hd.get("etag") or ""})
+check("/icon.ico 带 If-None-Match 回 304", _ic2.status_code == 304,
+      "%d %d 字节" % (_ic2.status_code, len(_ic2.get_data())))
+check("/icon.ico 的 304 没有 body", len(_ic2.get_data()) == 0,
+      "%d 字节" % len(_ic2.get_data()))
+
 check("登录页确实引用了副屏示意图",
       "/img/" in client.get("/").get_data(as_text=True), "")
 r = client.get("/api/status")

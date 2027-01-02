@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -13,6 +14,8 @@ import threading
 import time
 import urllib.parse
 import zipfile
+from email.utils import formatdate
+from pathlib import Path
 from typing import Any, Dict, List
 
 from .miniweb import (
@@ -681,7 +684,28 @@ def create_app(config: Dict[str, Any] | None = None,
 
     @app.route("/icon.ico")
     def favicon():
-        return send_from_directory(str(resource_path("static", "images")), "icon.ico")
+        # 必须带缓存校验头：只发 200 不带 ETag 时，浏览器按启发式规则把 favicon
+        # 缓存很久；换了图标而文件名没变（一直是 icon.ico），用户看到的还是旧的。
+        # 0.3.3 换图标后实际踩到：代码、路由、href 全对，浏览器里仍是那张旧红 X。
+        # 这里给 ETag + Last-Modified，并让 Cache-Control 每次回源校验：
+        # 图标没变时回 304（不重传 29 KB），变了立刻生效。
+        path = Path(str(resource_path("static", "images"))) / "icon.ico"
+        data = path.read_bytes()
+        etag = '"%s"' % hashlib.sha1(data).hexdigest()[:16]
+        last_modified = formatdate(path.stat().st_mtime, usegmt=True)
+        # miniweb 的 Request.headers 把键全部小写化（Flask 的则大小写不敏感），
+        # 所以这里用小写键名取，两边都对。
+        if request.headers.get("if-none-match") == etag:
+            resp = Response(b"", status=304)
+            resp["ETag"] = etag
+            resp["Last-Modified"] = last_modified
+            resp["Cache-Control"] = "no-cache"
+            return resp
+        resp = Response(data, mimetype="image/vnd.microsoft.icon")
+        resp["ETag"] = etag
+        resp["Last-Modified"] = last_modified
+        resp["Cache-Control"] = "no-cache"
+        return resp
 
     return app
 

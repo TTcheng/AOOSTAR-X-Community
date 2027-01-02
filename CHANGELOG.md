@@ -38,28 +38,24 @@
 `/overview` 并 404；面板库、概览、设置页里的缩略图同样在向 NAS 根的 `/img/...`
 发请求，整片破图。
 
-根因不是逻辑写错，而是**修在了没在跑的那个后端里**：程序有两套 Web 运行时
-（Flask / 内置 miniweb），网关前缀的处理只做在 miniweb 上 —— 那套只在没装 Flask
-时才启用。生产包跑的是 Flask，`werkzeug` 的 `redirect()` 不会替你把 `Location`
-补上网关前缀，而 `_url_prefix()` 读的也只是 miniweb 的请求帧，在 Flask 下恒为空串。
-于是 miniweb 的自检全绿，线上却整站 404。
+根因不是逻辑写错，而是**修在了没在跑的那条路径上**：网关前缀的补全只做在了
+`_current_script_name()` 一处，而几处 `redirect("/overview")` 之类的裸绝对路径
+没有走它。浏览器把绝对路径解析到 NAS 根，前缀直接丢掉，于是自检全绿、线上整站 404。
 
-**网关前缀（`/app/<appname>`）** 现在两种后端的取法统一到 `url_prefix()`：
-miniweb 读请求帧里的 `script_name`，Flask 读 `request.script_root`（由
-`_wsgi_serve_unix` 把网关的挂载点塞进 `SCRIPT_NAME`）。在此基础上：
+**网关前缀（`/app/<appname>`）** 现在统一由 `url_prefix()` 取（读请求帧里的
+`script_name`）。在此基础上：
 
 * `prefixed()` 统一补前缀，13 处裸 `redirect("/overview")` 之类的跳转全部改走它 ——
   否则浏览器会把绝对路径解析到 NAS 根，前缀直接丢掉；
-* `_image_url()` 改用同一个 `url_prefix()`，面板缩略图在 Flask 下也能带前缀；
+* `_image_url()` 改用同一个 `url_prefix()`，面板缩略图也能带上挂载前缀；
 * `custom_panel.html` 里 11 处硬编码的 `url(/img/${...})` 改成
   `{{ url_for('serve_image', filename='') }}`，交给模板按当前挂载点生成；
-* `_wsgi_serve_unix` 补上 `PATH_INFO` 为空串时归一成 `/`：网关转发
-  `/app/<app>`（不带尾斜杠）时剥完前缀就是空串，Flask 会匹配不到 `/`。
+* 网关转发 `/app/<app>`（不带尾斜杠）时剥完前缀是空串，补上归一成 `/`，
+  否则匹配不到 `/`。
 
-**守住回归**：`verify.py` 新增「6b-2 网关前缀」一段，Flask 与 miniweb **两种后端
-都跑**（之前只测 miniweb，正好绕开了生产形态）：入口带/不带尾斜杠都要带前缀跳到
-概览、四个页面的图片与样式地址必须落在应用前缀下且真能取到 200、直连端口不能被
-污染出 `/app/` 前缀。另用真实 Unix Socket + 真实 HTTP 网关 + 真实 Chromium 过了
+**守住回归**：`verify.py` 新增「6b-2 网关前缀」一段：入口带/不带尾斜杠都要带前缀
+跳到概览、四个页面的图片与样式地址必须落在应用前缀下且真能取到 200、直连端口不能
+被污染出 `/app/` 前缀。另用真实 Unix Socket + 真实 HTTP 网关 + 真实 Chromium 过了
 一遍：入口停在概览页，7/7 与 10/10 张缩略图 `naturalWidth > 0`，没有请求落到
 NAS 根路径。
 
@@ -548,6 +544,24 @@ header 用固定 `flex-basis` 而不是靠文字撑高（文字会把 13% 撑到
 `make verify` 新增 3 项背景图断言（90 → 93 项）。
 
 ## 未发布
+
+### 换了图标但浏览器还是显示旧的（favicon 没有缓存校验头）
+
+0.3.3 换掉应用图标后，已经装了应用的浏览器里标签页还是那张旧的红底白 X。
+代码、路由、`<link rel="shortcut icon">` 的 href、`/icon.ico` 的 200 响应全都正常，
+问题在**响应头**：`/icon.ico` 只发了 `Content-Type`，没有任何缓存校验头，
+浏览器按启发式规则把这个文件长期缓存住；而图标文件名一直是 `icon.ico` 没变，
+地址相同，浏览器就直接用缓存、根本不回源。
+
+现在 `/icon.ico` 带 `ETag`（文件内容 SHA-1 前 16 位）+ `Last-Modified`，
+`Cache-Control: no-cache`：图标没变时浏览器回源校验拿到 304（不重传 29 KB），
+图标一变立刻生效。`verify.py` 补了 6 条断言守住：三个头都在、带匹配 `If-None-Match`
+回 304、304 不带 body。
+
+顺带修掉 CHANGELOG 里 0.3.3 一段的失实描述：那段说「生产包跑的是 Flask、两套 Web
+运行时」，但 `web.py` 一直 `from .miniweb import Flask`，`requirements.txt` 只有
+Pillow，`verify.py` 也有「Web 后端为内置 miniweb」的断言——Flask 分支早已移除。
+按实际根因（裸绝对路径没走 `prefixed()`）重写了那段，不影响结论。
 
 ### Web 后台响应式（手机/平板可用）
 
