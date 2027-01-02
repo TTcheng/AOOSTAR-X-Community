@@ -72,6 +72,41 @@ def _render_in(root: Path, out: Path) -> None:
     )
 
 
+def same_pixels(a: Path, b: Path) -> tuple[bool, str]:
+    """比对两张 PNG 的**解码后像素**（不是文件字节）。
+
+    早先这里是逐字节比 sha256。Pillow 13 改了 PNG 压缩实现，同样的画面编出来
+    字节不同（225 KB → 230 KB），CI 装到新 Pillow 就红了一片，而两张图解码后
+    完全相同 —— 把"渲染对不对"和"PNG 编码实现"耦合在一起是错的。
+    所以：sha 相同直接算过（快路径）；不同再解码比像素，像素一致就算过。
+    像素真的不同时才报失败，并给出差异像素数。
+    """
+    if sha256(a) == sha256(b):
+        return True, "字节一致"
+    try:
+        from PIL import Image, ImageChops
+    except ImportError:
+        return False, "Pillow 不可用，无法按像素比对"
+    with Image.open(a) as ia, Image.open(b) as ib:
+        if ia.size != ib.size:
+            return False, f"尺寸不同 {ia.size} vs {ib.size}"
+        ca, cb = ia.convert("RGBA"), ib.convert("RGBA")
+        # 注意：不能对 ImageChops.difference(...).getbbox() 下判断 —— 在 RGBA 图上
+        # getbbox() 只看 alpha 通道，两张图 alpha 相同（都不透明白底）就恒返回 None，
+        # 改过画面也照样判"一致"。必须逐像素比 RGB。
+        if ca.tobytes() == cb.tobytes():
+            return True, "像素一致（PNG 编码不同）"
+        diff = ImageChops.difference(ca, cb)
+        # 只统计 RGB 通道：按通道取最大值合成单通道，再数非零点
+        r, g, b_, _al = diff.split()
+        worst = ImageChops.lighter(ImageChops.lighter(r, g), b_)
+        differing = sum(1 for v in worst.getdata() if v)
+        total = ca.width * ca.height
+        box = worst.getbbox()
+        return False, (f"像素不同：{differing}/{total}"
+                       f"（{differing / total * 100:.2f}%），区域={box}")
+
+
 def check_linux(tar_path: Path, workdir: Path) -> None:
     print(f"\n=== Linux 包离线渲染: {tar_path.name} ===")
     target = workdir / "linux"
@@ -85,9 +120,9 @@ def check_linux(tar_path: Path, workdir: Path) -> None:
     _render_in(root, out)
     check("包内渲染产出样张", out.exists(), str(out))
     if out.exists():
-        ref = sha256(EVIDENCE)
-        got = sha256(out)
-        check("包内渲染与工程样张哈希一致", ref == got, f"包={got[:16]}… 工程={ref[:16]}…")
+        ok, detail = same_pixels(EVIDENCE, out)
+        check("包内渲染与工程样张一致", ok,
+              f"包={sha256(out)[:16]}… 工程={sha256(EVIDENCE)[:16]}… {detail}")
 
 
 def check_fpk(fpk_path: Path, workdir: Path) -> None:
@@ -105,9 +140,9 @@ def check_fpk(fpk_path: Path, workdir: Path) -> None:
     _render_in(server, out)
     check("包内渲染产出样张", out.exists(), str(out))
     if out.exists():
-        ref = sha256(EVIDENCE)
-        got = sha256(out)
-        check("包内渲染与工程样张哈希一致", ref == got, f"包={got[:16]}… 工程={ref[:16]}…")
+        ok, detail = same_pixels(EVIDENCE, out)
+        check("包内渲染与工程样张一致", ok,
+              f"包={sha256(out)[:16]}… 工程={sha256(EVIDENCE)[:16]}… {detail}")
 
 
 def main() -> int:
