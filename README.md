@@ -6,7 +6,7 @@
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
 ![Platform](https://img.shields.io/badge/platform-fnOS%20%7C%20Linux-lightgrey)
 
-天钡 **WTR MAX / GEM12** 副屏控制程序（社区重建版，v**0.3.3**）。
+天钡 **WTR MAX / GEM12** 副屏控制程序（社区重建版，v**0.3.4**）。
 
 <p align="center">
   <img src="packaging/fnos/store/screenshots/desktop/01-overview.png" alt="后台概览" />
@@ -48,7 +48,7 @@
 
 ## 与官方版的差异
 
-| 项 | 官方 1.3.6 | 社区版 0.3.3 |
+| 项 | 官方 1.3.6 | 社区版 0.3.4 |
 |---|---|---|
 | 应用名 | `AOOSTAR-X` | `AOOSTAR-X-Community` |
 | 后台端口 | 5123 | **5124**（Linux 包）；飞牛插件**不占端口**，走统一网关 |
@@ -209,16 +209,16 @@ make dist            # 三包齐全：linux + fnos + src（推荐）
 
 | 包 | 路径 |
 |---|---|
-| Linux 通用包 | `dist/AOOSTAR-X-Community-linux-0.3.3.tar.gz` |
-| 飞牛 fnOS 插件包 | `dist/AOOSTAR-X-Community-0.3.3-x86-飞牛专用.fpk` |
-| 工程源码包 | `dist/AOOSTAR-X-Community-project-0.3.3-src.tar.gz` |
+| Linux 通用包 | `dist/AOOSTAR-X-Community-linux-0.3.4.tar.gz` |
+| 飞牛 fnOS 插件包 | `dist/AOOSTAR-X-Community-0.3.4-x86-飞牛专用.fpk` |
+| 工程源码包 | `dist/AOOSTAR-X-Community-project-0.3.4-src.tar.gz` |
 
 ### 发版
 
 **制品由流水线构建，不要本地构建再手动上传。** 打 tag 即可：
 
 ```bash
-git tag -a v0.3.3 -m "v0.3.3" && git push origin v0.3.3
+git tag -a v0.3.4 -m "v0.3.4" && git push origin v0.3.4
 ```
 
 `.github/workflows/release.yml` 会依次跑 `make vendor → make dist →
@@ -264,8 +264,8 @@ Linux 通用包解压后直接运行（后台 `http://<IP>:5124`）。
 填，默认 5667），`/path/to/...` 是该文件在你机器上的实际路径。
 
 ```bash
-tar xzf dist/AOOSTAR-X-Community-linux-0.3.3.tar.gz
-cd AOOSTAR-X-Community-linux-0.3.3
+tar xzf dist/AOOSTAR-X-Community-linux-0.3.4.tar.gz
+cd AOOSTAR-X-Community-linux-0.3.4
 chmod +x AOOSTAR-X-Community
 
 ./AOOSTAR-X-Community                  # 试跑，配置写入 ~/.config/AOOSTAR-X-Community/
@@ -293,7 +293,7 @@ sudo ./remove_service.sh               # 卸载服务，保留配置
 ### 飞牛 fnOS 插件包
 
 从 [Release](https://github.com/TTcheng/AOOSTAR-X-Community/releases) 下载的插件包
-叫 `AOOSTAR-X-Community-0.3.3-x86-fnos.fpk`；本地 `make fnos` 构建出来的是
+叫 `AOOSTAR-X-Community-0.3.4-x86-fnos.fpk`；本地 `make fnos` 构建出来的是
 `…-x86-飞牛专用.fpk`。两者是同一个包，只是名字不同（原因见上面「发版」）。
 
 ```bash
@@ -303,7 +303,7 @@ printf 'wizard_agree_terms=true\n' > /tmp/aox.env
 sudo appcenter-cli stop      AOOSTAR-X-Community
 sudo appcenter-cli uninstall AOOSTAR-X-Community   # 配置目录保留
 sudo appcenter-cli install-fpk -e /tmp/aox.env \
-    /path/to/AOOSTAR-X-Community-0.3.3-x86-fnos.fpk
+    /path/to/AOOSTAR-X-Community-0.3.4-x86-fnos.fpk
 sudo appcenter-cli start     AOOSTAR-X-Community
 
 # 启停与状态

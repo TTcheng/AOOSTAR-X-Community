@@ -100,9 +100,10 @@ def _stage(src: Path, version: str, vendor_dir: Path | None) -> None:
 
     # checksum 由 fnpack 打包时自行计算，这里留空；
     # desc 与仓库地址复用 build_fpk 的口径，两个构建脚本产出一致的 manifest
+    # （os_min_version 也走同一份常量，签名包与未签名包不会漂移）
     B._write(src / "manifest", B.MANIFEST_TEMPLATE.format(
         appname=B.PRODUCT, version=version, desc=B.store_desc(version),
-        repo_url=B.REPO_URL, checksum=""))
+        repo_url=B.REPO_URL, os_min_version=B.OS_MIN_VERSION, checksum=""))
 
     # NAS 挂载点会把新建目录设成 000，必须整体归一化，否则 fnpack 复制时 permission denied
     B._normalize_modes(src)

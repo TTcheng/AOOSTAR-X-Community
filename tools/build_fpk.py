@@ -53,6 +53,11 @@ GATEWAY_PREFIX = "/app/" + PRODUCT
 #: 飞牛插件不占用端口，改由统一网关的 Unix Socket 转发。
 SERVICE_PORT = 5124
 
+#: 统一网关要求的最低系统版本。走网关的插件必须显式声明，缺了会被应用商店
+#: 以「未声明 os_min_version，低于统一网关应用要求」驳回（0.3.3 就是这么被退的）。
+#: 取值与 cleaner / Harness / fnspacesniffer 等同样走网关的插件一致。
+OS_MIN_VERSION = "1.1.3100"
+
 #: 官方包的 manifest 字段（顺序与官方一致），{version} 由构建时填充
 #
 # 不声明 ``service_port`` / ``checkport``：本应用走飞牛统一网关（应用目录下的
@@ -70,6 +75,7 @@ maintainer_url        = {repo_url}
 distributor           = AOOSTAR-X-Community
 distributor_url       = {repo_url}
 ctl_stop              = true
+os_min_version        = {os_min_version}
 install_type          = root
 desktop_uidir         = ui
 desktop_applaunchname = {appname}.Application
@@ -238,6 +244,7 @@ def build(version: str, out_dir: Path, appname: str, vendor_dir: Path | None) ->
         version=version,
         desc=store_desc(version),
         repo_url=REPO_URL,
+        os_min_version=OS_MIN_VERSION,
         checksum=_md5_of(staging / "app.tgz"),
     )
     _write(staging / "manifest", manifest)

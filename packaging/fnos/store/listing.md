@@ -1,4 +1,4 @@
-# 飞牛商店上架素材 · AOOSTAR-X-Community 0.3.3
+# 飞牛商店上架素材 · AOOSTAR-X-Community 0.3.4
 
 ## 截图（共 6 张：3 个界面 × 桌面/手机）
 
@@ -89,18 +89,22 @@ CPU 与内存占用、处理器和主板温度、每块硬盘的温度与容量�
 - **权限说明**：需要 root 权限读取硬件温度传感器与硬盘 SMART 信息；不监听任何 TCP 端口，通过应用中心统一网关访问；不向外部服务发起网络请求。
 - **安全机制**：后台需口令登录，连续 5 次失败锁定 5 分钟，30 分钟无操作自动退出。
 
-## 上架前还要补的 manifest 字段（改完需重新签名打包）
+## manifest 字段（均由构建脚本生成，无需手改）
 
-`desc` 与两个开发者链接已在构建脚本里生成（`tools/build_fpk.py` 的
-`store_desc()`；`maintainer_url` / `distributor_url` 都指向项目开源地址）。
-还差系统版本下限与更新说明：
+`desc`、两个开发者链接与 `os_min_version` 都在构建时写进 manifest
+（`tools/build_fpk.py` 的 `store_desc()` / `OS_MIN_VERSION`；
+`maintainer_url` / `distributor_url` 都指向项目开源地址）。
+
+`os_min_version` 取 `1.1.3100`，是统一网关应用的最低系统版本要求 ——
+走网关却不声明这个字段会被应用商店驳回（0.3.3 即因此被退），
+`tools/check_packages.py` 现在会断言它存在且不低于该值。
+
+`changelog` 仍是 manifest 之外的独立字段，由应用中心更新界面展示，
+按需在开发者后台填写：
 
 ```ini
-os_min_version = 1.1.3100
-changelog      = 0.3.3：修复经统一网关打开时的 404（入口跳转与缩略图改走应用前缀），应用图标重做。0.3.2：修复副屏显示异常与断线重连。0.3.0：后台界面全面重做，新增实时预览、面板库管理与手机适配。
+changelog      = 0.3.4：补 manifest 的 os_min_version（统一网关要求），修复上架驳回。0.3.3：修复经统一网关打开时的 404（入口跳转与缩略图改走应用前缀），应用图标重做。0.3.2：修复副屏显示异常与断线重连。0.3.0：后台界面全面重做，新增实时预览、面板库管理与手机适配。
 ```
-
-`os_min_version` 取 1.1.3100 是统一网关的最低系统版本要求；`changelog` 是应用中心更新界面展示的更新说明。
 
 打包后的 `manifest` 实际长相（已核对）：
 
@@ -108,4 +112,5 @@ changelog      = 0.3.3：修复经统一网关打开时的 404（入口跳转与
 desc            = 为天钡 WTR MAX / GEM12 副屏款打造的控制台……开源地址：https://github.com/TTcheng/AOOSTAR-X-Community
 maintainer_url  = https://github.com/TTcheng/AOOSTAR-X-Community
 distributor_url = https://github.com/TTcheng/AOOSTAR-X-Community
+os_min_version  = 1.1.3100
 ```

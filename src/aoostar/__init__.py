@@ -18,5 +18,5 @@
     * pyserial  —— 可选，缺省时使用内置的 termios 串口实现
 """
 
-__version__ = "0.3.3"
+__version__ = "0.3.4"
 __protocol_version__ = "1.3.6-compatible"

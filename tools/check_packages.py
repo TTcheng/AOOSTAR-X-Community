@@ -51,6 +51,25 @@ SIGNATURE_MEMBERS = (
 GATEWAY_SOCK = f"{PRODUCT}.sock"
 GATEWAY_PREFIX = f"/app/{PRODUCT}"
 
+#: 走统一网关的插件必须声明的最低系统版本。低于它应用商店会驳回，
+#: 所以这里既校验字段存在、也校验数值够高。
+GATEWAY_MIN_OS_VERSION = "1.1.3100"
+
+
+def _version_tuple(text: str) -> tuple:
+    """把 ``1.1.3100`` 这类点分版本转成可比较的元组。
+
+    段数不同的版本（``1.2.0`` vs ``1.1.3100``）按位比较即可；
+    非数字段一律当 0，避免畸形值把整轮校验打断。
+    """
+    parts = []
+    for seg in str(text).strip().split("."):
+        try:
+            parts.append(int(seg))
+        except ValueError:
+            parts.append(0)
+    return tuple(parts)
+
 FAILS = []
 PASSES = 0
 
@@ -246,6 +265,15 @@ def check_fpk(fpk_path: Path, version: str, appname: str) -> None:
         check("manifest.display_name 含 Community",
               "Community" in (fields.get("display_name") or ""),
               str(fields.get("display_name")))
+        # 走统一网关的插件必须声明 os_min_version >= 1.1.3100，缺了会被应用商店
+        # 直接驳回（0.3.3 就栽在这里）。只断言「字段存在」不够，还要够高。
+        _os_min = (fields.get("os_min_version") or "").strip().strip('"')
+        check("manifest 声明 os_min_version（统一网关要求）", bool(_os_min),
+              f"os_min_version={_os_min or '缺失'}")
+        if _os_min:
+            check(f"manifest.os_min_version >= {GATEWAY_MIN_OS_VERSION}",
+                  _version_tuple(_os_min) >= _version_tuple(GATEWAY_MIN_OS_VERSION),
+                  f"实际 {_os_min}，要求 >= {GATEWAY_MIN_OS_VERSION}")
 
         privilege = tf.extractfile("config/privilege").read().decode("utf-8")
         check("privilege run-as root", '"run-as": "root"' in privilege, privilege.strip()[:60])
