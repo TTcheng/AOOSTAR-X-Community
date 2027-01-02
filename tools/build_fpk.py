@@ -62,8 +62,7 @@ OS_MIN_VERSION = "1.1.3100"
 #
 # 不声明 ``service_port`` / ``checkport``：本应用走飞牛统一网关（应用目录下的
 # Unix Socket + ``/app/AOOSTAR-X-Community`` 前缀），不监听任何 TCP 端口，
-# 声明端口会让应用中心去检测一个并不存在的端口。参考 Transmission-SeedArk、
-# deen-music-downloader、fnspacesniffer 等同样走网关的插件。
+# 声明端口会让应用中心去检测一个并不存在的端口。
 MANIFEST_TEMPLATE = """appname               = {appname}
 version               = {version}
 display_name          = AOOSTAR X Community

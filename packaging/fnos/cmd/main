@@ -1,12 +1,11 @@
 #!/bin/bash
 # AOOSTAR-X-Community 副屏服务生命周期脚本（飞牛 fnOS 插件）
 #
-# 接入方式与 Transmission-SeedArk / deen-music-downloader / fnspacesniffer 一致：
-#   * 后台界面不监听 TCP 端口，只在应用目录下创建统一网关 Socket
-#         ${TRIM_APPDEST}/AOOSTAR-X-Community.sock
-#     由飞牛网关按 /app/AOOSTAR-X-Community 转发，并校验 NAS 登录态；
-#   * 网关用 ui/config 里的 gatewaySocket / gatewayPrefix 找到这个 Socket；
-#   * 副屏串口仍由程序自身以 root 打开（config/privilege: run-as=root）。
+# 后台界面不监听 TCP 端口，只在应用目录下创建统一网关 Socket
+#     ${TRIM_APPDEST}/AOOSTAR-X-Community.sock
+# 由飞牛网关按 /app/AOOSTAR-X-Community 转发，并校验 NAS 登录态；
+# 网关用 ui/config 里的 gatewaySocket / gatewayPrefix 找到这个 Socket；
+# 副屏串口仍由程序自身以 root 打开（config/privilege: run-as=root）。
 #
 # 启动顺序：先清残留 Socket → 起进程 → 等 Socket 出现，再报成功。
 # 只等 PID 存活是不够的：程序可能起来了但 Socket 没绑上，等于网关 502。

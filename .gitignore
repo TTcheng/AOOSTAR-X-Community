@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 build/
 vendor/
+.openidea/
 
 # git worktree 工作目录（临时开发用，不入库）
 .worktrees/

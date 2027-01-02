@@ -252,8 +252,7 @@ def check_fpk(fpk_path: Path, version: str, appname: str) -> None:
                 fields[key.strip()] = value.strip()
         check("manifest.appname 正确", fields.get("appname") == appname, str(fields.get("appname")))
         check("manifest.version 正确", fields.get("version") == version, str(fields.get("version")))
-        # 飞牛插件走统一网关，不监听 TCP 端口：声明 service_port 会让应用中心
-        # 去检测一个不存在的端口（参考 Transmission-SeedArk / deen-music-downloader）。
+        # 飞牛插件走统一网关，不监听 TCP 端口：声明 service_port 会让应用中心去检测一个不存在的端口
         check("manifest 不声明 service_port（走统一网关）",
               "service_port" not in fields, str(fields.get("service_port")))
         check("manifest 不声明 checkport（走统一网关）",
