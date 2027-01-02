@@ -86,8 +86,8 @@ def format_bytes(n: float) -> str:
         if isinstance(n, str):
             n = float(n)
         gb = int(n) / 1073741824
-        tb = gb / 1024 / 1024
-        pb = tb / 1024 / 1024
+        tb = gb / 1024
+        pb = tb / 1024
     except (TypeError, ValueError):
         return str(n)
     if pb >= 1:
@@ -622,12 +622,29 @@ class SensorCollector:
     """按 label 汇总所有指标，返回可直接喂给渲染器的字典。"""
 
     def __init__(self, config: Dict[str, Any]) -> None:
-        self.config = config
-        setup = config.get("setup") or {}
+        self.config: Dict[str, Any] = {}
         self.net = NetworkMonitor()
         self._disk_cache: Dict[str, Any] = {}
         self._disk_time = 0.0
-        self._disk_interval = float(setup.get("diskUpdate", 300) or 300)
+        self._disk_interval = 300.0
+        self.update_config(config)
+
+    def update_config(self, config: Dict[str, Any]) -> None:
+        """更新配置但保留网速差分基线与磁盘温度缓存。
+
+        主循环与 Web 预览都会反复传新配置进来；如果每次新建实例，
+        NetworkMonitor 没有上一次计数（速率恒为 0），磁盘缓存也会丢，
+        diskUpdate 轮询周期形同虚设。
+        """
+        self.config = config or {}
+        setup = self.config.get("setup") or {}
+        try:
+            interval = float(setup.get("diskUpdate", 300))
+        except (TypeError, ValueError):
+            interval = 300.0
+        if interval <= 0:
+            interval = 300.0
+        self._disk_interval = interval
 
     def collect(self) -> Dict[str, Any]:
         from datetime import datetime

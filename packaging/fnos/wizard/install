@@ -16,7 +16,7 @@
         "label": "示例项",
         "rules": [],
         "options": [],
-        "helpText": "默认管理地址为IP：5124（社区版端口，与官方版 5123 不同，可并存）"
+        "helpText": "安装后从飞牛桌面「AOOSTAR X Community」图标进入管理界面（经飞牛统一网关，不占用端口；Linux 通用包才使用 5124 端口）"
       },
       {
         "type": "tips",

@@ -134,13 +134,18 @@ def image_to_rgb565(image) -> bytes:
     """
     if image.mode != "RGB":
         image = image.convert("RGB")
-    out = bytearray(len(image.getdata()) * 2)
-    i = 0
-    for r, g, b in image.getdata():
+    # 用 tobytes() 而不是已弃用的 getdata()（Pillow 14 将移除 Image.getdata）
+    raw = image.tobytes()
+    out = bytearray((len(raw) // 3) * 2)
+    j = 0
+    for i in range(0, len(raw), 3):
+        r = raw[i]
+        g = raw[i + 1]
+        b = raw[i + 2]
         v = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-        out[i] = v & 0xFF
-        out[i + 1] = (v >> 8) & 0xFF
-        i += 2
+        out[j] = v & 0xFF
+        out[j + 1] = (v >> 8) & 0xFF
+        j += 2
     return bytes(out)
 
 
@@ -256,6 +261,11 @@ def send_data(ser, data: bytes, retries: int = 3) -> bool:
             written = ser.write(data)
             if written == len(data):
                 return True
+            if written:
+                # 部分写：已经进入串口流的前缀收不回来，重发整包会在设备端
+                # 拼出重复数据导致帧解析错位 —— 直接判失败，由上层断线重连
+                print("发送不完整: %d/%d 字节" % (written, len(data)))
+                return False
         except Exception as exc:  # pyserial 的 SerialException / OSError / 内置实现异常
             print("发送失败: %s  数据: %s" % (exc, data.hex()))
             time.sleep(0.05)

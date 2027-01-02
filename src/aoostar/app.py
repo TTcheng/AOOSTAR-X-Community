@@ -84,11 +84,11 @@ class DisplayService:
             # 设备只在收到主机数据后才回 'A'（见 protocol.handshake 的说明），
             # 所以把「马上要下发的开/关屏命令」同时当作握手探测帧。
             if not protocol.handshake(self.ser, probe=cmd):
-                self.ser = None
+                self.disconnect()
                 runtime.set_connected(False, "握手无响应")
                 return False
             if not protocol.send_data(self.ser, cmd, retries=2):
-                self.ser = None
+                self.disconnect()
                 runtime.set_connected(False, "开屏命令发送失败")
                 return False
             # 刚建立的串口上，设备显存里的内容是未知的（可能是上一次断开前的
@@ -104,7 +104,7 @@ class DisplayService:
             return True
         except Exception as exc:
             self.logger.warning("连接副屏失败: %s", exc)
-            self.ser = None
+            self.disconnect()
             runtime.set_connected(False, str(exc))
             return False
 
@@ -128,9 +128,17 @@ class DisplayService:
             runtime.set_panel(0, 0, "", 0.0, 0.0)
             return {"img": "", "sensor": []}
         now = time.time()
-        switch = float((self.config.get("setup") or {}).get("switchTime") or 30)
+        try:
+            switch = float((self.config.get("setup") or {}).get("switchTime") or 30)
+        except (TypeError, ValueError):
+            switch = 30.0
+        if switch <= 0:
+            switch = 30.0
         if now >= self._panel_switch_at:
-            self._panel_index = (self._panel_index + 1) % len(panels)
+            # 首次选面板直接显示 panels[0]（_panel_switch_at 初值 0 只表示
+            # 「还没开始计时」，不能当作「该翻页了」）
+            if self._panel_switch_at > 0.0:
+                self._panel_index = (self._panel_index + 1) % len(panels)
             self._panel_switch_at = now + switch
         index = self._panel_index % len(panels)
         panel = panels[index]
@@ -204,7 +212,9 @@ class DisplayService:
                 continue
             try:
                 self.config = load_config()
-                self.collector = SensorCollector(self.config)
+                # 更新配置但保留采集器实例：网速差分基线、磁盘温度缓存都在
+                # 实例里，重建它们会让速率恒为 0、diskUpdate 缓存失效
+                self.collector.update_config(self.config)
                 self.sync_screen_power()
                 self.push_frame()
             except Exception:

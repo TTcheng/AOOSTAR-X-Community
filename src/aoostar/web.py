@@ -30,6 +30,7 @@ import io
 import json
 import os
 import secrets
+import threading
 import time
 import urllib.parse
 import zipfile
@@ -118,8 +119,8 @@ def create_app(config: Dict[str, Any] | None = None,
     app.secret_key = os.environ.get("AOOSTAR_SECRET_KEY") or secrets.token_hex(16)
 
     state: Dict[str, Any] = {
-        "failed_attempts": 0,
-        "locked_until": 0.0,
+        # 登录失败计数按来源地址分桶：单个陌生客户端不能靠 5 次输错把所有人锁死
+        "locks": {},
         "last_activity": time.time(),
     }
 
@@ -148,15 +149,59 @@ def create_app(config: Dict[str, Any] | None = None,
 
     def _credentials() -> Dict[str, str]:
         creds = (_cfg().get("credentials") or {})
+        username = creds.get("username")
+        password = creds.get("password")
         return {
-            "username": creds.get("username") or DEFAULT_USER,
-            "password": creds.get("password") or DEFAULT_PASSWORD,
+            "username": str(username) if username else DEFAULT_USER,
+            # 历史配置里可能存过空密码（旧版会回落默认口令）；新建/修改密码
+            # 已在 change_password 里禁止空值，这里保留兼容兜底
+            "password": str(password) if password else DEFAULT_PASSWORD,
         }
 
     def verify_credentials(username: str, password: str) -> bool:
         creds = _credentials()
         return (secrets.compare_digest(username or "", creds["username"])
                 and secrets.compare_digest(password or "", creds["password"]))
+
+    def _client_key() -> str:
+        try:
+            addr = request.remote_addr
+        except Exception:
+            addr = ""
+        return str(addr or "local")
+
+    def _lock_bucket() -> Dict[str, Any]:
+        key = _client_key()
+        locks: Dict[str, Dict[str, Any]] = state["locks"]
+        bucket = locks.get(key)
+        if bucket is None:
+            if len(locks) > 512:
+                locks.clear()
+            bucket = {"failed_attempts": 0, "locked_until": 0.0}
+            locks[key] = bucket
+        return bucket
+
+    def _same_origin() -> bool:
+        """对浏览器发起的改状态请求做同源校验（Origin/Referer 兜底）。"""
+        if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
+            return True
+        origin = _header("Origin") or _header("Referer")
+        if not origin:
+            # 非浏览器客户端（CLI / 测试客户端）不带这两个头，放行；
+            # 浏览器跨站表单 POST 一定会带 Origin。
+            return True
+        try:
+            parsed = urllib.parse.urlsplit(origin)
+        except ValueError:
+            return False
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            return False
+        host = _header("Host")
+        if not host:
+            return True
+        origin_host = (parsed.hostname or "").lower()
+        host_only = host.split(":", 1)[0].lower()
+        return bool(origin_host) and origin_host == host_only
 
     def _lang() -> int:
         try:
@@ -203,12 +248,16 @@ def create_app(config: Dict[str, Any] | None = None,
     app.config.update({
         "gateway_mode": bool(gateway_origin),
         "gateway_origin": gateway_origin,
+        "SESSION_COOKIE_SAMESITE": "Lax",
     })
 
     # ---------------------------------------------------------- 会话守卫
 
     @app.before_request
     def _guard():
+        # 跨站改状态请求先挡掉（防 CSRF）；同站表单与 CLI 请求不受影响
+        if not _same_origin():
+            return ("跨站请求被拒绝", 403)
         # 网关形态下，网关已经用 NAS 登录态挡在前面；注入了身份头的请求直接放行。
         # 网关头缺失（绕过网关直连 Socket / 网关没登录）时仍走本应用的登录页。
         if gateway_identity():
@@ -277,19 +326,25 @@ def create_app(config: Dict[str, Any] | None = None,
         if request.method == "POST":
             username = request.form.get("username", "")
             password = request.form.get("password", "")
-            if state["locked_until"] > time.time():
+            bucket = _lock_bucket()
+            now = time.time()
+            if bucket["locked_until"] and bucket["locked_until"] <= now:
+                # 锁定期满：清零计数，重新给满 5 次机会
+                bucket["locked_until"] = 0.0
+                bucket["failed_attempts"] = 0
+            if bucket["locked_until"] > now:
                 return render_template("login.html", **_login_context(
                     error="登录失败次数过多，请稍后再试")), 429
             if verify_credentials(username, password):
-                state["failed_attempts"] = 0
-                state["locked_until"] = 0.0
+                bucket["failed_attempts"] = 0
+                bucket["locked_until"] = 0.0
                 session["logged_in"] = True
                 session["username"] = username
                 state["last_activity"] = time.time()
                 return _redirect("/overview")
-            state["failed_attempts"] += 1
-            if state["failed_attempts"] >= MAX_FAILED_ATTEMPTS:
-                state["locked_until"] = time.time() + LOCK_SECONDS
+            bucket["failed_attempts"] += 1
+            if bucket["failed_attempts"] >= MAX_FAILED_ATTEMPTS:
+                bucket["locked_until"] = time.time() + LOCK_SECONDS
             return render_template("login.html", **_login_context(
                 error="用户名或密码错误")), 401
         return render_template("login.html", **_login_context())
@@ -317,6 +372,9 @@ def create_app(config: Dict[str, Any] | None = None,
             ok = verify_credentials(session.get("username", ""), current)
         if not ok:
             flash("当前密码不正确", "error")
+            return _redirect("/config")
+        if not new:
+            flash("新密码不能为空", "error")
             return _redirect("/config")
         if new != confirm:
             flash("新密码输入不一致", "error")
@@ -353,7 +411,9 @@ def create_app(config: Dict[str, Any] | None = None,
             else:
                 settings["offDisplay"] = True
             for key in ("controlParams", "controlDiskTemp", "customPanel"):
-                settings[key] = key in request.form
+                # 复选框未勾选时字段缺失；隐藏域可能带空串（概览页的 customPanel），
+                # 所以必须按值判真假，不能拿「字段存在」当勾选
+                settings[key] = _flag(request.form.get(key))
             # 数值项统一存成 int：模板里有 `type == 1`、`language_options[language]`
             # 这类按下标取值的地方，存成字符串会静默失配。
             for key, default in (("type", 1), ("operationMode", 0),
@@ -361,9 +421,6 @@ def create_app(config: Dict[str, Any] | None = None,
                 if key in request.form:
                     settings[key] = _int_or(request.form.get(key), default)
             for key in ("switchTime", "diskUpdate", "refresh"):
-                if key in request.form:
-                    settings[key] = request.form.get(key)
-            for key in ("switchTime", "diskUpdate", "language"):
                 if key in request.form:
                     settings[key] = request.form.get(key)
             # 旧版本可能还留着 Home Assistant 凭据，保存时顺手清掉
@@ -422,12 +479,16 @@ def create_app(config: Dict[str, Any] | None = None,
     @app.route("/save_custom_panels", methods=["POST"])
     def save_custom_panels_route():
         payload = request.get_json(silent=True)
-        if payload is None:
+        if payload is None and "panels" in request.form:
             try:
-                payload = json.loads(request.form.get("panels", "[]"))
+                payload = json.loads(request.form.get("panels") or "[]")
             except json.JSONDecodeError:
-                payload = []
-        save_custom_panels(payload)
+                return jsonify({"ok": False, "error": "面板数据格式不正确"}), 400
+        if not isinstance(payload, list) or not all(isinstance(p, dict) for p in payload):
+            # 不是 list[dict] 时落盘会让后续 load_custom_panels / 渲染循环持续崩溃
+            return jsonify({"ok": False, "error": "面板数据格式不正确"}), 400
+        with _PANELS_LOCK:
+            save_custom_panels(payload)
         return jsonify({"ok": True, "count": len(payload)})
 
     @app.route("/custom_panel")
@@ -469,10 +530,14 @@ def create_app(config: Dict[str, Any] | None = None,
             panel = json.loads(raw.decode("utf-8"))
         except Exception as exc:
             return jsonify({"ok": False, "error": str(exc)}), 400
-        panels = [p for p in load_custom_panels()
-                  if str(p.get("id")) != str(panel.get("id"))]
-        panels.append(panel)
-        save_custom_panels(panels)
+        if not isinstance(panel, dict) or not isinstance(panel.get("id"), str) \
+                or not panel.get("id"):
+            return jsonify({"ok": False, "error": "panel.json 格式不正确"}), 400
+        with _PANELS_LOCK:
+            panels = [p for p in load_custom_panels()
+                      if str(p.get("id")) != str(panel.get("id"))]
+            panels.append(panel)
+            save_custom_panels(panels)
         return jsonify({"ok": True})
 
     # ---------------------------------------------------------- 概览 / 面板库
@@ -583,44 +648,47 @@ def create_app(config: Dict[str, Any] | None = None,
     def panel_toggle():
         """勾选 / 取消自定义面板（对应 setup.customPanel 生效时的 checked 字段）。"""
         panel_id = request.form.get("id", "")
-        checked = request.form.get("checked", "0") in ("1", "true", "True", "on")
-        panels = load_custom_panels()
-        hit = False
-        for panel in panels:
-            if str(panel.get("id")) == str(panel_id):
-                panel["checked"] = checked
-                hit = True
-        if not hit:
-            return jsonify({"ok": False, "error": "面板不存在"}), 404
-        save_custom_panels(panels)
+        checked = _flag(request.form.get("checked"))
+        with _PANELS_LOCK:
+            panels = load_custom_panels()
+            hit = False
+            for panel in panels:
+                if str(panel.get("id")) == str(panel_id):
+                    panel["checked"] = checked
+                    hit = True
+            if not hit:
+                return jsonify({"ok": False, "error": "面板不存在"}), 404
+            save_custom_panels(panels)
         return jsonify({"ok": True})
 
     @app.route("/panel/delete", methods=["POST"])
     def panel_delete():
         panel_id = request.form.get("id", "")
-        panels = load_custom_panels()
-        remain = [p for p in panels if str(p.get("id")) != str(panel_id)]
-        if len(remain) == len(panels):
-            return jsonify({"ok": False, "error": "面板不存在"}), 404
-        save_custom_panels(remain)
+        with _PANELS_LOCK:
+            panels = load_custom_panels()
+            remain = [p for p in panels if str(p.get("id")) != str(panel_id)]
+            if len(remain) == len(panels):
+                return jsonify({"ok": False, "error": "面板不存在"}), 404
+            save_custom_panels(remain)
         _drop_from_rotation(panel_id)
         return jsonify({"ok": True})
 
     @app.route("/panel/copy", methods=["POST"])
     def panel_copy():
         panel_id = request.form.get("id", "")
-        panels = load_custom_panels()
-        source = next((p for p in panels if str(p.get("id")) == str(panel_id)), None)
-        if source is None:
-            return jsonify({"ok": False, "error": "面板不存在"}), 404
-        clone = json.loads(json.dumps(source, ensure_ascii=False))
-        new_id = _unique_panel_id(panels)
-        base_name = str(source.get("name") or "面板")
-        clone["id"] = new_id
-        clone["name"] = _unique_panel_name(panels, base_name + " 副本")
-        clone["checked"] = False
-        panels.append(clone)
-        save_custom_panels(panels)
+        with _PANELS_LOCK:
+            panels = load_custom_panels()
+            source = next((p for p in panels if str(p.get("id")) == str(panel_id)), None)
+            if source is None:
+                return jsonify({"ok": False, "error": "面板不存在"}), 404
+            clone = json.loads(json.dumps(source, ensure_ascii=False))
+            new_id = _unique_panel_id(panels)
+            base_name = str(source.get("name") or "面板")
+            clone["id"] = new_id
+            clone["name"] = _unique_panel_name(panels, base_name + " 副本")
+            clone["checked"] = False
+            panels.append(clone)
+            save_custom_panels(panels)
         return jsonify({"ok": True, "id": new_id, "name": clone["name"]})
 
     @app.route("/panel/rotate", methods=["POST"])
@@ -694,21 +762,36 @@ _METRICS_CACHE: Dict[str, Any] = {"at": 0.0, "data": {}}
 _METRICS_TTL = 1.0
 _RENDER_CACHE: Dict[str, Any] = {"at": 0.0, "key": "", "image": None}
 _RENDER_TTL = 0.8
+#: Web 预览用的进程级采集器（复用才保留网速差分基线与磁盘温度缓存）
+_COLLECTOR: Any = None
+_COLLECTOR_LOCK = threading.RLock()
+#: 自定义面板文件读改写串行化（线程化的 Web 服务里并发请求会丢更新）
+_PANELS_LOCK = threading.RLock()
+
+
+def _get_collector(cfg: Dict[str, Any]):
+    global _COLLECTOR
+    from .sensors import SensorCollector
+
+    if _COLLECTOR is None:
+        _COLLECTOR = SensorCollector(cfg)
+    else:
+        _COLLECTOR.update_config(cfg)
+    return _COLLECTOR
 
 
 def _cached_values(cfg: Dict[str, Any]) -> Dict[str, Any]:
     """按 1 秒缓存完整采集结果（面板渲染用）。"""
-    from .sensors import SensorCollector
-
-    now = time.time()
-    if now - float(_METRICS_CACHE["at"]) < _METRICS_TTL and _METRICS_CACHE["data"]:
-        return dict(_METRICS_CACHE["data"])
-    try:
-        values = SensorCollector(cfg).collect()
-    except Exception:
-        values = dict(_METRICS_CACHE["data"]) or {}
-    _METRICS_CACHE.update({"at": now, "data": values})
-    return dict(values)
+    with _COLLECTOR_LOCK:
+        now = time.time()
+        if now - float(_METRICS_CACHE["at"]) < _METRICS_TTL and _METRICS_CACHE["data"]:
+            return dict(_METRICS_CACHE["data"])
+        try:
+            values = _get_collector(cfg).collect()
+        except Exception:
+            values = dict(_METRICS_CACHE["data"]) or {}
+        _METRICS_CACHE.update({"at": now, "data": values})
+        return dict(values)
 
 
 def _cached_metrics(cfg: Dict[str, Any]) -> Dict[str, Any]:
@@ -945,6 +1028,13 @@ def _int_or(value: Any, default: int) -> int:
         return default
 
 
+def _flag(value: Any) -> bool:
+    """表单复选框语义：只有明确的真值才算勾选（缺失 / 空串 / "0" 都是 False）。"""
+    if isinstance(value, bool):
+        return value
+    return str(value or "").strip().lower() in ("true", "1", "on", "yes")
+
+
 def _available_fonts() -> List[str]:
     """列出 fonts 目录下的字体名（不含扩展名）。"""
     d = resource_path("fonts")
@@ -1063,6 +1153,7 @@ def _wsgi_serve_unix(app: Flask, sock_path: str, script_name: str) -> None:
                 "SERVER_NAME": "localhost",
                 "SERVER_PORT": "80",
                 "SERVER_PROTOCOL": "HTTP/1.1",
+                "REMOTE_ADDR": self.client_address[0] if self.client_address else "",
                 "CONTENT_LENGTH": str(len(body)),
                 "wsgi.version": (1, 0),
                 "wsgi.url_scheme": "http",

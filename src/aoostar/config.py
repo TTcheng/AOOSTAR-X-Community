@@ -191,6 +191,8 @@ def save_config(data: Dict[str, Any]) -> None:
     tmp = path.with_suffix(".json.tmp")
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, indent=2)
+        fh.flush()
+        os.fsync(fh.fileno())
     os.replace(tmp, path)
 
 
@@ -200,16 +202,25 @@ def load_custom_panels() -> list:
         return []
     try:
         with open(path, "r", encoding="utf-8") as fh:
-            return json.load(fh)
+            data = json.load(fh)
     except (OSError, json.JSONDecodeError):
         return []
+    # 文件被手工改坏 / 旧接口写进了非列表数据时不要把异常抛给渲染循环
+    if not isinstance(data, list):
+        return []
+    return [p for p in data if isinstance(p, dict)]
 
 
 def save_custom_panels(panels: list) -> None:
+    """原子写回自定义面板（先写临时文件再替换，避免截断造成整份丢失）。"""
     path = get_custom_panels_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
+    tmp = path.with_suffix(".json.tmp")
+    with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(panels, fh, ensure_ascii=False, indent=2)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, path)
 
 
 class SingleInstanceLock:

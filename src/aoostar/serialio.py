@@ -166,7 +166,7 @@ class PosixSerial:
         if self._fd is None:
             return 0
         try:
-            return len(os.read(self._fd, 4096)) if False else self._drain_available()
+            return self._drain_available()
         except Exception:
             return 0
 
@@ -223,6 +223,13 @@ class PosixSerial:
     @property
     def is_open(self) -> bool:
         return self._fd is not None
+
+    def __del__(self) -> None:
+        # 上层万一忘记 close（异常路径直接丢引用），也别把 fd 泄漏到进程结束
+        try:
+            self.close()
+        except Exception:
+            pass
 
 
 def _usb_ids(device_dir: str) -> Optional[tuple]:

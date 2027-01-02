@@ -172,7 +172,8 @@
         <input type="hidden" name="type" value="{{ type }}">
         <input type="hidden" name="theme" value="{{ theme }}">
         <input type="hidden" name="language" value="{{ language }}">
-        <input type="hidden" name="customPanel" value="{% if customPanel %}True{% endif %}">
+        {#- 关掉时传空串；后端按值判定真假，不能再拿「字段存在」当勾选 -#}
+        <input type="hidden" name="customPanel" value="{{ 'True' if customPanel else '' }}">
 
         <div class="aox-card-body is-tight aox-ov-save">
           <span class="t3 xs">改动后需要保存</span>

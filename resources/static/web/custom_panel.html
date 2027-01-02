@@ -642,7 +642,7 @@
                                         <span class="ms-2" title="{{ item.name }}">{{ item.name }}</span>
                                         <div class="ms-auto d-flex align-items-center">
                                             <button class="btn btn-danger btn-sm delete-btn"
-                                                    onclick="deleteParent(event, '{{ item.id }}')">×</button>
+                                                    onclick="deleteParent(event, this.closest('.parent-item').dataset.id)">×</button>
                                         </div>
                                     </div>
                                     {% endfor %}
@@ -773,6 +773,16 @@
         };
 
 
+        // HTML 转义：任何来自面板数据（名称 / id 等）的文本拼进 innerHTML 前都要过这里
+        function escHtml(value) {
+            return String(value === null || value === undefined ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         // 更新父面板选中状态时显示/隐藏导出按钮
         function loadChildren(parentElement) {
             // 隐藏样式设置面板（新增功能）
@@ -853,12 +863,12 @@
                 // 生成子项HTML模板
                 const childItem = `
                     <div class="list-group-item child-item d-flex align-items-center"
-                         data-id="${child.id}"
+                         data-id="${escHtml(child.id)}"
                          onclick="selectChildItem(this)">
-                        <span class="ms-2" title="${child.itemName}">${child.itemName}</span>
+                        <span class="ms-2" title="${escHtml(child.itemName)}">${escHtml(child.itemName)}</span>
                         <div class="ms-auto d-flex align-items-center">
                             <button class="btn btn-danger btn-sm delete-btn"
-                                    onclick="deleteChild(event, '${child.id}')">×</button>
+                                    onclick="deleteChild(event, this.closest('.child-item').dataset.id)">×</button>
                         </div>
                     </div>
                 `;
@@ -963,12 +973,12 @@
             parentElement.innerHTML = `
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox"
-                           value="${parentId}"
-                           id="checkbox-${parentId}">
+                           value="${escHtml(parentId)}"
+                           id="checkbox-${escHtml(parentId)}">
                     <label class="form-check-label"
-                           for="checkbox-${parentId}"></label>
+                           for="checkbox-${escHtml(parentId)}"></label>
                 </div>
-                <span class="ms-2">${panelName}</span>
+                <span class="ms-2">${escHtml(panelName)}</span>
                 <div class="ms-auto d-flex align-items-center">
                     <button class="btn btn-danger btn-sm delete-btn">×</button>
                 </div>
@@ -1053,12 +1063,12 @@
             // 创建列表项
             const childItem = `
                 <div class="list-group-item child-item d-flex align-items-center"
-                     data-id="${childId}"
+                     data-id="${escHtml(childId)}"
                      onclick="selectChildItem(this)">
-                    <span class="ms-2" title="${itemName}">${itemName}</span>
+                    <span class="ms-2" title="${escHtml(itemName)}">${escHtml(itemName)}</span>
                     <div class="ms-auto d-flex align-items-center">
                         <button class="btn btn-danger btn-sm delete-btn"
-                                onclick="deleteChild(event, '${childId}')">×</button>
+                                onclick="deleteChild(event, this.closest('.child-item').dataset.id)">×</button>
                     </div>
                 </div>
             `;
@@ -2169,8 +2179,9 @@
         function deleteParent(event, parentId) {
             event.stopPropagation();
             if (confirm('{{ translations.delete_parent_confirm }}')) {
-                // 删除父面板元素
-                const parentElement = document.querySelector(`[data-id="${parentId}"]`);
+                // 删除父面板元素（按 dataset 精确匹配，id 不拼进 CSS 选择器）
+                const parentElement = Array.from(document.querySelectorAll('.parent-item'))
+                    .find(el => el.dataset.id === parentId);
 
                 // 新增代码：清除关联的预览背景
                 const previewPanel = document.getElementById('previewPanel');
@@ -2195,8 +2206,10 @@
             }
             event.stopPropagation();
             if (confirm('{{ translations.delete_child_confirm }}')) {
-                // 删除界面元素
-                document.querySelector(`.child-item[data-id="${childId}"]`).remove();
+                // 删除界面元素（按 dataset 匹配，id 不拼进 CSS 选择器）
+                const childEl = Array.from(document.querySelectorAll('.child-item'))
+                    .find(el => el.dataset.id === childId);
+                if (childEl) childEl.remove();
                 document.getElementById(`preview-${childId}`)?.remove();
 
                 // 删除数据
@@ -2282,7 +2295,7 @@
                 <div class="list-group-item d-flex align-items-center">
                     <input class="form-check-input me-3" type="checkbox"
                            value="${generateUUID()}">
-                    <span class="ms-2">${panelName}</span>
+                    <span class="ms-2">${escHtml(panelName)}</span>
                     <div class="ms-auto d-flex align-items-center">
                         <button class="btn btn-danger btn-sm ms-2 delete-btn">×</button>
                     </div>

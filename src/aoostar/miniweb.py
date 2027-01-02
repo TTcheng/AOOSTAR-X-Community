@@ -101,6 +101,15 @@ class Undefined:
 UNDEFINED = Undefined()
 
 
+class _SafeString(str):
+    """已转义 / 已确认安全的字符串：输出到模板时不再二次转义。
+
+    对应 Jinja2 的 ``Markup``。模板引擎默认对所有 ``{{ expr }}`` 做
+    HTML 转义（对齐 Flask/Jinja 的 autoescape），只有过滤器显式返回
+    ``_SafeString``（``safe`` / ``escape`` / ``tojson`` 等）才原样输出。
+    """
+
+
 # ======================================================================
 # 表达式解析与求值
 # ======================================================================
@@ -384,12 +393,20 @@ def _jsonify_value(value: Any) -> Any:
     return str(value)
 
 
-def _filter_tojson(value: Any) -> str:
-    return json.dumps(_jsonify_value(value), ensure_ascii=False)
+def _filter_tojson(value: Any) -> _SafeString:
+    """序列化为 JSON，并做 HTML 安全转义（对齐 Jinja 的 htmlsafe_json_dumps）。
+
+    输出会被放进 HTML 属性或 ``<script>`` 里，所以 ``< > & '`` 必须转成
+    ``\\uXXXX``，否则值里的引号 / 标签可以提前闭合上下文。
+    """
+    text = json.dumps(_jsonify_value(value), ensure_ascii=False)
+    text = (text.replace("&", "\\u0026").replace("<", "\\u003c")
+            .replace(">", "\\u003e").replace("'", "\\u0027"))
+    return _SafeString(text)
 
 
-def _filter_forceescape(value: Any) -> str:
-    return html.escape(str(value), quote=True)
+def _filter_forceescape(value: Any) -> _SafeString:
+    return _SafeString(html.escape(str(value), quote=True))
 
 
 def _filter_default(value: Any, default: Any = "", boolean: bool = False) -> Any:
@@ -406,7 +423,7 @@ FILTERS: Dict[str, Callable[..., Any]] = {
     "forceescape": _filter_forceescape,
     "escape": _filter_forceescape,
     "e": _filter_forceescape,
-    "safe": lambda v: str(v),
+    "safe": lambda v: _SafeString(str(v)),
     "default": _filter_default,
     "d": _filter_default,
     "length": lambda v: len(v) if hasattr(v, "__len__") else 0,
@@ -903,7 +920,13 @@ def _render_nodes(nodes: List[_Node], ctx: Dict[str, Any], out: List[str],
             out.append(node.text)
         elif isinstance(node, _Output):
             value = _eval(node.expr, ctx)
-            out.append("" if isinstance(value, Undefined) else str(value))
+            if isinstance(value, Undefined):
+                out.append("")
+            elif isinstance(value, _SafeString):
+                out.append(str(value))
+            else:
+                # 对齐 Flask/Jinja 的 autoescape：未显式标记安全的输出一律转义
+                out.append(html.escape(str(value), quote=True))
         elif isinstance(node, _If):
             for cond, body in node.branches:
                 if _truthy(_eval(cond, ctx)):
@@ -999,12 +1022,15 @@ class Response:
         return self.headers.get(key, default)
 
     def set_cookie(self, key: str, value: str = "", path: str = "/",
-                   max_age: Optional[int] = None, httponly: bool = True) -> None:
+                   max_age: Optional[int] = None, httponly: bool = True,
+                   samesite: Optional[str] = "Lax") -> None:
         parts = [f"{key}={value}", f"Path={path}"]
         if max_age is not None:
             parts.append(f"Max-Age={max_age}")
         if httponly:
             parts.append("HttpOnly")
+        if samesite:
+            parts.append(f"SameSite={samesite}")
         self.headers.setdefault("Set-Cookie", "")
         existing = self.headers.get("Set-Cookie", "")
         cookie = "; ".join(parts)
@@ -1059,12 +1085,15 @@ class Request:
     """请求对象。"""
 
     def __init__(self, method: str, path: str, headers: Optional[Dict[str, str]] = None,
-                 body: bytes = b"", query_string: str = "") -> None:
+                 body: bytes = b"", query_string: str = "",
+                 remote_addr: str = "") -> None:
         self.method = method.upper()
         self.path = path
         self.headers = {k.lower(): v for k, v in (headers or {}).items()}
         self.query_string = query_string
         self.body = body or b""
+        #: 对端地址（登录失败按来源计数；网关/测试客户端可能为空或固定值）
+        self.remote_addr = remote_addr or ""
         self.form: Dict[str, str] = {}
         self.files: Dict[str, FileStorage] = {}
         self.cookies: Dict[str, str] = {}
@@ -1498,7 +1527,7 @@ class Flask:
             raise _HTTPError(404, "Not Found")
         root = Path(self.static_folder).resolve()
         target = (root / filename).resolve()
-        if not str(target).startswith(str(root)) or not target.is_file():
+        if not target.is_relative_to(root) or not target.is_file():
             raise _HTTPError(404, "Not Found")
         ctype, _ = mimetypes.guess_type(str(target))
         return Response(target.read_bytes(), mimetype=ctype or "application/octet-stream")
@@ -1542,7 +1571,8 @@ def _make_handler(app: Flask, script_name: str):
             length = int(self.headers.get("Content-Length") or 0)
             body = self.rfile.read(length) if length else b""
             req = Request(self.command, self._route_path(), dict(self.headers),
-                          body, parsed.query)
+                          body, parsed.query,
+                          remote_addr=self.client_address[0] if self.client_address else "")
             resp = app.dispatch(req, script_name=script_name)
             self.send_response(resp.status_code)
             for key, value in resp.headers.items():
@@ -1703,7 +1733,8 @@ class TestClient:
             hdrs["Content-Type"] = content_type
         if self.cookies:
             hdrs.setdefault("Cookie", "; ".join(f"{k}={v}" for k, v in self.cookies.items()))
-        req = Request(method, parsed.path, hdrs, body, parsed.query)
+        req = Request(method, parsed.path, hdrs, body, parsed.query,
+                      remote_addr="127.0.0.1")
         resp = self.app.dispatch(req)
         raw = resp.headers.get("Set-Cookie", "")
         for line in raw.split("\n"):
@@ -1768,7 +1799,7 @@ def send_file(path_or_file: Any, mimetype: Optional[str] = None, as_attachment: 
 def send_from_directory(directory: str, filename: str, **_kwargs: Any) -> Response:
     root = Path(directory).resolve()
     target = (root / filename).resolve()
-    if not str(target).startswith(str(root)) or not target.is_file():
+    if not target.is_relative_to(root) or not target.is_file():
         raise _HTTPError(404, "Not Found")
     ctype, _ = mimetypes.guess_type(str(target))
     return Response(target.read_bytes(), mimetype=ctype or "application/octet-stream")

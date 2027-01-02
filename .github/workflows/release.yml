@@ -18,7 +18,7 @@ on:
     inputs:
       tag:
         description: "要挂产物的已有 Release tag（如 v0.3.2）；代码始终取当前分支最新"
-        required: false
+        required: true
 
 permissions:
   contents: write
@@ -32,6 +32,25 @@ jobs:
     name: 构建三包并校验
     runs-on: ubuntu-latest
     steps:
+      # 手动触发必须填 v 开头的 tag；留空会退化成用分支名（如 main）发布 Release
+      - name: 校验手动触发输入的 tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG_INPUT: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TAG_INPUT}" ]; then
+            echo "::error::workflow_dispatch 必须填写要挂产物的 Release tag（如 v0.3.2）"
+            exit 1
+          fi
+          case "${TAG_INPUT}" in
+            v*) ;;
+            *)
+              echo "::error::tag 必须以 v 开头（得到: ${TAG_INPUT}）"
+              exit 1
+              ;;
+          esac
+
       # 只有 push tag 才 checkout tag 的代码；dispatch 一律用当前 ref（分支最新）
       - name: checkout（push tag 用 tag 的代码）
         if: github.event_name == 'push'

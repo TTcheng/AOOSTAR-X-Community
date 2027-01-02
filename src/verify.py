@@ -226,6 +226,24 @@ mutated[7] = bytes(47)
 inc = list(protocol.iter_frame_packets(payload, previous=mutated, changed_only=True))
 check("增量刷新：单块变化只发 1 个数据块", len(inc) == 3, f"{len(inc)} 个包")
 
+
+class _PartialWriteSerial:
+    """只写一半的假串口：用于确认部分写不会重发整包（会拼出重复前缀）。"""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def write(self, data: bytes) -> int:
+        self.calls += 1
+        return len(data) // 2
+
+
+_pser = _PartialWriteSerial()
+_ok_partial = protocol.send_data(_pser, b"abcdefghij", retries=3)
+check("部分写判失败且不重发整包（避免串口流重复前缀）",
+      _ok_partial is False and _pser.calls == 1,
+      f"ok={_ok_partial} calls={_pser.calls}")
+
 # ---------------------------------------------------------- 6. Flask 路由
 flask_app = web.create_app(cfg)
 routes = sorted({r.rule for r in flask_app.url_map.iter_rules()})
@@ -523,6 +541,10 @@ check("面板库：导入 zip 成功（multipart + FileStorage）",
 _names = [p.get("id") for p in config.load_custom_panels()]
 check("面板库：导入的面板已落盘", "imported-1" in _names, str(_names))
 
+_r = client.post("/save_custom_panels", data={"panels": json.dumps({"oops": 1})})
+check("面板库：非 list[dict] 的面板数据被 400 拒绝（不污染落盘文件）",
+      _r.status_code == 400, str(_r.status_code))
+
 # 监控参数下拉框：模板把整条字典塞进 <option value='{...} | tojson'>，前端
 # 再读回 label / value / label_name2 / type。少任何一个键，Flask 的 tojson 会抛
 # TypeError（整页 500），miniweb 则静默写 null —— 只有装了 Flask 的机器才暴露，
@@ -555,6 +577,11 @@ check("切主题后轮换位次跟随该主题",
       (config.load_config().get("mianban") or []) == [5, 6],
       str(config.load_config().get("mianban")))
 
+_r = client.post("/theme", data={"theme": "0"},
+                 headers={"Origin": "http://evil.example", "Host": "nas.local"})
+check("跨站 Origin 的改状态请求被拒绝（CSRF）", _r.status_code == 403,
+      str(_r.status_code))
+
 _r = client.post("/panel/toggle", data={"id": "no-such", "checked": "1"})
 check("面板库：开关不存在的面板返回 404", _r.status_code == 404, str(_r.status_code))
 
@@ -573,6 +600,17 @@ check("表单未勾选 => 开关真的关掉（不是被忽略）",
       and _saved.get("customPanel") is False,
       str({k: _saved.get(k) for k in
            ("controlParams", "controlDiskTemp", "customPanel")}))
+
+# 概览页的隐藏域关掉时会提交空串；后端必须按值判真假，不能拿字段存在当勾选
+cfg.setdefault("setup", {})["customPanel"] = True
+client.post("/config", data={"screenOn": "True", "customPanel": "",
+                             "switchTime": "30", "language": "0", "type": "1",
+                             "theme": "0", "operationMode": "0"})
+_saved_flag = config.load_config().get("setup") or {}
+check("概览页隐藏域 customPanel 传空串不算勾选",
+      _saved_flag.get("customPanel") is False
+      and isinstance(_saved_flag.get("language"), int),
+      str((_saved_flag.get("customPanel"), _saved_flag.get("language"))))
 
 # 「副屏点亮」这个开关的语义必须翻正：
 # 存储字段 offDisplay = True 表示熄屏，而界面上是「亮 = 勾选」。
@@ -633,6 +671,31 @@ _disk_pct = sensors.get_disk_usage_percent("/")
 check("磁盘占用率是百分比（修复漏乘 f_frsize）",
       abs(_disk_pct - _disk_ref_pct) < 1.0,
       "%.2f vs %.2f" % (_disk_pct, _disk_ref_pct))
+check("format_bytes 单位换算正确（1 TB / 1 PB）",
+      sensors.format_bytes(1024 ** 4) == "1.0 TB"
+      and sensors.format_bytes(1024 ** 5) == "1.0 PB",
+      "%s / %s" % (sensors.format_bytes(1024 ** 4),
+                   sensors.format_bytes(1024 ** 5)))
+
+# 采集器更新配置必须保留实例状态（网速差分基线与磁盘缓存都在实例上）
+import time as _time_mod  # noqa: E402
+import types as _types_mod  # noqa: E402
+
+_col_keep = sensors.SensorCollector(cfg)
+_col_keep.net._counters = lambda: {
+    "eth0": _types_mod.SimpleNamespace(bytes_recv=1_000_000, bytes_sent=1_000)}
+_col_keep.net.sample()
+_col_keep._disk_cache = {"hdd": [], "ssd": []}
+_col_keep._disk_time = _time_mod.time()
+_col_keep._counters_before = _col_keep.net
+_col_keep.update_config(cfg)
+_col_keep.net._counters = lambda: {
+    "eth0": _types_mod.SimpleNamespace(bytes_recv=3_000_000, bytes_sent=2_000)}
+_col_speed = _col_keep.net.sample()
+check("更新配置保留网速差分基线与磁盘缓存（不会恒为 0）",
+      _col_speed["net_download_speed"] > 0
+      and _col_keep._storage() is _col_keep._disk_cache,
+      str(_col_speed))
 
 # ---------------------------------------------------------- 8. 工程化新增项
 # 8.1 资源路径必须绝对（本次修复的根因）
@@ -736,6 +799,13 @@ except Exception as _exc:  # noqa: BLE001
     _block_ok = False
     _block_err = "%s: %s" % (type(_exc).__name__, _exc)
 check("模板引擎支持 extends / block / include", _block_ok, _block_err)
+check("模板引擎默认转义 HTML（与 Flask autoescape 对齐）",
+      _MiniTemplate("{{ x }}").render({"x": "<b>"}) == "&lt;b&gt;", "")
+check("模板引擎 |safe 原样输出",
+      _MiniTemplate("{{ x|safe }}").render({"x": "<b>"}) == "<b>", "")
+_tj = _MiniTemplate("{{ x|tojson }}").render({"x": "</script><b>"})
+check("模板引擎 tojson 做 HTML 安全转义",
+      "<" not in _tj and "\\u003c" in _tj, _tj)
 
 
 # 8.2b 社区版身份与默认端口（改名 + 端口后移的回归护栏）
