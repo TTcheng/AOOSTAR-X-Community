@@ -1,6 +1,6 @@
-"""系统指标采集（浮点指标 + 存储设备温度/占用 + 网速）。
+"""系统指标采集（/proc + hwmon，外加存储设备温度/占用与网速）。
 
-所有采集函数缺依赖或读不到时返回 None，不让刷新链路挂掉。
+所有采集函数读不到时返回 None，不让刷新链路挂掉。
 """
 
 from __future__ import annotations
@@ -51,17 +51,7 @@ def format_bytes(n: float) -> str:
 # ------------------------------------------------------------------ CPU / 内存
 
 def get_cpu_percent() -> Optional[float]:
-    try:
-        import psutil
-
-        return float(psutil.cpu_percent(interval=0.2))
-    except Exception:
-        pass
-    return _cpu_percent_proc()
-
-
-def _cpu_percent_proc() -> Optional[float]:
-    """无 psutil 时的 /proc/stat 兜底。"""
+    """/proc/stat 两次采样算 CPU 占用率。"""
     try:
         def _ticks() -> Optional[tuple]:
             with open("/proc/stat", encoding="utf-8") as fh:
@@ -89,17 +79,7 @@ def _cpu_percent_proc() -> Optional[float]:
 
 
 def get_memory_usage() -> Optional[float]:
-    try:
-        import psutil
-
-        return float(psutil.virtual_memory().percent)
-    except Exception:
-        pass
-    return _memory_usage_proc()
-
-
-def _memory_usage_proc() -> Optional[float]:
-    """无 psutil 时的 /proc/meminfo 兜底。"""
+    """/proc/meminfo 算内存占用率。"""
     try:
         info: Dict[str, int] = {}
         with open("/proc/meminfo", encoding="utf-8") as fh:
@@ -446,13 +426,7 @@ class NetworkMonitor:
         return {"net_download_speed": down / elapsed, "net_upload_speed": up / elapsed}
 
     def _counters(self) -> Dict[str, Any]:
-        """网卡累计收发字节；优先 psutil，没有则读 /proc/net/dev。"""
-        try:
-            import psutil
-
-            return psutil.net_io_counters(pernic=True)
-        except Exception:
-            pass
+        """从 /proc/net/dev 读网卡累计收发字节。"""
         out: Dict[str, Any] = {}
         try:
             with open("/proc/net/dev", encoding="utf-8") as fh:

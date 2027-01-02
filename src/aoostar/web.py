@@ -1,7 +1,6 @@
 """副屏后台管理 Web 服务（默认账号 admin / 123456，端口 5124）。
 
-优先使用 Flask；没有 Flask 时自动改用内置零依赖运行时 aoostar.miniweb，
-两者共用同一份视图与模板。
+基于内置零依赖运行时 aoostar.miniweb。
 """
 
 from __future__ import annotations
@@ -16,34 +15,18 @@ import urllib.parse
 import zipfile
 from typing import Any, Dict, List
 
-try:  # 优先使用 Flask（与原程序完全一致）
-    from flask import (
-        Flask,
-        Response,
-        flash,
-        jsonify,
-        redirect,
-        render_template,
-        request,
-        send_file,
-        send_from_directory,
-        session,
-    )
-    WEB_BACKEND = "flask"
-except ImportError:  # 没有 Flask 时落到内置的零依赖运行时（stdlib only）
-    from .miniweb import (
-        Flask,
-        Response,
-        flash,
-        jsonify,
-        redirect,
-        render_template,
-        request,
-        send_file,
-        send_from_directory,
-        session,
-    )
-    WEB_BACKEND = "miniweb"
+from .miniweb import (
+    Flask,
+    Response,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    send_from_directory,
+    session,
+)
 
 from .config import (
     DEFAULT_SETUP,
@@ -212,11 +195,7 @@ def create_app(config: Dict[str, Any] | None = None,
     # ---------------------------------------------------------- 网关身份
 
     def _header(name: str) -> str:
-        """取请求头（两套后端的大小写规则不同：Flask 不区分，miniweb 全小写）。"""
-        value = request.headers.get(name)
-        if value is None:
-            value = request.headers.get(name.lower())
-        return (value or "").strip()
+        return (request.headers.get(name.lower()) or "").strip()
 
     def gateway_identity() -> Dict[str, str]:
         """飞牛网关注入的用户身份；不在网关形态下或网关头缺失时返回空字典。
@@ -288,7 +267,7 @@ def create_app(config: Dict[str, Any] | None = None,
 
     @app.context_processor
     def _inject_identity():
-        """所有模板都能拿到 ``current_user`` / ``gateway_mode``（Flask 与 miniweb 同款）。"""
+        """所有模板都能拿到 ``current_user`` / ``gateway_mode``。"""
         return {"current_user": current_user(),
                 "gateway_mode": bool(gateway_origin)}
 
@@ -564,8 +543,8 @@ def create_app(config: Dict[str, Any] | None = None,
     def api_status():
         """概览页轮询用：副屏状态 + 几个关键指标。
 
-        指标采集在 NAS 上是毫秒级（读 /proc、跑一次 psutil），
-        但仍然按 1 秒缓存，避免多个标签页同时开着时把 CPU 拉满。
+        指标采集在 NAS 上是毫秒级（读 /proc），
+        仍然按 1 秒缓存，避免多个标签页同时开着时把 CPU 拉满。
         """
         metrics = _cached_metrics(_cfg())
         snap = runtime.snapshot()
@@ -874,33 +853,10 @@ def _theme_name_by_image(img: str) -> str:
 
 
 def url_prefix() -> str:
-    """当前请求的挂载前缀（飞牛网关为 ``/app/<appname>``，直连端口时为空串）。
+    """当前请求的挂载前缀（飞牛网关为 ``/app/<appname>``，直连端口时为空串）。"""
+    from .miniweb import _current_script_name
 
-    模板里的 ``url_for`` 会自动带前缀，但**手工拼出来的地址**必须自己补：
-    面板背景图 ``_image_url``、重定向的 ``Location``、以及模板里给前端
-    JS 用的 ``data-img``。漏补一处在网关下就是 404。
-
-    两种后端的取法不同，这里统一：
-
-    * miniweb：请求帧里记着 ``script_name``；
-    * Flask：网关的 WSGI 适配层（``_wsgi_serve_unix``）把前缀塞进了
-      ``SCRIPT_NAME``，Flask 会把它规整成 ``request.script_root``。
-    """
-    try:
-        from .miniweb import _current_script_name
-
-        name = (_current_script_name() or "").rstrip("/")
-        if name:
-            return name
-    except Exception:
-        pass
-    try:
-        root = str(request.script_root or "").rstrip("/")
-        if root:
-            return root
-    except Exception:
-        pass
-    return ""
+    return (_current_script_name() or "").rstrip("/")
 
 
 def prefixed(location: str) -> str:
@@ -982,22 +938,8 @@ def _available_fonts() -> List[str]:
 def _system_options() -> List[Dict[str, Any]]:
     """监控参数下拉框的数据源。
 
-    原程序用 ``format_system_options(hardware_data)`` 按硬件类型分组生成；
-    这里给出等价的静态列表（label / label_name / value）。
-
     模板把整条字典塞进 ``<option value='{{ {...} | tojson }}'>``，前端再解析它
-    回写 ``label`` / ``value`` / ``label_name2`` / ``type``，所以**四个键一个都
-    不能少**：
-
-    * ``type`` 是数据源类型（1=整机指标 2=存储指标 6=实时查询），
-      这里全是整机指标；
-    * ``label_name2`` 是存储类参数的二级键（如 ``storage_ssd[0]['used']``），
-      整机指标没有，给空串。
-
-    少了这两个键，Jinja 的 ``tojson`` 会在 Flask 下抛
-    ``TypeError: Object of type Undefined is not JSON serializable``（整页 500）；
-    内置 miniweb 的 ``tojson`` 会把 Undefined 静默转成 null，所以只有装了
-    Flask 的机器才看得出来——CI 就是这么抓到的。
+    回写 ``label`` / ``value`` / ``label_name2`` / ``type``，所以四个键缺一不可。
     """
     raw = [
         ("cpu_percent", "CPU 占用"),
@@ -1028,140 +970,11 @@ def run_web_server(host: str = "0.0.0.0", port: int = DEFAULT_WEB_PORT,
     * **Linux 包 / systemd / 手动试跑**：监听 ``host:port``（默认 ``0.0.0.0:5124``）。
     """
     if unix_socket:
-        # 网关形态：网关为本应用挡下了 NAS 登录态，后台因此不再要求二次登录
-        # （见 create_app(..., gateway_origin=)）。
-        _serve_unix(create_app(gateway_origin=unix_socket),
-                    unix_socket, (script_name or "").rstrip("/"))
+        from .miniweb import serve_unix
+
+        serve_unix(create_app(gateway_origin=unix_socket),
+                   unix_socket, (script_name or "").rstrip("/"))
         return
     app = create_app()
     app.run(host=host, port=port, debug=debug, threaded=True)
-
-
-def _serve_unix(app: Flask, sock_path: str, script_name: str) -> None:
-    """在 Unix Socket 上提供服务（飞牛统一网关）。
-
-    内置运行时自带 Unix 监听（含前缀剥离与残留 Socket 清理）；
-    Flask 没有这套能力，走 ``_wsgi_serve_unix`` 的 WSGI 适配层。
-    """
-    if WEB_BACKEND == "miniweb":
-        from .miniweb import serve_unix as _miniweb_serve_unix
-
-        _miniweb_serve_unix(app, sock_path, script_name)
-        return
-    _wsgi_serve_unix(app, sock_path, script_name)
-
-
-def _wsgi_serve_unix(app: Flask, sock_path: str, script_name: str) -> None:
-    """用 WSGI 适配层把 Flask 应用挂到 Unix Socket 上。
-
-    网关转发时把我们挂在 ``/app/<appname>`` 下，所以要自己把这段前缀从
-    ``PATH_INFO`` 剥掉、转成 ``SCRIPT_NAME``，``url_for`` 才会生成带前缀的地址。
-    """
-    import io
-    import socketserver
-    from http.server import BaseHTTPRequestHandler
-
-    class Handler(BaseHTTPRequestHandler):
-        server_version = "AOOSTAR-X-Community/1.0"
-
-        def log_message(self, fmt: str, *args: Any) -> None:  # 静默
-            pass
-
-        def _handle(self) -> None:
-            parsed = urllib.parse.urlsplit(self.path)
-            length = int(self.headers.get("Content-Length") or 0)
-            body = self.rfile.read(length) if length else b""
-            path = parsed.path
-            if script_name:
-                if path == script_name:
-                    path = "/"
-                elif path.startswith(script_name + "/"):
-                    path = path[len(script_name):]
-                # 网关把 /app/<app>（不带尾斜杠）转发过来时剥完前缀是空串，
-                # WSGI 规范要求 PATH_INFO 为空或 "/"，空串会让 Flask 匹配不到 "/"。
-                if path == "":
-                    path = "/"
-            environ = {
-                "REQUEST_METHOD": self.command,
-                "SCRIPT_NAME": script_name,
-                "PATH_INFO": path,
-                "QUERY_STRING": parsed.query,
-                "SERVER_NAME": "localhost",
-                "SERVER_PORT": "80",
-                "SERVER_PROTOCOL": "HTTP/1.1",
-                "REMOTE_ADDR": self.client_address[0] if self.client_address else "",
-                "CONTENT_LENGTH": str(len(body)),
-                "wsgi.version": (1, 0),
-                "wsgi.url_scheme": "http",
-                "wsgi.input": io.BytesIO(body),
-                "wsgi.errors": io.StringIO(),
-                "wsgi.multithread": True,
-                "wsgi.multiprocess": False,
-                "wsgi.run_once": False,
-            }
-            for key, value in self.headers.items():
-                lk = key.lower()
-                if lk == "content-type":
-                    environ["CONTENT_TYPE"] = value
-                elif lk != "content-length":
-                    environ["HTTP_" + lk.upper().replace("-", "_")] = value
-
-            captured: dict = {}
-
-            def start_response(status: str, headers: list, exc_info=None):
-                captured["status"] = status
-                captured["headers"] = headers
-                return lambda data: None
-
-            chunks = app.wsgi_app(environ, start_response)
-            try:
-                payload = b"".join(chunks)
-            finally:
-                close = getattr(chunks, "close", None)
-                if close:
-                    close()
-
-            status_line = captured.get("status") or "500 Internal Server Error"
-            self.send_response(int(status_line.split(" ", 1)[0]))
-            for key, value in captured.get("headers") or []:
-                self.send_header(key, value)
-            self.end_headers()
-            if self.command != "HEAD":
-                self.wfile.write(payload)
-
-        do_GET = _handle
-        do_POST = _handle
-        do_PUT = _handle
-        do_DELETE = _handle
-        do_HEAD = _handle
-
-    class _Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
-        daemon_threads = True
-
-        def server_bind(self) -> None:
-            path = str(self.server_address)
-            try:
-                if os.path.exists(path):
-                    os.unlink(path)
-            except OSError:
-                pass
-            socketserver.UnixStreamServer.server_bind(self)
-            try:
-                os.chmod(path, 0o660)
-            except OSError:
-                pass
-
-    server = _Server(sock_path, Handler)
-    print(f"AOOSTAR-X-Community web 服务已启动: unix:{sock_path} "
-          f"(飞牛统一网关，前缀 {script_name or '/'})")
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        server.server_close()
-        try:
-            os.unlink(sock_path)
-        except OSError:
-            pass
 

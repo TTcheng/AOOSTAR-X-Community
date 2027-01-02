@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """AOOSTAR-X-Community 工程化实现验证：协议字节一致性、渲染产出、帧结构、路由表、配置读写。
 
-运行方式（任意 Python 3.9+，无需 Flask）：
+运行方式（任意 Python 3.9+）：
 
     python3 src/verify.py
 
@@ -16,7 +16,7 @@
     配置目录，缺省用临时目录，避免污染用户配置。
 
 断言分三部分：逆向还原得到的 **38 项**（协议 / 渲染 / 帧 / 路由 / i18n / 采集）、
-工程化阶段新增的 **若干项**（资源绝对化、字体回退、Web 后端可切换等），
+工程化阶段新增的 **若干项**（资源绝对化、字体回退等），
 以及社区版改名 / 端口后移的回归护栏（默认端口 5124、配置与日志目录名、版本一致）。
 """
 import io
@@ -38,7 +38,7 @@ RESOURCES = (
     or os.environ.get("AOOSTAR_CARCHIVE")
     or os.path.join(PROJECT_ROOT, "resources")
 )
-#: 绝对化后写回环境变量：这是本次修复的核心（原来相对路径会让 Flask 找不到模板）
+#: 绝对化后写回环境变量：这是本次修复的核心（相对路径会导致模板找不到）
 RESOURCES = os.path.abspath(RESOURCES)
 os.environ["AOOSTAR_RESOURCES"] = RESOURCES
 sys._MEIPASS = RESOURCES  # 兼容旧流程（resource_path 仍然优先读 AOOSTAR_RESOURCES）
@@ -244,9 +244,9 @@ check("部分写判失败且不重发整包（避免串口流重复前缀）",
       _ok_partial is False and _pser.calls == 1,
       f"ok={_ok_partial} calls={_pser.calls}")
 
-# ---------------------------------------------------------- 6. Flask 路由
-flask_app = web.create_app(cfg)
-routes = sorted({r.rule for r in flask_app.url_map.iter_rules()})
+# ---------------------------------------------------------- 6. Web 路由
+web_app = web.create_app(cfg)
+routes = sorted({r.rule for r in web_app.url_map.iter_rules()})
 # 原有 12 条路由必须继续存在（离线逆向口径，删掉会破坏既有部署的深链接）；
 # 0.3.0 起在其之上新增了概览 / 面板库 / 状态接口 / 面板库操作。
 expected = {"/", "/logout", "/config", "/change_password",
@@ -264,7 +264,7 @@ missing_new = added - set(routes)
 check("新增页面与接口路由齐全", not missing_new,
       f"缺失={sorted(missing_new) if missing_new else '无'}")
 
-client = flask_app.test_client()
+client = web_app.test_client()
 r = client.get("/")
 _login_html = r.get_data(as_text=True)
 check("GET / 登录页返回 200", r.status_code == 200, str(r.status_code))
@@ -350,32 +350,12 @@ check("网关形态但无身份头：仍回落到本应用登录",
       _bypass.status_code in (301, 302), str(_bypass.status_code))
 
 # ------------------------------------------------- 6b-2. 网关前缀（根路径与图片地址）
-# 应用经统一网关挂在 /app/AOOSTAR-X-Community 之下。这里必须**两种后端都测**：
-# 生产装的是 Flask，而早期的前缀修复只做在 miniweb 里，于是 miniweb 的断言
-# 全绿、线上却 404（审核就是因此驳回的：入口跳到了 NAS 根 /overview，
-# 面板库/概览/设置页的缩略图请求了 NAS 根 /img/...）。
+# 应用经统一网关挂在 /app/AOOSTAR-X-Community 之下。
 _GW_PREFIX = "/app/AOOSTAR-X-Community"
 
 
 def _gw_get(app, path, prefix=_GW_PREFIX):
-    """按网关的方式发一个请求：前缀进 SCRIPT_NAME，剩余部分进 PATH_INFO。
-
-    Flask 用 werkzeug 的 base_url 天然做到；内置运行时没有这套能力，
-    直接调 dispatch(script_name=) —— 与它的 Unix 处理器完全同一条路。
-    """
-    if web.WEB_BACKEND == "flask":
-        from werkzeug.test import EnvironBuilder, run_wsgi_app
-
-        # 注意：EnvironBuilder 的 base_url 只决定 SCRIPT_NAME，**不会**把路径里的
-        # 前缀剥掉，所以这里要自己传「剥掉前缀后的内部路径」（与 _wsgi_serve_unix
-        # 和网关的实际行为一致），否则 PATH_INFO 里会带着前缀 → 404。
-        inner = (path or "/")
-        if prefix and inner.startswith(prefix):
-            inner = inner[len(prefix):] or "/"
-        env = EnvironBuilder(path=inner, base_url="http://nas.local" + prefix,
-                             headers=_gw_headers).get_environ()
-        it, status, headers = run_wsgi_app(app, env)
-        return int(str(status).split(" ")[0]), dict(headers), b"".join(it)
+    """按网关的方式发请求：前缀进 SCRIPT_NAME，剩余部分进 PATH_INFO。"""
     from aoostar.miniweb import Request
 
     inner = (path or "/")
@@ -528,10 +508,7 @@ with _zipfile.ZipFile(_buf, "w", _zipfile.ZIP_DEFLATED) as _zf:
     _zf.writestr("panel.json", json.dumps(
         {"id": "imported-1", "name": "导入的面板", "checked": False,
          "img": "", "sensor": []}, ensure_ascii=False))
-# 用文件对象而不是 (bytes, filename)：Flask 的 test_client 会把 bytes 元组
-# 当成普通表单字段（只进 request.form、不进 request.files），零依赖后端则会
-# 编码成真正的 multipart 文件项。同一段断言必须在两套后端下都测到导入路径，
-# 否则「装了 Flask 才坏」这类问题会一路绿到 CI 之外。
+# 用文件对象模拟 multipart 上传：覆盖 request.files / FileStorage 导入路径。
 _r = client.post("/import_panel",
                  data={"file": (_io.BytesIO(_buf.getvalue()), "panel.zip")})
 _imported = json.loads(_r.get_data(as_text=True))
@@ -546,9 +523,7 @@ check("面板库：非 list[dict] 的面板数据被 400 拒绝（不污染落�
       _r.status_code == 400, str(_r.status_code))
 
 # 监控参数下拉框：模板把整条字典塞进 <option value='{...} | tojson'>，前端
-# 再读回 label / value / label_name2 / type。少任何一个键，Flask 的 tojson 会抛
-# TypeError（整页 500），miniweb 则静默写 null —— 只有装了 Flask 的机器才暴露，
-# 0.3.0 就是这样带着一个「面板编辑页打不开」的 bug 走到 CI 的。
+# 再读回 label / value / label_name2 / type，少任何一个键都不行。
 _sys_opts = web._system_options()
 _dropdown = client.get("/custom_panel").get_data(as_text=True)
 check("监控参数下拉项字段齐全（label/value/label_name2/type）",
@@ -706,9 +681,9 @@ check("resource_path() 返回绝对路径",
 check("模板目录存在且可定位登录页",
       (config.resource_path("static", "web") / "login.html").exists(),
       str(config.resource_path("static", "web")))
-# 8.2 Web 后端（Flask 优先，缺依赖时落到内置零依赖运行时）
-check("Web 后端可用", getattr(web, "WEB_BACKEND", "?") in ("flask", "miniweb"),
-      str(getattr(web, "WEB_BACKEND", "?")))
+# 8.2 Web 后端固定为内置 miniweb
+check("Web 后端为内置 miniweb", web.Flask.__module__ == "aoostar.miniweb",
+      web.Flask.__module__)
 
 # 8.2a 响应式底线：这几条约束是重写界面时不能丢的
 _web_dir = config.resource_path("static", "web")

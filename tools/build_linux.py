@@ -7,7 +7,7 @@
     ├── AOOSTAR-X-Community   启动脚本（设置资源路径与 PYTHONPATH 后 exec python3）
     ├── app/                 程序源码（main.py + aoostar/ 包）
     ├── resources/           模板 / 主题图 / 字体 / 默认配置
-    ├── vendor/              可选：离线安装的第三方依赖（Flask、Pillow、psutil…）
+    ├── vendor/              可选：离线携带的 Pillow
     ├── requirements.txt     依赖清单
     ├── install_deps.sh      有外网时一键建 venv 装依赖
     ├── create_service.sh    安装 systemd 服务
@@ -47,7 +47,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 export AOOSTAR_RESOURCES="$HERE/resources"
 export PYTHONPATH="$HERE/app${PYTHONPATH:+:$PYTHONPATH}"
 # 说明：随包依赖 vendor/ 由程序自己追加到 sys.path 末尾（只做兜底，
-#       不覆盖系统里已装好的 Pillow / psutil），所以这里不放进 PYTHONPATH。
+#       不覆盖系统里已装好的 Pillow），所以这里不放进 PYTHONPATH。
 
 PYTHON="${AOOSTAR_PYTHON:-}"
 if [ -z "$PYTHON" ]; then
@@ -67,8 +67,7 @@ exec "$PYTHON" "$HERE/app/main.py" "$@"
 """
 
 INSTALL_DEPS = """#!/bin/sh
-# 在有外网的机器上创建 venv 并安装依赖（可选）。
-# 不装也能跑：程序内置了零依赖 Web 运行时，psutil / pyserial 缺失时自动降级。
+# 在有外网的机器上创建 venv 并安装 Pillow（可选）。
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 cd "$HERE"

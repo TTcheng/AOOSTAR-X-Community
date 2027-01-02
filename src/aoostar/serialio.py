@@ -1,4 +1,4 @@
-"""串口后端：有 pyserial 用 pyserial，没有就用标准库 termios 实现。
+"""基于标准库 termios 的串口实现。
 
 1500000 bps 超出标准 termios 常量上限，需通过 termios2 的 BOTHER 设置。
 """
@@ -43,7 +43,7 @@ def termios2_pack(iflag: int, oflag: int, cflag: int, lflag: int,
 
 
 class PosixSerial:
-    """最小 POSIX 串口对象（接口对齐 pyserial 常用部分）。"""
+    """最小 POSIX 串口对象。"""
 
     def __init__(self, port: str, baudrate: int = 1500000, timeout: float = 1.0,
                  write_timeout: float = 1.0, bytesize: int = 8, stopbits: int = 1) -> None:
@@ -179,7 +179,7 @@ def _usb_ids(device_dir: str) -> Optional[Tuple[int, int]]:
 
 
 def find_tty_by_vid_pid(vid: int, pid: int, base: str = "/sys/class/tty") -> Optional[str]:
-    """通过 sysfs 按 VID/PID 找串口设备节点。"""
+    """按 VID/PID 在 sysfs 中查找串口设备节点。"""
     try:
         entries = sorted(os.listdir(base))
     except OSError:
