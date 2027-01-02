@@ -1,27 +1,7 @@
-"""副屏后台管理 Web 服务（等价还原自官方 AOOSTAR-X.py 的 Flask 部分）。
+"""副屏后台管理 Web 服务（默认账号 admin / 123456，端口 5124）。
 
-路由表（由原程序运行时的 app.url_map 精确取出，共 12 条）：
-
-    GET  /                      → 登录页
-    POST /                      → 提交登录
-    GET  /config                → 配置页
-    POST /config                → 保存配置
-    GET  /logout                → 注销
-    POST /change_password       → 修改密码
-    POST /save_custom_panels    → 保存自定义面板
-    GET  /custom_panel          → 自定义面板编辑器
-    GET  /export_panel/<id>     → 导出面板（zip）
-    POST /import_panel          → 导入面板（zip）
-    GET  /img/<filename>        → 面板背景图
-    GET  /fonts/<filename>      → 字体文件
-    GET  /icon.ico              → 图标
-
-默认账号 admin / 123456，服务端口 5124（社区版默认；官方版是 5123）。
-界面文案由 aoostar.i18n 提供的原程序同款三语文案表驱动。
-
-**Web 后端**：优先使用 Flask（与原程序完全一致）；没有 Flask 时自动改用
-内置的零依赖运行时 ``aoostar.miniweb``（Flask/Jinja2 的最小子集实现，
-只用标准库）。两者共用同一份视图与模板，行为一致。
+优先使用 Flask；没有 Flask 时自动改用内置零依赖运行时 aoostar.miniweb，
+两者共用同一份视图与模板。
 """
 
 from __future__ import annotations
@@ -83,8 +63,7 @@ AUTO_LOGOUT_SECONDS = 30 * 60
 MAX_FAILED_ATTEMPTS = 5
 LOCK_SECONDS = 300
 
-#: 飞牛统一网关校验 NAS 登录态后注入的身份头（见 fnOS 的 trim_http_cgi）。
-#: 值是网关自己从 NAS 会话里取出来的，客户端伪造同名头进来会被网关覆盖。
+#: 飞牛网关注入的 NAS 身份头（客户端伪造会被网关覆盖）
 GATEWAY_UID_HEADER = "X-Trim-Userid"
 GATEWAY_USER_HEADER = "X-Trim-Username"
 GATEWAY_ADMIN_HEADER = "X-Trim-Isadmin"
@@ -93,8 +72,7 @@ GATEWAY_ADMIN_HEADER = "X-Trim-Isadmin"
 THEME_NAMES = ["默认主题", "赛博朋克", "星际穿越", "卡通像素"]
 MODE_NAMES = ["平衡模式", "性能模式", "节能模式", "30W", "20W", "10W"]
 
-#: 轮换间隔的可选值（秒）。界面上是步进器，值来自这里，
-#: 避免用户填一个 0 或负数让副屏不刷新。
+#: 轮换间隔可选值（秒）
 SWITCH_TIME_CHOICES = ["5", "10", "30", "60", "120"]
 
 #: 面板库页面里「系统面板」的分组键：diy 段按主题两两成对
@@ -119,7 +97,7 @@ def create_app(config: Dict[str, Any] | None = None,
     app.secret_key = os.environ.get("AOOSTAR_SECRET_KEY") or secrets.token_hex(16)
 
     state: Dict[str, Any] = {
-        # 登录失败计数按来源地址分桶：单个陌生客户端不能靠 5 次输错把所有人锁死
+        # 登录失败计数按来源地址分桶
         "locks": {},
         "last_activity": time.time(),
     }
@@ -205,9 +183,31 @@ def create_app(config: Dict[str, Any] | None = None,
 
     def _lang() -> int:
         try:
-            return int((_cfg().get("setup") or {}).get("language", 0))
+            value = int((_cfg().get("setup") or {}).get("language", 0))
         except (TypeError, ValueError):
             return 0
+        return value if 0 <= value < len(LANGUAGES) else 0
+
+    def _setup_context(translations: Dict[str, Any],
+                       setup: Dict[str, Any]) -> Dict[str, Any]:
+        """设置页与概览页共用的配置展示字段。"""
+        lang = _lang()
+        return {
+            "translations": translations,
+            "language": lang,
+            "language_options": LANGUAGES,
+            "theme_options": translations.get("theme_options") or THEME_NAMES,
+            "mode_options": translations.get("mode_options") or MODE_NAMES,
+            "type": _int_or(setup.get("type", 1), 1),
+            "theme": _int_or(setup.get("theme", 0), 0),
+            "operationMode": _int_or(setup.get("operationMode", 0), 0),
+            "screenOn": not bool(setup.get("offDisplay", True)),
+            "controlParams": bool(setup.get("controlParams", True)),
+            "controlDiskTemp": bool(setup.get("controlDiskTemp", True)),
+            "customPanel": bool(setup.get("customPanel", False)),
+            "switchTime": str(setup.get("switchTime", "30")),
+            "switch_choices": SWITCH_TIME_CHOICES,
+        }
 
     # ---------------------------------------------------------- 网关身份
 
@@ -265,9 +265,7 @@ def create_app(config: Dict[str, Any] | None = None,
             return None
         if request.path == "/":
             return None
-        # 静态资源不要求登录：CSS / JS / 图标 / 面板背景图 / 字体。
-        # /img/ 与 /fonts/ 是随包素材（主题图、字体），不是用户数据；
-        # 登录页本身就要用它们显示副屏示意图，拦下来会变成破图。
+        # 静态素材不要求登录（登录页本身也要用）
         if request.path.startswith(("/static/", "/img/", "/fonts/")):
             return None
         if request.path.endswith("/icon.ico"):
@@ -397,12 +395,7 @@ def create_app(config: Dict[str, Any] | None = None,
         cfg = _cfg()
         if request.method == "POST":
             settings = cfg.setdefault("setup", {})
-            # 复选框未勾选时表单里根本没有这个字段，必须显式写 False，
-            # 否则“取消勾选 → 保存”不会生效（原程序在这里也有同样的坑）。
-            #
-            # screenOn 是界面上的「副屏点亮」，与存储字段 offDisplay 互为取反：
-            # offDisplay 这个字段名与语义是从原程序沿用的（True = 熄屏），
-            # 但界面上按「亮 = 勾选」呈现，否则会出现「开关开着、屏幕是黑的」。
+            # 界面按「亮 = 勾选」呈现，存储字段 offDisplay 取反
             if "screenOn" in request.form:
                 settings["offDisplay"] = False
             elif "offDisplay" in request.form:
@@ -411,11 +404,8 @@ def create_app(config: Dict[str, Any] | None = None,
             else:
                 settings["offDisplay"] = True
             for key in ("controlParams", "controlDiskTemp", "customPanel"):
-                # 复选框未勾选时字段缺失；隐藏域可能带空串（概览页的 customPanel），
-                # 所以必须按值判真假，不能拿「字段存在」当勾选
                 settings[key] = _flag(request.form.get(key))
-            # 数值项统一存成 int：模板里有 `type == 1`、`language_options[language]`
-            # 这类按下标取值的地方，存成字符串会静默失配。
+            # 数值项统一存成 int，模板按下标/数值比较不会失配
             for key, default in (("type", 1), ("operationMode", 0),
                                  ("theme", 0), ("language", 0)):
                 if key in request.form:
@@ -431,31 +421,10 @@ def create_app(config: Dict[str, Any] | None = None,
             return _redirect("/config")
 
         setup = cfg.get("setup") or {}
-        lang = _lang()
-        translations = get_translations(lang)
-        lang_value = _int_or(setup.get("language", 0), 0)
-        if lang_value < 0 or lang_value >= len(LANGUAGES):
-            lang_value = 0
         return render_template(
             "config.html",
             **_ctx("settings", "设置",
-                   translations=translations,
-                   language=lang_value,
-                   language_options=LANGUAGES,
-                   # 机器型号（1=WTR MAX / 2=GEM12）。之前漏传，模板里 type 是未定义值，
-                   # `'WTR MAX' if type == 1 else 'GEM12'` 恒走 else 分支，
-                   # 于是不管配置里是什么，页面上永远显示 GEM12。
-                   type=_int_or(setup.get("type", 1), 1),
-                   theme_options=translations.get("theme_options") or THEME_NAMES,
-                   mode_options=translations.get("mode_options") or MODE_NAMES,
-                   switchTime=str(setup.get("switchTime", "30")),
-                   switch_choices=SWITCH_TIME_CHOICES,
-                   operationMode=_int_or(setup.get("operationMode", 0), 0),
-                   theme=_int_or(setup.get("theme", 0), 0),
-                   screenOn=not bool(setup.get("offDisplay", True)),
-                   controlParams=bool(setup.get("controlParams", True)),
-                   controlDiskTemp=bool(setup.get("controlDiskTemp", True)),
-                   customPanel=bool(setup.get("customPanel", False)),
+                   **_setup_context(get_translations(_lang()), setup),
                    diskUpdate=setup.get("diskUpdate", 300),
                    state=runtime.snapshot(),
                    auto_logout_minutes=AUTO_LOGOUT_SECONDS // 60)
@@ -547,31 +516,16 @@ def create_app(config: Dict[str, Any] | None = None,
         cfg = _cfg()
         setup = cfg.get("setup") or {}
         panels = _library_panels(cfg)
-        rotating = [p for p in panels if p["in_rotation"]]
-        snap = runtime.snapshot()
         tr = get_translations(_lang())
         return render_template(
             "overview.html",
             **_ctx("overview", "概览",
-                   translations=tr,
-                   language=_lang(),
-                   language_options=LANGUAGES,
-                   theme_options=tr.get("theme_options") or THEME_NAMES,
-                   mode_options=tr.get("mode_options") or MODE_NAMES,
+                   **_setup_context(tr, setup),
                    setup=setup,
-                   type=_int_or(setup.get("type", 1), 1),
-                   theme=_int_or(setup.get("theme", 0), 0),
-                   operationMode=_int_or(setup.get("operationMode", 0), 0),
-                   screenOn=not bool(setup.get("offDisplay", True)),
-                   controlParams=bool(setup.get("controlParams", True)),
-                   controlDiskTemp=bool(setup.get("controlDiskTemp", True)),
-                   customPanel=bool(setup.get("customPanel", False)),
-                   switchTime=str(setup.get("switchTime", "30")),
-                   switch_choices=SWITCH_TIME_CHOICES,
                    themes=_theme_cards(panels),
                    panels=panels,
-                   rotating=rotating,
-                   state=snap))
+                   rotating=[p for p in panels if p["in_rotation"]],
+                   state=runtime.snapshot()))
 
     @app.route("/library")
     def library():
@@ -670,7 +624,6 @@ def create_app(config: Dict[str, Any] | None = None,
             if len(remain) == len(panels):
                 return jsonify({"ok": False, "error": "面板不存在"}), 404
             save_custom_panels(remain)
-        _drop_from_rotation(panel_id)
         return jsonify({"ok": True})
 
     @app.route("/panel/copy", methods=["POST"])
@@ -754,15 +707,12 @@ def create_app(config: Dict[str, Any] | None = None,
     return app
 
 
-#: 采集缓存：多标签页同时开概览页时，别把 /proc 和 smartctl 读爆。
-#: 缓存的是**完整**采集结果（含 storage_* 等所有面板标签）；状态接口和
-#: ``/api/panel.png`` 都从这一份里取，否则系统面板 2 的硬盘/SSD 标签查不到值，
-#: 只能回落到面板 JSON 里的默认占位 7 ℃。
+#: 完整采集结果缓存（状态接口与 /api/panel.png 共用）
 _METRICS_CACHE: Dict[str, Any] = {"at": 0.0, "data": {}}
 _METRICS_TTL = 1.0
 _RENDER_CACHE: Dict[str, Any] = {"at": 0.0, "key": "", "image": None}
 _RENDER_TTL = 0.8
-#: Web 预览用的进程级采集器（复用才保留网速差分基线与磁盘温度缓存）
+#: Web 预览共用的采集器（保留网速基线与磁盘缓存）
 _COLLECTOR: Any = None
 _COLLECTOR_LOCK = threading.RLock()
 #: 自定义面板文件读改写串行化（线程化的 Web 服务里并发请求会丢更新）
@@ -953,10 +903,6 @@ def url_prefix() -> str:
     return ""
 
 
-#: 兼容旧名字（模板层与外部脚本曾经直接调 _url_prefix）
-_url_prefix = url_prefix
-
-
 def prefixed(location: str) -> str:
     """把应用内绝对路径补上网关前缀；已带前缀或外部地址原样返回。"""
     if not location.startswith("/"):
@@ -984,16 +930,6 @@ def _image_url(img: str) -> str:
         return ""
     base = os.path.basename(str(img))
     return url_prefix() + "/img/" + urllib.parse.quote(base)
-
-
-def _drop_from_rotation(panel_id: str) -> None:
-    """删除自定义面板后，把它从轮换配置里摘掉（系统面板无此问题）。"""
-    if not panel_id:
-        return
-    cfg = load_config()
-    mianban = [x for x in (cfg.get("mianban") or []) if str(x).isdigit()]
-    cfg["mianban"] = mianban
-    save_config(cfg)
 
 
 def _unique_panel_id(panels: List[Dict[str, Any]]) -> str:
